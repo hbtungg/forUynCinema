@@ -1,10 +1,10 @@
 'use client';
 import { countryLabels } from "@/lib/countryLabels";
 
-import { useState, useEffect, Suspense, useRef, use } from 'react';
+import { useState, useEffect, Suspense, use } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 
 // Import MovieCard và hàm fetch API gốc của dự án anh
 import MovieCard from '@/components/MovieCard';
@@ -29,14 +29,15 @@ const CATEGORIES = [
   { id: 'tai-lieu', label: 'Tài liệu' },
 ];
 
+const CATEGORY_OPTIONS = CATEGORIES.map((cat) => ({
+  value: cat.id,
+  label: cat.label,
+}));
+
 // 1. LINH KIỆN CON: Chứa toàn bộ logic xử lý dữ liệu danh sách phim
 function DanhSachContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  
-  // State điều phối trạng thái đóng/mở của Menu Dropdown thể loại
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef(null);
 
   // Lấy danh mục từ tham số URL, mặc định ban đầu là 'phim-moi-cap-nhat'
   const currentCategory = searchParams.get('type') || 'phim-moi-cap-nhat';
@@ -62,17 +63,6 @@ function DanhSachContent() {
     const categoryLabel = activeCat ? activeCat.label : 'Danh mục';
     document.title = `${categoryLabel} - Uynflix`;
   }, [currentCategory]);
-
-  // Tự động đóng dropdown nếu người dùng click trượt ra ngoài vùng menu
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -103,7 +93,6 @@ function DanhSachContent() {
   }, [currentCategory, currentPage, retryCount]);
 
   const handleCategoryChange = (categoryId) => {
-    setIsOpen(false);
     router.push(`/danh-sach?type=${categoryId}&page=1`);
   };
 
@@ -166,10 +155,7 @@ function DanhSachContent() {
             onValueChange={(val) => {
               if (val) handleCategoryChange(val);
             }}
-            options={categories.map((cat) => ({
-              value: cat.id,
-              label: cat.label,
-            }))}
+            options={CATEGORY_OPTIONS}
             className="w-full sm:w-56"
           />
         </div>
@@ -212,7 +198,7 @@ function DanhSachContent() {
       ) : movies.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full animate-in fade-in duration-300">
           {movies.map((movie) => (
-            <div key={movie.slug}>
+            <div key={movie.slug} className="movie-card-cv">
               <MovieCard movie={movie} />
             </div>
           ))}

@@ -1,9 +1,13 @@
 'use client';
 import { useSession, signOut } from "next-auth/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Clock, ShieldAlert, LogOut, ArrowRight } from "lucide-react";
-import OnlineUsersMenu from "./OnlineUsersMenu";
 import { GlassButton } from "@/components/liquid-glass";
+
+const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
+  ssr: false,
+});
 
 export default function UserMenu({ isMobile = false, inPopover = false }) {
   const { data: session, status } = useSession();

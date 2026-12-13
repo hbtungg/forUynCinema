@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { LoaderCircle, Lock } from 'lucide-react';
@@ -15,14 +15,17 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
   const [state, setState] = useState('loading');
   const source = mode === 'hls' ? stream : embed;
 
-  function fail() {
+  const fail = useCallback(() => {
     if (mode === 'hls' && embed) {
       setMode('embed');
       setState('loading');
     } else {
       setState('error');
     }
-  }
+  }, [mode, embed]);
+
+  const handleReady = useCallback(() => setState('ready'), []);
+  const handleBuffering = useCallback(() => setState('buffering'), []);
 
   useEffect(() => {
     if (!source || state !== 'loading') return;
@@ -58,10 +61,10 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
         </div>
       ) : mode === 'hls' ? (
         <DirectStreamPlayer key={attempt} url={source} title={title} resumeSeconds={resumeSeconds} onProgress={onProgress}
-          onReady={() => setState('ready')} onBuffering={() => setState('buffering')} onError={fail} />
+          onReady={handleReady} onBuffering={handleBuffering} onError={fail} />
       ) : (
         <iframe key={attempt} src={source} title={title} allowFullScreen allow="autoplay; fullscreen"
-          onLoad={() => setState('ready')} onError={fail} />
+          onLoad={handleReady} onError={fail} />
       )}
 
       {(state === 'loading' || state === 'buffering') && (
@@ -81,7 +84,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
   );
 }
 
-export default function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds }) {
+function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds }) {
   const { data: session, status } = useSession();
   const stream = currentEp?.m3u8;
   const embedUrl = currentEp?.embed;
@@ -108,3 +111,5 @@ export default function WatchPlayer({ movie, currentEp, epName, loginHref, onPro
   return <Playback key={JSON.stringify([stream, embed])} stream={stream} embed={embed} title={title}
     onProgress={onProgress} resumeSeconds={resumeSeconds} />;
 }
+
+export default memo(WatchPlayer);

@@ -51,6 +51,7 @@ const EPO_BASE_URL = "https://www.eporner.com/api/v2/video";
 async function safeFetch(url, options = {}) {
   try {
     const res = await fetch(url, {
+      ...(options.cache ? {} : { next: options.next ?? { revalidate: 300 } }),
       ...options,
       headers: {
         Accept: "application/json",
@@ -79,7 +80,9 @@ export async function getEpoVideos(page = 1, category = "all", order = "latest")
       format: "json",
     });
 
-    const res = await fetch(`${EPO_BASE_URL}/search/?${params}`);
+    const res = await fetch(`${EPO_BASE_URL}/search/?${params}`, {
+      next: { revalidate: 300 },
+    });
     if (!res.ok) return { videos: [], total_pages: 1 };
 
     const data = await res.json();

@@ -11,6 +11,9 @@ import MovieArtwork from '@/components/MovieArtwork';
 import { GlassButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
 
+const EPISODE_UPDATE_CACHE_TTL_MS = 5 * 60 * 1000;
+const episodeUpdateCache = new Map();
+
 function getEpisodeNumber(value) {
   const matches = String(value || '').match(/\d+/g);
   if (!matches) return 0;
@@ -98,18 +101,33 @@ export default function HistoryPage() {
           history.map(async (item) => {
             const detailSlug = item.providerSlug || item.slug;
             const preferredProvider = item.provider === 'auto' ? null : item.provider;
-            const detail = await getMovieDetail(detailSlug, preferredProvider);
-            const latest = findLatestEpisode(detail?.movie?.episodes || detail?.episodes || []);
+            const cacheKey = `${detailSlug}|${preferredProvider || 'auto'}`;
+            const cached = episodeUpdateCache.get(cacheKey);
+            let latestInfo = null;
+
+            if (cached && Date.now() - cached.checkedAt < EPISODE_UPDATE_CACHE_TTL_MS) {
+              latestInfo = cached;
+            } else {
+              const detail = await getMovieDetail(detailSlug, preferredProvider);
+              const latest = findLatestEpisode(detail?.movie?.episodes || detail?.episodes || []);
+              latestInfo = {
+                latestEpisodeName: latest ? (latest.episode?.name || latest.episode?.title || `Tập ${latest.number}`) : null,
+                latestEpisodeNumber: latest ? latest.number : 0,
+                checkedAt: Date.now(),
+              };
+              episodeUpdateCache.set(cacheKey, latestInfo);
+            }
+
             const watchedNumber = getEpisodeNumber(item.episode);
 
-            if (!latest || !watchedNumber || latest.number <= watchedNumber) {
+            if (!latestInfo.latestEpisodeNumber || !watchedNumber || latestInfo.latestEpisodeNumber <= watchedNumber) {
               return null;
             }
 
             return {
               slug: item.slug,
-              latestEpisodeName: latest.episode?.name || latest.episode?.title || `Tập ${latest.number}`,
-              latestEpisodeNumber: latest.number,
+              latestEpisodeName: latestInfo.latestEpisodeName,
+              latestEpisodeNumber: latestInfo.latestEpisodeNumber,
               watchedEpisodeNumber: watchedNumber,
             };
           })

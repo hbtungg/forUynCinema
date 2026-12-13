@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { watchHref } from '@/lib/watchNavigation';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useRouter } from 'next/navigation';
 import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, Layers } from 'lucide-react';
 import { getMovieDetail, getRelatedMovies } from '@/lib/clientMovies';
@@ -14,8 +15,147 @@ import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 
 const ITEMS_PER_RANGE = 40;
 
+const MovieEpisodeBrowser = memo(function MovieEpisodeBrowser({
+  episodes,
+  allEpisodes,
+  activeServerIdx,
+  onServerChange,
+  watchUrl,
+}) {
+  const [searchEpisode, setSearchEpisode] = useState('');
+  const [activeRangeTab, setActiveRangeTab] = useState(0);
+
+  const serverTabOptions = useMemo(
+    () =>
+      (episodes || []).map((server, sIdx) => ({
+        value: String(sIdx),
+        label: server?.server_name?.trim() || `#${sIdx + 1}`,
+      })),
+    [episodes]
+  );
+
+  const filteredEpisodes = useMemo(() => {
+    const query = searchEpisode.trim().toLowerCase();
+    if (!query) return allEpisodes;
+    return allEpisodes.filter(ep => ep?.name?.toLowerCase().includes(query));
+  }, [allEpisodes, searchEpisode]);
+
+  const rangeChunks = useMemo(() => {
+    if (filteredEpisodes.length <= ITEMS_PER_RANGE || searchEpisode !== '') return [];
+    const chunks = [];
+    for (let i = 0; i < filteredEpisodes.length; i += ITEMS_PER_RANGE) {
+      chunks.push(filteredEpisodes.slice(i, i + ITEMS_PER_RANGE));
+    }
+    return chunks;
+  }, [filteredEpisodes, searchEpisode]);
+
+  const handleServerValueChange = useCallback((val) => {
+    onServerChange(Number(val));
+    setSearchEpisode('');
+    setActiveRangeTab(0);
+  }, [onServerChange]);
+
+  const totalEpisodesCount = filteredEpisodes.length;
+  const displayedEpisodes = rangeChunks.length > 0
+    ? rangeChunks[activeRangeTab] || []
+    : filteredEpisodes;
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4 border-b border-white/5 pb-4">
+        <h2 className="text-xs font-bold text-[#e8e8e8] uppercase tracking-widest">
+          Chapters / Danh Sách Tập
+        </h2>
+
+        {/* Thanh tìm nhanh tập phim (Cực tiện cho phim dài tập) */}
+        {allEpisodes.length > 10 && (
+          <GlassInput
+            size="md"
+            type="search"
+            aria-label="Tìm nhanh tập phim"
+            placeholder="Tìm nhanh tập..."
+            value={searchEpisode}
+            clearLabel="Xóa"
+            start={<Search size={15} className="opacity-70" />}
+            onValueChange={(val) => {
+              setSearchEpisode(val);
+              setActiveRangeTab(0);
+            }}
+            className="w-full sm:w-56"
+          />
+        )}
+      </div>
+
+      <div className="space-y-4">
+        {!episodes || episodes.length === 0 ? (
+          <p className="text-xs text-[#808080] italic pl-1">Đang cập nhật tập phim...</p>
+        ) : (
+          <div className="watch-episode-controls rounded-2xl cinema-panel p-3 md:p-6 space-y-4 md:space-y-6">
+
+            {/* Gộp Server thành GlassTabs điều hướng */}
+            {episodes.length > 1 && (
+              <div className="flex flex-wrap items-center gap-3 border-b border-white/5 pb-4">
+                <span className="text-[10px] font-bold text-[#808080] tracking-wider uppercase flex items-center gap-1">
+                  <Layers className="w-3 h-3" /> Nguồn phát:
+                </span>
+                <GlassTabs
+                  aria-label="Chọn máy chủ phát"
+                  size="sm"
+                  value={String(activeServerIdx)}
+                  onValueChange={handleServerValueChange}
+                  options={serverTabOptions}
+                />
+              </div>
+            )}
+
+            {/* Thanh Phân Đoạn Tập (Chỉ hiện khi phim có > 40 tập và không tìm kiếm) */}
+            {rangeChunks.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 bg-black/20 p-1 rounded-xl border border-white/5">
+                {rangeChunks.map((_, chunkIdx) => {
+                  const startEp = chunkIdx * ITEMS_PER_RANGE + 1;
+                  const endEp = Math.min((chunkIdx + 1) * ITEMS_PER_RANGE, totalEpisodesCount);
+                  return (
+                    <button
+                      key={chunkIdx}
+                      aria-pressed={activeRangeTab === chunkIdx}
+                      onClick={() => setActiveRangeTab(chunkIdx)}
+                      className={`flex-1 min-w-[70px] text-center py-1 rounded-lg text-[10px] font-bold tracking-wide transition-all cursor-pointer ${activeRangeTab === chunkIdx
+                        ? 'bg-[#e8e8e8] text-[#050505]'
+                        : 'text-[#b8b8b8] hover:bg-white/5 hover:text-white'
+                        }`}
+                    >
+                      {startEp} - {endEp}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Lưới hiển thị danh sách tập phim */}
+            {displayedEpisodes.length === 0 ? (
+              <p className="text-xs text-[#808080] italic text-center py-4">Không tìm thấy tập phù hợp.</p>
+            ) : (
+              <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-2.5">
+                {displayedEpisodes.map((ep, eIdx) => (
+                  <Link
+                    key={ep?.slug || (ep?.name + '-' + eIdx)}
+                    href={watchUrl(ep?.name)} prefetch={false}
+                    className="flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-white/[0.03] px-1 text-center text-xs font-semibold hover:bg-white/10">
+                    {/^t[aậ]p\s/i.test(ep?.name?.trim() || '') ? ep.name : `Tập ${ep?.name}`}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
 export default function MovieDetailClient({ movieSlug }) {
   const router = useRouter();
+  const isMd = useMediaQuery('(min-width: 768px)');
   const [movieData, setMovieData] = useState(null);
   const [relatedMovies, setRelatedMovies] = useState([]);
   const [attempt, setAttempt] = useState(0);
@@ -23,8 +163,6 @@ export default function MovieDetailClient({ movieSlug }) {
 
   // UX State cho phần hiển thị tập phim
   const [activeServerIdx, setActiveServerIdx] = useState(0);
-  const [searchEpisode, setSearchEpisode] = useState('');
-  const [activeRangeTab, setActiveRangeTab] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -50,20 +188,18 @@ export default function MovieDetailClient({ movieSlug }) {
     [currentServer]
   );
 
-  const filteredEpisodes = useMemo(() => {
-    const query = searchEpisode.trim().toLowerCase();
-    if (!query) return allEpisodes;
-    return allEpisodes.filter(ep => ep?.name?.toLowerCase().includes(query));
-  }, [allEpisodes, searchEpisode]);
-
-  const rangeChunks = useMemo(() => {
-    if (filteredEpisodes.length <= ITEMS_PER_RANGE || searchEpisode !== '') return [];
-    const chunks = [];
-    for (let i = 0; i < filteredEpisodes.length; i += ITEMS_PER_RANGE) {
-      chunks.push(filteredEpisodes.slice(i, i + ITEMS_PER_RANGE));
-    }
-    return chunks;
-  }, [filteredEpisodes, searchEpisode]);
+  const movieProvider = movieData?.movie?.provider;
+  const currentServerName = currentServer?.server_name;
+  const watchUrl = useCallback(
+    (episode) => watchHref({
+      slug: movieSlug,
+      episode: episode || '1',
+      provider: movieProvider,
+      serverIndex: activeServerIdx,
+      serverName: currentServerName,
+    }),
+    [movieSlug, movieProvider, activeServerIdx, currentServerName]
+  );
 
   if (isLoading) {
     return (
@@ -107,30 +243,23 @@ export default function MovieDetailClient({ movieSlug }) {
     ? new Date(movie.modified).toLocaleDateString('vi-VN', { year: 'numeric', month: 'long', day: 'numeric' })
     : 'N/A';
 
-  // ── 🛠️ XỬ LÝ LOGIC PHÂN TRANG VÀ LỌC CHAPTERS ──
-  const watchUrl = episode => watchHref({ slug: movieSlug, episode: episode || '1',
-    provider: movie.provider, serverIndex: activeServerIdx, serverName: currentServer?.server_name });
-
-  const totalEpisodesCount = filteredEpisodes.length;
-  const displayedEpisodes = rangeChunks.length > 0
-    ? rangeChunks[activeRangeTab] || []
-    : filteredEpisodes;
-
   return (
     <div className="w-full min-h-screen bg-transparent text-[#ffffff] pb-24 font-sans" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* ── 1. CINEMATIC BACKDROP DEEP SPACE ── */}
-      <div
-        className="absolute top-0 left-0 right-0 hidden md:block md:h-[520px] z-0 pointer-events-none"
-        style={{
-          maskImage: 'linear-gradient(to bottom, black 0%, black 30%, transparent 75%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 30%, transparent 75%, transparent 100%)'
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-[#050505]/50 to-transparent z-10" />
-        <MovieArtwork movie={movie} landscape decorative sizes="100vw"
-          className="hidden h-full w-full object-cover opacity-30 md:block" />
-      </div>
+      {isMd === true && (
+        <div
+          className="absolute top-0 left-0 right-0 hidden md:block md:h-[520px] z-0 pointer-events-none"
+          style={{
+            maskImage: 'linear-gradient(to bottom, black 0%, black 30%, transparent 75%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 30%, transparent 75%, transparent 100%)'
+          }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-[#050505] via-[#050505]/50 to-transparent z-10" />
+          <MovieArtwork movie={movie} landscape decorative sizes="100vw"
+            className="hidden h-full w-full object-cover opacity-30 md:block" />
+        </div>
+      )}
 
       {/* ── NÚT QUAY LẠI ── */}
       <div className="relative z-20 pt-2 md:pt-4 max-w-[1600px] mx-auto">
@@ -217,102 +346,13 @@ export default function MovieDetailClient({ movieSlug }) {
           </div>
 
           {/* ── 🌟 CHAPTERS LIST LUXURY OPTIMIZED ── */}
-          <div className="space-y-4 md:space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4 border-b border-white/5 pb-4">
-              <h2 className="text-xs font-bold text-[#e8e8e8] uppercase tracking-widest">
-                Chapters / Danh Sách Tập
-              </h2>
-
-              {/* Thanh tìm nhanh tập phim (Cực tiện cho phim dài tập) */}
-              {allEpisodes.length > 10 && (
-                <GlassInput
-                  size="md"
-                  type="search"
-                  aria-label="Tìm nhanh tập phim"
-                  placeholder="Tìm nhanh tập..."
-                  value={searchEpisode}
-                  clearLabel="Xóa"
-                  start={<Search size={15} className="opacity-70" />}
-                  onValueChange={(val) => {
-                    setSearchEpisode(val);
-                    setActiveRangeTab(0);
-                  }}
-                  className="w-full sm:w-56"
-                />
-              )}
-            </div>
-
-            <div className="space-y-4">
-              {!episodes || episodes.length === 0 ? (
-                <p className="text-xs text-[#808080] italic pl-1">Đang cập nhật tập phim...</p>
-              ) : (
-                <div className="watch-episode-controls rounded-2xl cinema-panel p-3 md:p-6 space-y-4 md:space-y-6">
-
-                  {/* Gộp Server thành GlassTabs điều hướng */}
-                  {episodes.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-3 border-b border-white/5 pb-4">
-                      <span className="text-[10px] font-bold text-[#808080] tracking-wider uppercase flex items-center gap-1">
-                        <Layers className="w-3 h-3" /> Nguồn phát:
-                      </span>
-                      <GlassTabs
-                        aria-label="Chọn máy chủ phát"
-                        size="sm"
-                        value={String(activeServerIdx)}
-                        onValueChange={(val) => {
-                          setActiveServerIdx(Number(val));
-                          setSearchEpisode('');
-                          setActiveRangeTab(0);
-                        }}
-                        options={episodes.map((server, sIdx) => ({
-                          value: String(sIdx),
-                          label: server?.server_name?.trim() || `#${sIdx + 1}`,
-                        }))}
-                      />
-                    </div>
-                  )}
-
-                  {/* Thanh Phân Đoạn Tập (Chỉ hiện khi phim có > 40 tập và không tìm kiếm) */}
-                  {rangeChunks.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 bg-black/20 p-1 rounded-xl border border-white/5">
-                      {rangeChunks.map((_, chunkIdx) => {
-                        const startEp = chunkIdx * ITEMS_PER_RANGE + 1;
-                        const endEp = Math.min((chunkIdx + 1) * ITEMS_PER_RANGE, totalEpisodesCount);
-                        return (
-                          <button
-                            key={chunkIdx}
-                            aria-pressed={activeRangeTab === chunkIdx}
-                            onClick={() => setActiveRangeTab(chunkIdx)}
-                            className={`flex-1 min-w-[70px] text-center py-1 rounded-lg text-[10px] font-bold tracking-wide transition-all cursor-pointer ${activeRangeTab === chunkIdx
-                              ? 'bg-[#e8e8e8] text-[#050505]'
-                              : 'text-[#b8b8b8] hover:bg-white/5 hover:text-white'
-                              }`}
-                          >
-                            {startEp} - {endEp}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Lưới hiển thị danh sách tập phim */}
-                  {displayedEpisodes.length === 0 ? (
-                    <p className="text-xs text-[#808080] italic text-center py-4">Không tìm thấy tập phù hợp.</p>
-                  ) : (
-                    <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-2.5">
-                      {displayedEpisodes.map((ep, eIdx) => (
-                        <Link
-                          key={ep?.slug || (ep?.name + '-' + eIdx)}
-                          href={watchUrl(ep?.name)} prefetch={false}
-                          className="flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-white/[0.03] px-1 text-center text-xs font-semibold hover:bg-white/10">
-                          {/^t[aậ]p\s/i.test(ep?.name?.trim() || '') ? ep.name : `Tập ${ep?.name}`}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+          <MovieEpisodeBrowser
+            episodes={episodes}
+            allEpisodes={allEpisodes}
+            activeServerIdx={activeServerIdx}
+            onServerChange={setActiveServerIdx}
+            watchUrl={watchUrl}
+          />
 
         </div>
 

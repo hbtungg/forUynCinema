@@ -1,12 +1,14 @@
 'use client';
 
+import { memo } from 'react';
+import dynamic from 'next/dynamic';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bell, Heart, User } from 'lucide-react';
-import SecretChat from './SecretChat';
 import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButton, GlassCard } from '@/components/liquid-glass';
 import {
   GlassDropdownMenu,
@@ -14,9 +16,36 @@ import {
   GlassDropdownMenuTrigger,
 } from '@/components/liquid-glass/glass-dropdown-menu';
 
-export default function Header() {
+const SecretChat = dynamic(() => import('./SecretChat'), {
+  ssr: false,
+  loading: () => <div className="size-10 shrink-0" aria-hidden="true" />,
+});
+
+const HEADER_GLASS_OPTICS = {
+  borderAlpha: 0.26,
+  borderWidth: 0.95,
+  outlineAlpha: 0.12,
+  frostMix: 0.85,
+  frostEdge: 1.15,
+  saturation: 1.55,
+  refraction: 1.35,
+  bendDepth: 1.25,
+  light: 0,
+  dispersion: 0,
+  dark: {
+    tintColor: '#ffffff',
+    tint: 0.08,
+    borderColor: '#ffffff',
+    borderAlpha: 0.26,
+    outlineAlpha: 0.12,
+  },
+};
+
+function Header() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const isSm = useMediaQuery('(min-width: 640px)');
+  const isMd = useMediaQuery('(min-width: 768px)');
 
   return (
     <header className="app-header fixed z-40 flex items-center" style={{ fontFamily: "var(--font-main)" }}>
@@ -26,25 +55,7 @@ export default function Header() {
         live
         tint={0.08}
         blur={3.5}
-        optics={{
-          borderAlpha: 0.26,
-          borderWidth: 0.95,
-          outlineAlpha: 0.12,
-          frostMix: 0.85,
-          frostEdge: 1.15,
-          saturation: 1.55,
-          refraction: 1.35,
-          bendDepth: 1.25,
-          light: 0,
-          dispersion: 0,
-          dark: {
-            tintColor: '#ffffff',
-            tint: 0.08,
-            borderColor: '#ffffff',
-            borderAlpha: 0.26,
-            outlineAlpha: 0.12,
-          },
-        }}
+        optics={HEADER_GLASS_OPTICS}
         className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
       />
       <div data-glass-skip="" className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3">
@@ -60,11 +71,11 @@ export default function Header() {
         <div className="flex items-center gap-2 sm:gap-3">
 
           <div className="hidden md:block">
-            <SearchBox />
+            {isMd ? <SearchBox /> : <div className="h-10 w-56 xl:w-64" aria-hidden="true" />}
           </div>
 
           <div className="hidden sm:flex items-center">
-            <SecretChat />
+            {isSm ? <SecretChat /> : <div className="size-10 shrink-0" aria-hidden="true" />}
           </div>
 
           {/* Chuông Thông Báo — GlassDropdownMenu mở gọn bên dưới Header */}
@@ -124,3 +135,5 @@ export default function Header() {
     </header>
   );
 }
+
+export default memo(Header);

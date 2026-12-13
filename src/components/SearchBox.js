@@ -1,9 +1,15 @@
 'use client';
 
-import { useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Compass, Film } from 'lucide-react';
 import { GlassSearch } from '@/components/liquid-glass/glass-search';
+import { searchMovies } from '@/lib/clientMovies';
+
+const SEARCH_GLASS_OPTICS = {
+  tintColor: '#ffffff',
+  dark: { tintColor: '#ffffff', tint: 0.14 },
+};
 
 const QUICK_PAGES = [
   { value: '/danh-sach?category=phim-bo', label: 'Phim Bộ', description: 'Danh mục phim bộ mới nhất', keywords: ['bo', 'series'] },
@@ -12,8 +18,16 @@ const QUICK_PAGES = [
   { value: '/history', label: 'Lịch sử xem', description: 'Tiếp tục xem các phim gần đây', keywords: ['history', 'da xem'] },
 ];
 
-export default function SearchBox() {
+function SearchBox() {
   const router = useRouter();
+
+  const handleAction = useCallback((item, layer) => {
+    if (layer.value === 'movies') {
+      router.push('/movie/' + item.value);
+    } else {
+      router.push(item.value);
+    }
+  }, [router]);
 
   const layers = useMemo(() => [
     {
@@ -23,13 +37,8 @@ export default function SearchBox() {
       search: async (query, signal) => {
         const trimmed = query.trim();
         if (trimmed.length < 2) return [];
-        const response = await fetch(
-          'https://phim.nguonc.com/api/films/search?keyword=' + encodeURIComponent(trimmed),
-          { signal }
-        );
-        if (!response.ok) return [];
-        const data = await response.json();
-        const items = (data.items || data.data?.items || []).slice(0, 6);
+        const data = await searchMovies(trimmed, 1, { signal });
+        const items = (data?.items || []).slice(0, 6);
         return items.map((movie) => ({
           value: movie.slug,
           label: movie.name,
@@ -52,18 +61,11 @@ export default function SearchBox() {
       layers={layers}
       tint={0.14}
       blur={1.5}
-      optics={{
-        tintColor: '#ffffff',
-        dark: { tintColor: '#ffffff', tint: 0.14 },
-      }}
+      optics={SEARCH_GLASS_OPTICS}
       className="w-56 xl:w-64 [&_[data-glass-host]]:!text-white"
-      onAction={(item, layer) => {
-        if (layer.value === 'movies') {
-          router.push('/movie/' + item.value);
-        } else {
-          router.push(item.value);
-        }
-      }}
+      onAction={handleAction}
     />
   );
 }
+
+export default memo(SearchBox);

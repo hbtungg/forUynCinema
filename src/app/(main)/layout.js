@@ -1,7 +1,7 @@
 // src/app/(main)/layout.js
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Header from '@/components/Header';
 import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer'; // 🚀 1. ĐÃ THÊM: Import Footer vào Layout tổng
@@ -9,6 +9,12 @@ import Footer from '@/components/Footer'; // 🚀 1. ĐÃ THÊM: Import Footer v
 export default function MainLayout({ children }) {
   // Quản lý trạng thái thu gọn Sidebar tập trung (w-16 thu nhỏ = true)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => !prev);
+  }, []);
+  const handleCloseSidebar = useCallback(() => {
+    setSidebarCollapsed(true);
+  }, []);
 
   return (
     <div data-rail-expanded={!sidebarCollapsed} className="app-shell relative min-h-screen text-[#FAFAFA] font-sans antialiased bg-transparent selection:bg-[#e8e8e8]/30">
@@ -19,8 +25,8 @@ export default function MainLayout({ children }) {
       {/* 2. Thanh Sidebar trái (Cố thủ fixed dưới gầm h-[72px], không bao giờ che khuất Header) */}
       <Sidebar 
         collapsed={sidebarCollapsed} 
-        onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} 
-        onCloseSidebar={() => setSidebarCollapsed(true)}
+        onToggleSidebar={handleToggleSidebar} 
+        onCloseSidebar={handleCloseSidebar}
       />
 
       {/* 3. 🚀 KHỐI NỘI DUNG CHÍNH (Nằm hoàn toàn bên phải Sidebar và cuộn dọc tự nhiên) */}

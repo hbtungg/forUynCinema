@@ -17,10 +17,15 @@ function subscribe(listener) {
   return () => query.removeEventListener('change', listener);
 }
 
+let glassRefreshFrame = 0;
+
 function refreshGlassChrome() {
-  if (typeof document === 'undefined') return;
-  document.querySelectorAll('.app-header [data-glass-host], .app-sidebar [data-glass-host], .cinema-hero [data-glass-host]').forEach((el) => {
-    el.dispatchEvent(new Event('glass-measure'));
+  if (typeof document === 'undefined' || glassRefreshFrame) return;
+  glassRefreshFrame = requestAnimationFrame(() => {
+    glassRefreshFrame = 0;
+    document.querySelectorAll('.app-header [data-glass-host], .app-sidebar [data-glass-host], .cinema-hero [data-glass-host]').forEach((el) => {
+      el.dispatchEvent(new Event('glass-measure'));
+    });
   });
 }
 
@@ -38,7 +43,7 @@ function HeroArtwork({ movie, priority }) {
       {!failed && <source media="(min-width: 768px)" srcSet={desktop.srcSet || desktop.src} sizes={desktop.sizes} />}
       <img {...(failed ? { src: portrait || landscape } : mobile)} alt=""
         className="h-full w-full object-cover object-[center_30%]"
-        loading="eager" fetchPriority={priority ? 'high' : 'auto'}
+        loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}
         onLoad={() => {
           refreshGlassChrome();
         }}

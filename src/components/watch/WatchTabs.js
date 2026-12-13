@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send } from 'lucide-react';
 import MovieArtwork from '../MovieArtwork';
 import {
@@ -53,9 +53,69 @@ function PlaybackIndicator() {
   );
 }
 
-export default function WatchTabs({
-  activeTab,
-  setActiveTab,
+const PROVIDER_OPTIONS = [
+  { value: 'auto', label: 'Tự động' },
+  { value: 'nguonc', label: 'Nguồn C' },
+  { value: 'kkphim', label: 'KKPhim' },
+];
+
+const FILM_TAB_ICON = <Film className="w-3.5 h-3.5" />;
+const COMMENT_TAB_ICON = <MessageSquare className="w-3.5 h-3.5" />;
+
+// ── Component Bình luận cô lập state gõ phím (không re-render GlassTabs phía trên) ──
+const WatchComments = memo(function WatchComments({ comments, onAddComment }) {
+  const [commentInput, setCommentInput] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const text = commentInput.trim();
+    if (!text) return;
+    onAddComment(text);
+    setCommentInput('');
+  };
+
+  return (
+    <div className="space-y-2.5 animate-in fade-in duration-300">
+      {/* Ô nhập bình luận Liquid Glass */}
+      <form onSubmit={handleSubmit} className="flex items-center gap-2 mb-4">
+        <GlassInput
+          size="md"
+          type="text"
+          value={commentInput}
+          onValueChange={setCommentInput}
+          placeholder="Viết bình luận..."
+          aria-label="Viết bình luận"
+          clearLabel="Xóa bình luận"
+          start={<span className="text-sm">😊</span>}
+          className="flex-1"
+        />
+        <GlassButton type="submit" size="md" material="tinted" disabled={!commentInput.trim()} className="w-10 !px-0 bg-white text-black" aria-label="Gửi bình luận">
+          <Send />
+        </GlassButton>
+      </form>
+
+      {/* Khay danh sách các bình luận */}
+      <div className="space-y-1">
+        {comments.map(c => (
+          <div key={c.id} className="group flex items-start gap-3.5 px-3 py-3 rounded-2xl hover:bg-white/[0.02] border border-transparent hover:border-white/5 transition-all duration-300">
+            <div className="shrink-0 w-9 h-9 rounded-full bg-white/[0.04] border border-white/5 flex items-center justify-center text-base shadow-inner">
+              {c.avatar}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline gap-2 mb-1">
+                <span className="text-[11px] font-bold text-[#ffffff]">{c.name}</span>
+                <span className="text-[9px] text-[#808080] font-semibold uppercase font-mono tracking-wider">{c.time}</span>
+              </div>
+              <p className="text-xs text-[#b8b8b8] leading-relaxed font-medium">{c.text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+
+function WatchTabs({
   episodeChunks,
   activeChunk,
   setActiveChunk,
@@ -72,36 +132,49 @@ export default function WatchTabs({
 }) {
   const episodeRailRef = useRef(null);
   const activeEpisodeRef = useRef(null);
+  const [activeTab, setActiveTab] = useState('episodes');
   const [comments, setComments] = useState(MOCK_COMMENTS);
-  const [commentInput, setCommentInput] = useState('');
 
-  const TABS = [
-    { id: 'episodes', label: 'Tập phim', icon: <Film className="w-3.5 h-3.5" /> },
-    { id: 'comments', label: 'Bình luận', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: comments.length },
-  ];
+  const tabOptions = useMemo(
+    () => [
+      { value: 'episodes', icon: FILM_TAB_ICON, label: 'Tập phim' },
+      { value: 'comments', icon: COMMENT_TAB_ICON, label: `Bình luận (${comments.length})` },
+    ],
+    [comments.length]
+  );
+
+  const chunkOptions = useMemo(
+    () =>
+      episodeChunks.map((chunk, i) => ({
+        value: String(i),
+        label: `${chunk[0].name}–${chunk[chunk.length - 1].name}`,
+      })),
+    [episodeChunks]
+  );
+
+  const handleChunkTabChange = useCallback((val) => {
+    setActiveChunk(Number(val));
+  }, [setActiveChunk]);
 
   const displayEpisodes = episodeChunks[activeChunk] || currentEpisodes;
+  const chunkOffset = episodeChunks[activeChunk] ? activeChunk * 20 : 0;
 
   useEffect(() => {
     if (activeTab !== 'episodes') return;
     activeEpisodeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   }, [selectedEpisode, activeChunk, activeTab]);
 
-  const scrollEpisodeRail = (dir) => {
+  const scrollEpisodeRail = useCallback((dir) => {
     episodeRailRef.current?.scrollBy({ left: dir * 340, behavior: 'smooth' });
-  };
+  }, []);
 
-  const handleCommentSubmit = (e) => {
-    e.preventDefault();
-    const text = commentInput.trim();
-    if (!text) return;
+  const handleAddComment = useCallback((text) => {
     setComments((prev) => [
       { id: Date.now(), avatar: '🍿', name: 'Bạn', time: 'Vừa xong', text },
       ...prev,
     ]);
-    setCommentInput('');
     toast.success('Đã gửi bình luận!');
-  };
+  }, []);
 
   return (
     <div className="space-y-5 font-sans" style={{ fontFamily: "var(--font-main)" }}>
@@ -113,11 +186,7 @@ export default function WatchTabs({
           size="md"
           value={activeTab}
           onValueChange={setActiveTab}
-          options={TABS.map(tab => ({
-            value: tab.id,
-            icon: tab.icon,
-            label: tab.badge ? `${tab.label} (${tab.badge})` : tab.label,
-          }))}
+          options={tabOptions}
         />
       </div>
 
@@ -136,11 +205,7 @@ export default function WatchTabs({
               size="md"
               value={selectedProvider}
               onValueChange={setSelectedProvider}
-              options={[
-                { value: 'auto', label: 'Tự động' },
-                { value: 'nguonc', label: 'Nguồn C' },
-                { value: 'kkphim', label: 'KKPhim' },
-              ]}
+              options={PROVIDER_OPTIONS}
             />
 
             {selectedProvider !== 'auto' && activeProvider && activeProvider !== selectedProvider && (
@@ -201,11 +266,8 @@ export default function WatchTabs({
                 aria-label="Chọn khoảng tập"
                 size="md"
                 value={String(activeChunk)}
-                onValueChange={(val) => setActiveChunk(Number(val))}
-                options={episodeChunks.map((chunk, i) => ({
-                  value: String(i),
-                  label: `${chunk[0].name}–${chunk[chunk.length - 1].name}`,
-                }))}
+                onValueChange={handleChunkTabChange}
+                options={chunkOptions}
               />
             )}
 
@@ -227,8 +289,8 @@ export default function WatchTabs({
           {/* KHO LƯU TRÚ DẠNG THẺ THUMBNAIL NGANG MƯỢT MÀ */}
           <div className="w-full relative">
             <div ref={episodeRailRef} className="w-full overflow-x-auto flex items-center gap-3 md:gap-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
-              {displayEpisodes.map((ep) => {
-                const idx = currentEpisodes.indexOf(ep);
+              {displayEpisodes.map((ep, localIdx) => {
+                const idx = chunkOffset + localIdx;
                 const isActive = selectedEpisode === idx;
                 const label = formatEpisodeLabel(ep.name);
 
@@ -289,45 +351,7 @@ export default function WatchTabs({
 
       {/* ── TAB: BÌNH LUẬN KÍNH MỜ SANG TRỌNG ── */}
       {activeTab === 'comments' && (
-        <div className="space-y-2.5 animate-in fade-in duration-300">
-          
-          {/* Ô nhập bình luận Liquid Glass */}
-          <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 mb-4">
-            <GlassInput
-              size="md"
-              type="text"
-              value={commentInput}
-              onValueChange={setCommentInput}
-              placeholder="Viết bình luận..."
-              aria-label="Viết bình luận"
-              clearLabel="Xóa bình luận"
-              start={<span className="text-sm">😊</span>}
-              className="flex-1"
-            />
-            <GlassButton type="submit" size="md" material="tinted" disabled={!commentInput.trim()} className="w-10 !px-0 bg-white text-black" aria-label="Gửi bình luận">
-              <Send />
-            </GlassButton>
-          </form>
-
-          {/* Khay danh sách các bình luận */}
-          <div className="space-y-1">
-            {comments.map(c => (
-              <div key={c.id} className="group flex items-start gap-3.5 px-3 py-3 rounded-2xl hover:bg-white/[0.02] border border-transparent hover:border-white/5 transition-all duration-300">
-                <div className="shrink-0 w-9 h-9 rounded-full bg-white/[0.04] border border-white/5 flex items-center justify-center text-base shadow-inner">
-                  {c.avatar}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className="text-[11px] font-bold text-[#ffffff]">{c.name}</span>
-                    <span className="text-[9px] text-[#808080] font-semibold uppercase font-mono tracking-wider">{c.time}</span>
-                  </div>
-                  <p className="text-xs text-[#b8b8b8] leading-relaxed font-medium">{c.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-        </div>
+        <WatchComments comments={comments} onAddComment={handleAddComment} />
       )}
 
       {/* ANIMATION SÓNG NHẠC CHỐNG LỖI COMPILER TRÊN NHIỀU TRÌNH DUYỆT */}
@@ -340,3 +364,5 @@ export default function WatchTabs({
     </div>
   );
 }
+
+export default memo(WatchTabs);

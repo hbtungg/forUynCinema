@@ -1,7 +1,7 @@
 // src/components/Sidebar.js
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
@@ -17,13 +17,51 @@ import {
   LogOut,      // Logout
   LogIn        // Login
 } from 'lucide-react';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButton, GlassCard } from '@/components/liquid-glass';
 
-export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
+const SIDEBAR_GLASS_OPTICS = {
+  borderAlpha: 0.26,
+  borderWidth: 0.95,
+  outlineAlpha: 0.12,
+  frostMix: 0.85,
+  frostEdge: 1.15,
+  saturation: 1.55,
+  refraction: 1.35,
+  bendDepth: 1.25,
+  light: 0,
+  dispersion: 0,
+  dark: {
+    tintColor: '#ffffff',
+    tint: 0.08,
+    borderColor: '#ffffff',
+    borderAlpha: 0.26,
+    outlineAlpha: 0.12,
+  },
+};
+
+const DESKTOP_NAV_ITEMS = [
+  { href: '/home',       label: 'Trang Chủ', icon: Moon },
+  { href: '/danh-sach',  label: 'Khám phá',  icon: Compass },
+  { href: '/search',     label: 'Tìm Kiếm',  icon: Search },
+  { href: '/account',    label: 'Tài khoản', icon: User },
+  { href: '/history',    label: 'Lịch sử xem', icon: History },
+];
+
+const MOBILE_NAV_ITEMS = [
+  { href: '/home',      label: 'Trang Chủ', icon: Moon },
+  { href: '/danh-sach', label: 'Khám phá',  icon: Compass },
+  { href: '/search',    label: 'Tìm Kiếm',  icon: Search },
+  { href: '/history',   label: 'Lịch sử',   icon: History },
+  { href: '/account',   label: 'Tài khoản', icon: User },
+];
+
+function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
   const asideRef = useRef(null);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   const measureSidebarGlass = useCallback(() => {
     asideRef.current?.querySelectorAll('[data-glass-host]').forEach((el) => {
@@ -52,20 +90,13 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
     }
   }, [pathname]);
 
-  const navItems = [
-    { href: '/home',       label: 'Trang Chủ', icon: Moon },
-    { href: '/danh-sach',  label: 'Khám phá',  icon: Compass },
-    { href: '/search',     label: 'Tìm Kiếm',  icon: Search },
-    { href: '/account',    label: 'Tài khoản',   icon: User },
-  ];
-
   const isLoggedIn = !!session;
   const isAdmin = session?.user?.email === 'hb.tungg@gmail.com';
 
   return (
     <>
       {/* Backdrop cho Tablet overlay drawer khi mở rộng Sidebar (768px - 1279px) */}
-      {!collapsed && (
+      {isDesktop === true && !collapsed && (
         <div
           aria-hidden="true"
           onClick={() => onCloseSidebar?.()}
@@ -76,6 +107,7 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
       {/* ========================================================================= */}
       {/* VỊ TRÍ 1: SIDEBAR PHIÊN BẢN DESKTOP (LIQUID GLASS WEBGL2)                 */}
       {/* ========================================================================= */}
+      {isDesktop === true && (
       <aside
         ref={asideRef}
         onTransitionEnd={(e) => {
@@ -95,25 +127,7 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
           live
           tint={0.08}
           blur={3.5}
-          optics={{
-            borderAlpha: 0.26,
-            borderWidth: 0.95,
-            outlineAlpha: 0.12,
-            frostMix: 0.85,
-            frostEdge: 1.15,
-            saturation: 1.55,
-            refraction: 1.35,
-            bendDepth: 1.25,
-            light: 0,
-            dispersion: 0,
-            dark: {
-              tintColor: '#ffffff',
-              tint: 0.08,
-              borderColor: '#ffffff',
-              borderAlpha: 0.26,
-              outlineAlpha: 0.12,
-            },
-          }}
+          optics={SIDEBAR_GLASS_OPTICS}
           className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
         />
         <div data-glass-skip="" className={`relative z-10 flex w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto py-2.5 ${collapsed ? 'px-1.5' : 'px-3'}`}>
@@ -140,7 +154,7 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
 
           {/* CỤM MENU ĐIỀU HƯỚNG CHÍNH */}
           <nav aria-label="Điều hướng chính" className="w-full flex-1 flex flex-col gap-2">
-            {[...navItems, { href: '/history', label: 'Lịch sử xem', icon: History }].map((item) => {
+            {DESKTOP_NAV_ITEMS.map((item) => {
               const active = pathname === item.href || (item.href === '/danh-sach' && /^\/(category|country)\//.test(pathname || ''));
               const IconComponent = item.icon;
 
@@ -233,10 +247,12 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
           </div>
         </div>
       </aside>
+      )}
 
       {/* ========================================================================= */}
       {/* VỊ TRÍ 2: THANH BOTTOM NAVIGATION BAR MOBILE (LIQUID GLASS WEBGL2)        */}
       {/* ========================================================================= */}
+      {isDesktop === false && (
       <nav aria-label="Điều hướng trên điện thoại" className="floating-navigation fixed bottom-0 left-0 right-0 h-16 flex items-center justify-around gap-1 p-1.5 md:hidden z-40">
         <GlassCard
           aria-hidden="true"
@@ -244,35 +260,11 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
           live
           tint={0.08}
           blur={3.5}
-          optics={{
-            borderAlpha: 0.26,
-            borderWidth: 0.95,
-            outlineAlpha: 0.12,
-            frostMix: 0.85,
-            frostEdge: 1.15,
-            saturation: 1.55,
-            refraction: 1.35,
-            bendDepth: 1.25,
-            light: 0,
-            dispersion: 0,
-            dark: {
-              tintColor: '#ffffff',
-              tint: 0.08,
-              borderColor: '#ffffff',
-              borderAlpha: 0.26,
-              outlineAlpha: 0.12,
-            },
-          }}
+          optics={SIDEBAR_GLASS_OPTICS}
           className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
         />
         <div data-glass-skip="" className="relative z-10 flex h-full w-full items-center justify-around gap-1">
-        {[
-          { href: '/home',      label: 'Trang Chủ', icon: Moon },
-          { href: '/danh-sach', label: 'Khám phá',  icon: Compass },
-          { href: '/search',    label: 'Tìm Kiếm',  icon: Search },
-          { href: '/history',   label: 'Lịch sử',   icon: History },
-          { href: '/account',   label: 'Tài khoản', icon: User },
-        ].map((item) => {
+        {MOBILE_NAV_ITEMS.map((item) => {
           const active = pathname === item.href || (item.href === '/danh-sach' && /^\/(category|country)\//.test(pathname || ''));
           const IconComponent = item.icon;
 
@@ -292,6 +284,9 @@ export default function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) 
         })}
         </div>
       </nav>
+      )}
     </>
   );
 }
+
+export default memo(Sidebar);

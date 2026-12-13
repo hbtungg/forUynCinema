@@ -1,20 +1,20 @@
 'use client';
 
+import { memo, useCallback, useState } from 'react';
 import { Star, Calendar } from 'lucide-react';
 import { GlassActionButton } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
 
-export default function WatchMetadata({ 
+function WatchMetadata({ 
   movie, 
   genre, 
   country, 
-  isDescExpanded, 
-  setIsDescExpanded
 }) {
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
   const directorText = movie.director || 'Đang cập nhật';
   const descriptionText = movie.description || movie.content || movie.desc || movie.summary || movie.overview || '';
 
-  const handleShareClick = async () => {
+  const handleShareClick = useCallback(async () => {
     if (typeof window === 'undefined') return;
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -22,7 +22,7 @@ export default function WatchMetadata({
     } catch {
       toast.error('Không thể tự động sao chép liên kết.');
     }
-  };
+  }, []);
 
   return (
     <div className="space-y-6 relative font-sans" style={{ fontFamily: "var(--font-main)" }}>
@@ -131,3 +131,5 @@ export default function WatchMetadata({
     </div>
   );
 }
+
+export default memo(WatchMetadata);

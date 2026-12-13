@@ -23,8 +23,8 @@ export async function getMovies(page = 1) {
   return getProviderMovies(page);
 }
 
-export async function getMoviesByCategory(slug, page = 1, type = "") {
-  return getProviderMoviesByCategory(slug, page, type);
+export async function getMoviesByCategory(slug, page = 1, type = "", options) {
+  return getProviderMoviesByCategory(slug, page, type, options);
 }
 
 export async function getMoviesByCountry(slug, page = 1, type = "") {

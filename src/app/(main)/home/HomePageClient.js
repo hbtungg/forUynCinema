@@ -6,9 +6,12 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieSection from '@/components/MovieSection';
 import ContinueWatching from '@/components/ContinueWatching';
-import IOSInstallPrompt from '@/components/IOSInstallPrompt';
 import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/clientMovies';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
+
+const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), {
+  ssr: false,
+});
 
 const HeroSlider = dynamic(() => import('@/components/HeroSlider'), {
   loading: () => <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />,

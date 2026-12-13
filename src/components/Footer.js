@@ -1,5 +1,6 @@
 'use client';
 
+import { memo, useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowUp } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass';
@@ -20,10 +21,10 @@ const INFO_LINKS = [
   { label: 'Liên hệ', href: '/contact' },
 ];
 
-export default function Footer() {
-  const scrollToTop = () => {
+function Footer() {
+  const scrollToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
   return (
     <footer
@@ -107,3 +108,5 @@ export default function Footer() {
     </footer>
   );
 }
+
+export default memo(Footer);

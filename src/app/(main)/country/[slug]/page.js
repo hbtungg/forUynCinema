@@ -88,7 +88,7 @@ export default async function CountryPage({ params, searchParams }) {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full animate-in fade-in duration-300">
           {displayItems.length > 0 ? (
              displayItems.map((phim) => (
-              <div key={phim.slug}>
+              <div key={phim.slug} className="movie-card-cv">
                 <MovieCard movie={phim} />
               </div>
             ))

@@ -53,8 +53,13 @@ function withTimeout(ms = FETCH_TIMEOUT) {
 async function safeFetchJson(url, options = {}) {
   const { controller, timeout } = withTimeout(options.timeout || FETCH_TIMEOUT);
   const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
+  const serverCacheOptions =
+    typeof window === "undefined" && !options.cache
+      ? { next: options.next ?? { revalidate: 300 } }
+      : {};
   try {
     const res = await fetch(url, {
+      ...serverCacheOptions,
       ...options,
       signal,
       headers: {
@@ -332,10 +337,11 @@ export async function searchProviderMovies(keyword, page = 1, options) {
   });
 }
 
-export async function getProviderMoviesByCategory(slug, page = 1, type = "") {
+export async function getProviderMoviesByCategory(slug, page = 1, type = "", options) {
   return withFallback({
-    nguonc: () => fetchNguonc(`films/the-loai/${slug}`, { page, ...(type && { type }) }),
-    kkphim: () => fetchKkphim(`v1/api/the-loai/${slug}`, { page, limit: 24 }),
+    nguonc: () => fetchNguonc(`films/the-loai/${slug}`, { page, ...(type && { type }) }, options),
+    kkphim: () => fetchKkphim(`v1/api/the-loai/${slug}`, { page, limit: 24 }, options),
+    signal: options?.signal,
     normalize: normalizeListResponse,
     empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
   });

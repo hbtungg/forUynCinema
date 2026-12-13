@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import Link from 'next/link';
 import MovieCard from './MovieCard';
 import MovieArtwork from './MovieArtwork';
+import { getMoviesByCategory } from '@/lib/clientMovies';
 
 function formatRelatedItems(items, { isEpo, currentId, isSidebarMode }) {
   const limitCount = isSidebarMode ? 5 : isEpo ? 8 : 6;
@@ -25,7 +26,7 @@ function formatRelatedItems(items, { isEpo, currentId, isSidebarMode }) {
     .slice(0, limitCount);
 }
 
-export default function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = '', currentId = '', isSidebarMode = false }) {
+function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = '', currentId = '', isSidebarMode = false }) {
   const hasInitial = Array.isArray(initialMovies);
   const [related, setRelated] = useState(() =>
     hasInitial ? formatRelatedItems(initialMovies, { isEpo, currentId, isSidebarMode }) : []
@@ -78,17 +79,11 @@ export default function RelatedMovies({ initialMovies, allCategories, isEpo = fa
           categorySlug = 'tinh-cam';
         }
 
-        const directUrl = `https://phim.nguonc.com/api/films/the-loai/${categorySlug}?page=1`;
-        const response = await fetch(directUrl, {
-          headers: { Accept: "application/json" },
+        const resData = await getMoviesByCategory(categorySlug, 1, '', {
           signal: controller.signal,
         });
-
-        if (response.ok) {
-          const resData = await response.json();
-          if (!controller.signal.aborted && resData?.items) {
-            setRelated(formatRelatedItems(resData.items, { isEpo: false, currentId, isSidebarMode }));
-          }
+        if (!controller.signal.aborted && resData?.items) {
+          setRelated(formatRelatedItems(resData.items, { isEpo: false, currentId, isSidebarMode }));
         }
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -184,3 +179,5 @@ export default function RelatedMovies({ initialMovies, allCategories, isEpo = fa
     </div>
   );
 }
+
+export default memo(RelatedMovies);

@@ -13,8 +13,7 @@ const backdrops = [
   'https://image.tmdb.org/t/p/original/rqbCbjB19amtOtFQbb3K2lgm2zv.jpg',
 ];
 
-export default function WelcomePage() {
-  const { data: session, status } = useSession();
+function WelcomeBackdropShell({ children }) {
   const [index, setIndex] = useState(0);
   const [manual, setManual] = useState(false);
 
@@ -31,10 +30,32 @@ export default function WelcomePage() {
 
   return (
     <main className="welcome-screen relative isolate flex flex-col bg-surface text-white">
-      <Image src={backdrops[index]} alt="" fill sizes="100vw" fetchPriority={index === 0 ? 'high' : 'auto'}
-        loading="eager" className="-z-20 object-cover object-center opacity-55" />
+      <Image src={backdrops[index]} alt="" fill sizes="100vw" priority={index === 0} fetchPriority={index === 0 ? 'high' : 'auto'}
+        className="-z-20 object-cover object-center opacity-55" />
       <div aria-hidden="true" className="welcome-scrim absolute inset-0 -z-10" />
 
+      {children}
+
+      <footer className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-3 border-t border-border-subtle py-2 text-xs text-on-surface-variant">
+        <p>© 2026 Uynflix · HB.TUNGG</p>
+        <div className="flex" role="group" aria-label="Chọn ảnh nền">
+          {backdrops.map((src, position) => (
+            <button type="button" key={src} aria-pressed={index === position} aria-label={'Ảnh nền ' + (position + 1)}
+              onClick={() => { setManual(true); setIndex(position); }} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
+              <span aria-hidden="true" className={index === position ? 'h-1.5 w-5 rounded-full bg-white' : 'size-1.5 rounded-full bg-white/50'} />
+            </button>
+          ))}
+        </div>
+      </footer>
+    </main>
+  );
+}
+
+export default function WelcomePage() {
+  const { data: session, status } = useSession();
+
+  return (
+    <WelcomeBackdropShell>
       <nav aria-label="Điều hướng Uynflix" className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 py-3">
         <Link href="/home" aria-label="Uynflix — Trang chủ" className="inline-flex min-h-11 items-center text-lg font-bold tracking-[.18em] sm:text-xl">
           UYNFLIX
@@ -63,18 +84,6 @@ export default function WelcomePage() {
           </div>
         </div>
       </div>
-
-      <footer className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-3 border-t border-border-subtle py-2 text-xs text-on-surface-variant">
-        <p>© 2026 Uynflix · HB.TUNGG</p>
-        <div className="flex" role="group" aria-label="Chọn ảnh nền">
-          {backdrops.map((src, position) => (
-            <button type="button" key={src} aria-pressed={index === position} aria-label={'Ảnh nền ' + (position + 1)}
-              onClick={() => { setManual(true); setIndex(position); }} className="grid size-11 place-items-center rounded-lg hover:bg-white/10">
-              <span aria-hidden="true" className={index === position ? 'h-1.5 w-5 rounded-full bg-white' : 'size-1.5 rounded-full bg-white/50'} />
-            </button>
-          ))}
-        </div>
-      </footer>
-    </main>
+    </WelcomeBackdropShell>
   );
 }

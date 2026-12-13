@@ -124,7 +124,7 @@ export default function SearchPage({ searchParams }) {
             {movies.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
                 {movies.map((phim) => (
-                  <div key={phim.slug} className="animate-in fade-in duration-300">
+                  <div key={phim.slug} className="movie-card-cv animate-in fade-in duration-300">
                     <MovieCard movie={phim} />
                   </div>
                 ))}

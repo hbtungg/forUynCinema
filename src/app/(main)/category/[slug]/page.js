@@ -57,26 +57,39 @@ export default async function CategoryPage({ params, searchParams }) {
   const initialData = await getMoviesByCategory(slug, page, typeFilter);
   const totalPagesFromAPI = initialData.paginate?.total_pages || initialData.total_pages || (page + 50);
 
-  let finalItems = [];
-  let fetchPage = page;
-  const targetCount = 12; 
+  const filterByType = (items = []) => items.filter(phim => {
+    if (typeFilter === '') return true;
+    const label = (phim.current_episode || "").toLowerCase();
+    const isSeries = label.includes('tập') || label.includes('/') || (phim.episode_total && phim.episode_total !== "1");
+    return typeFilter === 'series' ? isSeries : !isSeries;
+  });
 
-  // 2. MÁY HÚT PHIM THÔNG MINH BỌC THÉP
-  while (finalItems.length < targetCount && fetchPage <= totalPagesFromAPI && fetchPage < page + 10) {
-    const data = (fetchPage === page) ? initialData : await getMoviesByCategory(slug, fetchPage, typeFilter);
-    
-    if (!data.items || data.items.length === 0) break;
+  let finalItems = filterByType(initialData.items || []);
+  const targetCount = 12;
+  const maxPage = Math.min(totalPagesFromAPI, page + 9);
 
-    const filtered = data.items.filter(phim => {
-      if (typeFilter === '') return true;
-      const label = (phim.current_episode || "").toLowerCase();
-      const isSeries = label.includes('tập') || label.includes('/') || (phim.episode_total && phim.episode_total !== "1");
-      return typeFilter === 'series' ? isSeries : !isSeries;
-    });
-
-    finalItems = [...finalItems, ...filtered];
-    if (typeFilter === '') break; 
-    fetchPage++;
+  // 2. GOM BATCH SONG SONG KHI LỌC PHIM BỘ / PHIM LẺ (TRÁNH WATERFALL NỐI TIẾP)
+  if (typeFilter !== '' && finalItems.length < targetCount && (initialData.items?.length || 0) > 0) {
+    const BATCH_SIZE = 3;
+    for (let nextPage = page + 1; nextPage <= maxPage && finalItems.length < targetCount; nextPage += BATCH_SIZE) {
+      const batchPages = [];
+      for (let p = nextPage; p < nextPage + BATCH_SIZE && p <= maxPage; p++) {
+        batchPages.push(p);
+      }
+      const batchResults = await Promise.all(
+        batchPages.map(p => getMoviesByCategory(slug, p, typeFilter))
+      );
+      let exhausted = false;
+      for (const data of batchResults) {
+        if (!data?.items || data.items.length === 0) {
+          exhausted = true;
+          break;
+        }
+        finalItems = [...finalItems, ...filterByType(data.items)];
+        if (finalItems.length >= targetCount) break;
+      }
+      if (exhausted) break;
+    }
   }
 
   const displayItems = finalItems.slice(0, 15);
@@ -132,7 +145,7 @@ export default async function CategoryPage({ params, searchParams }) {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full animate-in fade-in duration-300">
           {displayItems.length > 0 ? (
              displayItems.map((phim) => (
-              <div key={phim.slug}>
+              <div key={phim.slug} className="movie-card-cv">
                 <MovieCard movie={phim} />
               </div>
             ))

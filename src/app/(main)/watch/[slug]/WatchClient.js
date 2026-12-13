@@ -11,6 +11,7 @@ import WatchMetadata from "@/components/watch/WatchMetadata";
 import WatchTabs from "@/components/watch/WatchTabs";
 import { authHref } from "@/lib/authNavigation";
 import { watchHref } from "@/lib/watchNavigation";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
@@ -74,9 +75,7 @@ export default function WatchClient({ slug }) {
   const [servers, setServers] = useState([]);
   const [isFetching, setIsFetching] = useState(true);
   const [relatedMovies, setRelatedMovies] = useState(null);
-
-  const [activeTab, setActiveTab] = useState("episodes");
-  const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const isLg = useMediaQuery("(min-width: 1024px)");
 
   const epFromUrl = searchParams.get("ep");
   const [selectedProvider, setSelectedProvider] = useState(() => {
@@ -90,9 +89,14 @@ export default function WatchClient({ slug }) {
   const playerRef = useRef(null);
   const historyTimerRef = useRef(null);
   const playbackRef = useRef({});
+  const lastSavedSignatureRef = useRef("");
   const [resumeHistory, setResumeHistory] = useState(null);
   const accountEmail = session?.user?.email;
   const [retry, setRetry] = useState(0);
+
+  const handleProgress = useCallback((progress) => {
+    playbackRef.current = progress;
+  }, []);
 
   const currentEpisodes = useMemo(() => servers[selectedServer]?.items || [], [servers, selectedServer]);
   const episodeChunks = useMemo(() => chunkEpisodes(currentEpisodes, 20), [currentEpisodes]);
@@ -136,7 +140,6 @@ export default function WatchClient({ slug }) {
       setSelectedServer(0);
       setSelectedEpisode(0);
       setActiveChunk(0);
-      setIsDescExpanded(false);
       setRelatedMovies(null);
       try {
         const resDetail = await getMovieDetail(slug, selectedProvider === "auto" ? null : selectedProvider);
@@ -211,8 +214,18 @@ export default function WatchClient({ slug }) {
 
   useEffect(() => {
     if (!movie || !currentEp) return;
-    clearInterval(historyTimerRef.current);
-    historyTimerRef.current = setInterval(async () => {
+    lastSavedSignatureRef.current = "";
+    const serverName = servers[selectedServer]?.server_name;
+    const epNameValue = currentEp.name || "1";
+
+    const persistProgress = (useKeepalive = false) => {
+      const pos = Number.isFinite(playbackRef.current?.positionSeconds)
+        ? Math.floor(playbackRef.current.positionSeconds)
+        : -1;
+      const signature = `${slug}|${epNameValue}|${selectedServer}|${pos}`;
+      if (signature === lastSavedSignatureRef.current) return;
+      lastSavedSignatureRef.current = signature;
+
       const item = {
         slug,
         provider: movie.provider || "nguonc",
@@ -224,10 +237,10 @@ export default function WatchClient({ slug }) {
         thumb_url: movie.thumb_url || movie.poster_url,
         poster_url: movie.poster_url || movie.thumb_url,
         time: new Date().toLocaleDateString("vi-VN"),
-        episode: currentEp.name || "1",
+        episode: epNameValue,
         episodeIndex: selectedEpisode,
         serverIndex: selectedServer,
-        serverName: servers[selectedServer]?.server_name,
+        serverName,
         ...playbackRef.current,
       };
       try {
@@ -240,18 +253,41 @@ export default function WatchClient({ slug }) {
         window.dispatchEvent(new Event("storage"));
         window.dispatchEvent(new Event("historyUpdated"));
       } catch (_) { }
-      if (session?.user?.email) {
-        try {
-          await fetch("/api/history", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ movie: item, userEmail: session.user.email }),
-          });
-        } catch (_) { }
+      if (accountEmail) {
+        fetch("/api/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ movie: item, userEmail: accountEmail }),
+          keepalive: useKeepalive,
+        }).catch(() => { });
       }
+    };
+
+    const flushIfProgressed = () => {
+      const hasPosition = Number.isFinite(playbackRef.current?.positionSeconds) && playbackRef.current.positionSeconds > 0;
+      if (hasPosition || lastSavedSignatureRef.current !== "") {
+        persistProgress(true);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushIfProgressed();
+    };
+
+    clearInterval(historyTimerRef.current);
+    historyTimerRef.current = setInterval(() => {
+      if (document.visibilityState === "visible") persistProgress(false);
     }, 30000);
-    return () => clearInterval(historyTimerRef.current);
-  }, [movie, slug, selectedEpisode, selectedServer, currentEp, session, servers]);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", flushIfProgressed);
+
+    return () => {
+      clearInterval(historyTimerRef.current);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", flushIfProgressed);
+      flushIfProgressed();
+    };
+  }, [movie, slug, selectedEpisode, selectedServer, currentEp, accountEmail, servers]);
 
   const handleEpisodeChange = useCallback((index, epName) => {
     if (index === selectedEpisode) return;
@@ -275,6 +311,20 @@ export default function WatchClient({ slug }) {
       serverIndex: index, serverName: server.server_name }), { scroll: false });
   }, [selectedServer, servers, currentEp?.name, movie?.provider, router, slug]);
 
+  const epName = currentEp?.name;
+  const currentServerName = servers[selectedServer]?.server_name;
+  const movieProvider = movie?.provider;
+  const loginHref = useMemo(
+    () => authHref("/login", watchHref({
+      slug,
+      episode: epName,
+      provider: movieProvider,
+      serverIndex: selectedServer,
+      serverName: currentServerName,
+    })),
+    [slug, epName, movieProvider, selectedServer, currentServerName]
+  );
+
   if (isFetching) return <WatchSkeleton />;
 
   if (!movie) {
@@ -290,7 +340,6 @@ export default function WatchClient({ slug }) {
 
   const genre = movie.category?.["2"]?.list?.[0]?.name || "";
   const country = movie.category?.["4"]?.list?.[0]?.name || "";
-  const epName = currentEp?.name;
   const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail && movie.canonicalKey
     ? Number(resumeHistory.items.find(item => item.canonicalKey === movie.canonicalKey && item.episode === epName)?.positionSeconds) || 0
     : 0;
@@ -317,16 +366,14 @@ export default function WatchClient({ slug }) {
               movie={movie}
               currentEp={currentEp}
               epName={epName}
-              loginHref={authHref("/login", watchHref({ slug, episode: epName, provider: movie.provider,
-                serverIndex: selectedServer, serverName: servers[selectedServer]?.server_name }))}
-              onProgress={progress => { playbackRef.current = progress; }}
+              loginHref={loginHref}
+              onProgress={handleProgress}
               resumeSeconds={resumeSeconds}
             />
           </div>
           <div className="watch-episode-controls">
             <WatchTabs
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
+              key={slug}
               episodeChunks={episodeChunks}
               activeChunk={activeChunk}
               setActiveChunk={setActiveChunk}
@@ -343,11 +390,10 @@ export default function WatchClient({ slug }) {
             />
           </div>
           <WatchMetadata
+            key={`meta-${slug}`}
             movie={movie}
             genre={genre}
             country={country}
-            isDescExpanded={isDescExpanded}
-            setIsDescExpanded={setIsDescExpanded}
           />
           <details className="scroll-mt-20 rounded-xl border border-white/10 p-3 text-sm">
             <summary className="cursor-pointer font-medium">Trợ giúp phát phim</summary>
@@ -358,14 +404,16 @@ export default function WatchClient({ slug }) {
         {/* KHỐI PHẢI: ASIDE PANEL MATTE DARK (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}
         <aside className="watch-episode-controls w-full space-y-5 min-w-0 cinema-panel p-4 rounded-2xl lg:sticky lg:top-[calc(var(--header-clearance)+16px)]">
           <div className="hidden lg:block">
-            <WatchRightEpList
-              currentEpisodes={currentEpisodes}
-              episodeChunks={episodeChunks}
-              activeChunk={activeChunk}
-              setActiveChunk={setActiveChunk}
-              selectedEpisode={selectedEpisode}
-              handleEpisodeChange={handleEpisodeChange}
-            />
+            {isLg === true && (
+              <WatchRightEpList
+                currentEpisodes={currentEpisodes}
+                episodeChunks={episodeChunks}
+                activeChunk={activeChunk}
+                setActiveChunk={setActiveChunk}
+                selectedEpisode={selectedEpisode}
+                handleEpisodeChange={handleEpisodeChange}
+              />
+            )}
           </div>
 
           {/* KHAY ĐỀ XUẤT LIÊN QUAN CHUẨN MOONLIGHT GOLD */}

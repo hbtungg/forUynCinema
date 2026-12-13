@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { ChevronDown, Play } from 'lucide-react';
 import {
   GlassDropdownMenu,
@@ -24,7 +24,7 @@ function formatEpisodeLabel(name) {
   return text.startsWith('Tập ') ? text : `Tập ${text}`;
 }
 
-export default function WatchRightEpList({ 
+function WatchRightEpList({ 
   currentEpisodes, 
   episodeChunks, 
   activeChunk, 
@@ -33,6 +33,8 @@ export default function WatchRightEpList({
   handleEpisodeChange 
 }) {
   const activeItemRef = useRef(null);
+  const visibleEpisodes = episodeChunks.length > 1 ? (episodeChunks[activeChunk] || []) : currentEpisodes;
+  const chunkOffset = episodeChunks.length > 1 ? activeChunk * 20 : 0;
 
   useEffect(() => {
     activeItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -72,10 +74,9 @@ export default function WatchRightEpList({
 
       {/* DANH SÁCH CÁC TẬP PHIM CUỘN TRƠN TRU */}
       <div className="overflow-y-auto max-h-[260px] xl:max-h-[340px] px-2 py-2 space-y-1 custom-scrollbar">
-        {currentEpisodes.map((ep, idx) => {
+        {visibleEpisodes.map((ep, localIdx) => {
+          const idx = chunkOffset + localIdx;
           const isActive = selectedEpisode === idx;
-          const globalChunkIdx = Math.floor(idx / 20);
-          if (episodeChunks.length > 1 && globalChunkIdx !== activeChunk) return null;
           const epLabel = formatEpisodeLabel(ep.name);
 
           return (
@@ -125,3 +126,5 @@ export default function WatchRightEpList({
     </div>
   );
 }
+
+export default memo(WatchRightEpList);
