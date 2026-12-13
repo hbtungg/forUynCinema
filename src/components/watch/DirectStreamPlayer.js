@@ -18,6 +18,7 @@ export default function DirectStreamPlayer({ url, title, onReady, onError, onPro
 
   useEffect(() => {
     const video = videoRef.current;
+    if (!video) return;
     let hls;
     let cancelled = false;
 
@@ -31,7 +32,7 @@ export default function DirectStreamPlayer({ url, title, onReady, onError, onPro
         const { default: Hls } = await import('hls.js');
         if (cancelled) return;
         if (!Hls.isSupported()) throw new Error('HLS unavailable');
-        hls = new Hls({ maxBufferLength: 30 });
+        hls = new Hls({ maxBufferLength: 30, backBufferLength: 60 });
         hls.on(Hls.Events.ERROR, (_, data) => {
           if (!cancelled && data.fatal) reportError();
         });

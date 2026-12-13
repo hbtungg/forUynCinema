@@ -1,6 +1,5 @@
 // src/app/layout.js
 import Providers from "@/components/Providers";
-import { ThemeProvider } from "@/context/ThemeContext";
 
 import "./globals.css";
 
@@ -49,16 +48,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang="vi" className="dark" suppressHydrationWarning>
       <body
         className={`text-on-surface antialiased`}
         suppressHydrationWarning
       >
-
-        
-        <ThemeProvider>
-          <Providers>{children}</Providers>
-        </ThemeProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import RelatedMovies from "@/components/RelatedMovies";
-import { getMovieDetail } from "@/lib/clientMovies";
+import { getMovieDetail, getRelatedMovies } from "@/lib/clientMovies";
 import WatchPlayer from "@/components/watch/WatchPlayer";
 import WatchMetadata from "@/components/watch/WatchMetadata";
 import WatchTabs from "@/components/watch/WatchTabs";
@@ -13,6 +13,7 @@ import { authHref } from "@/lib/authNavigation";
 import { watchHref } from "@/lib/watchNavigation";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
 import { Loader2, ArrowLeft } from "lucide-react";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 
 function chunkEpisodes(eps, size = 20) {
   const out = [];
@@ -47,7 +48,7 @@ function findEpisodeIndex(items = [], target = "") {
 function WatchSkeleton() {
   return (
     <div className="w-full min-h-screen bg-transparent text-[#ffffff] py-6 font-sans">
-      <div className="max-w-[1800px] mx-auto grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6">
+      <div className="max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6">
         <div className="space-y-4">
           <div className="w-full aspect-video bg-white/[0.04] border border-white/5 rounded-2xl animate-pulse" />
           <div className="space-y-3">
@@ -98,15 +99,15 @@ export default function WatchClient({ slug }) {
   const currentEp = useMemo(() => currentEpisodes[selectedEpisode] || null, [currentEpisodes, selectedEpisode]);
 
   useEffect(() => {
-    if (!accountEmail || !movie?.canonicalKey) return;
+    if (!accountEmail) return;
     const controller = new AbortController();
     fetch("/api/history", { signal: controller.signal }).then(response => response.ok ? response.json() : null).then(data => {
       if (controller.signal.aborted) return;
       const items = Array.isArray(data) ? data : data?.movies || [];
-      setResumeHistory({ email: accountEmail, key: movie.canonicalKey, items });
+      setResumeHistory({ email: accountEmail, items });
     }).catch(() => {});
     return () => controller.abort();
-  }, [accountEmail, movie?.canonicalKey]);
+  }, [accountEmail, slug]);
 
   useEffect(() => {
     playbackRef.current = {};
@@ -153,7 +154,7 @@ export default function WatchClient({ slug }) {
           setServers(mappedServers);
 
           const categorySlug = resDetail.movie.category?.["2"]?.list?.[0]?.slug || "hanh-dong";
-          import("@/lib/movies").then(({ getRelatedMovies }) => getRelatedMovies(categorySlug, 6))
+          getRelatedMovies(categorySlug, 6)
             .then(items => { if (active) setRelatedMovies(items || []); })
             .catch(() => { if (active) setRelatedMovies([]); });
 
@@ -280,12 +281,9 @@ export default function WatchClient({ slug }) {
     return (
       <div className="w-full min-h-[60vh] flex flex-col items-center justify-center gap-4 text-white">
         <p className="text-sm font-bold text-[#e8e8e8]">Không thể tải thông tin bộ phim.</p>
-        <button
-          onClick={() => setRetry(value => value + 1)}
-          className="min-h-11 px-5 py-2 bg-white/[0.04] border border-white/10 text-xs font-bold rounded-xl hover:text-[#ffffff] transition-all"
-        >
+        <GlassButton size="md" material="tinted" className="bg-white text-black" onClick={() => setRetry(value => value + 1)}>
           Thử lại
-        </button>
+        </GlassButton>
       </div>
     );
   }
@@ -293,26 +291,23 @@ export default function WatchClient({ slug }) {
   const genre = movie.category?.["2"]?.list?.[0]?.name || "";
   const country = movie.category?.["4"]?.list?.[0]?.name || "";
   const epName = currentEp?.name;
-  const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail && resumeHistory.key === movie.canonicalKey
+  const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail && movie.canonicalKey
     ? Number(resumeHistory.items.find(item => item.canonicalKey === movie.canonicalKey && item.episode === epName)?.positionSeconds) || 0
     : 0;
 
   return (
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased select-none pb-24" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased pb-24" style={{ fontFamily: "var(--font-main)" }}>
 
-      {/* NÚT QUAY LẠI PHÍA TRÊN BÊN TRÁI CHUẨN PHA LÊ MOONLIGHT */}
-      <div className="max-w-[1800px] mx-auto md:px-4 xl:px-8 pt-2 pb-4">
-        <Link href={`/movie/${encodeURIComponent(slug)}`}
-          className="px-4 py-2 glass-surface border border-white/10 text-[#b8b8b8] hover:text-[#ffffff] rounded-xl font-bold text-[10px] uppercase transition-all duration-300 hover:border-[#e8e8e8]/40 shadow-lg active:scale-95 flex items-center gap-2 cursor-pointer focus:outline-none"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Chi tiết phim
-        </Link>
+      {/* NÚT QUAY LẠI LIQUID GLASS */}
+      <div className="max-w-[1720px] mx-auto pt-2 pb-4">
+        <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />}>
+          <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết phim</Link>
+        </GlassButton>
       </div>
 
-      {/* KHUNG KHỐI CHÍNH TĂNG ĐỘ RỘNG MAX-W-[1800PX] CHUẨN ĐIỆN ẢNH IMAX */}
-      <div className="w-full max-w-[1800px] mx-auto md:px-4 xl:px-8 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+      {/* KHUNG KHỐI CHÍNH TĂNG ĐỘ RỘNG CHUẨN ĐIỆN ẢNH (2 CỘT TỪ TABLET NGANG 1024px) */}
+      <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
 
         {/* KHỐI TRÁI: PLAYER CHÍNH VÀ METADATA TẬP PHIM */}
         <div className="min-w-0 w-full space-y-5">
@@ -360,9 +355,9 @@ export default function WatchClient({ slug }) {
           </details>
         </div>
 
-        {/* KHỐI PHẢI: ASIDE PANEL GỌN GÀNG KÍNH MỜ XANH ĐÊM (CUỘN TRÔI THEO TRANG TRƠN TRU) */}
-        <aside className="watch-episode-controls w-full space-y-5 min-w-0 glass-surface border border-white/5 p-4 rounded-[28px] ">
-          <div className="hidden xl:block">
+        {/* KHỐI PHẢI: ASIDE PANEL TẦNG 4 */}
+        <aside className="watch-episode-controls w-full space-y-5 min-w-0 cinema-panel p-4 rounded-2xl">
+          <div className="hidden lg:block">
             <WatchRightEpList
               currentEpisodes={currentEpisodes}
               episodeChunks={episodeChunks}
@@ -374,12 +369,12 @@ export default function WatchClient({ slug }) {
           </div>
 
           {/* KHAY ĐỀ XUẤT LIÊN QUAN CHUẨN MOONLIGHT GOLD */}
-          <div className="border-t border-white/5 pt-4">
+          <div className="lg:border-t lg:border-white/5 lg:pt-4">
             <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-[#808080] px-1 mb-3">
               Có thể bạn thích
             </span>
             {relatedMovies?.length ? (
-              <RelatedMovies key={`sb-${slug}`} initialMovies={relatedMovies} isSidebarMode={true} />
+              <RelatedMovies key={`sb-${slug}`} initialMovies={relatedMovies} currentId={slug} isSidebarMode={true} />
             ) : relatedMovies === null ? (
               <div className="flex items-center justify-center py-8 gap-2 text-[#808080] text-xs uppercase tracking-widest font-bold">
                 <Loader2 className="w-3.5 h-3.5 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />

@@ -9,9 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@auth/mongodb-adapter": "^3.11.1",
-    "@netlify/plugin-nextjs": "^5.15.11",
-    "@vercel/speed-insights": "^2.0.0",
+    "@ui-sdk/core": "^0.1.0-beta.13",
+    "@ui-sdk/react": "^0.1.0-beta.13",
     "bcryptjs": "^3.0.3",
     "framer-motion": "^12.40.0",
     "hls.js": "1.6.13",
@@ -21,13 +20,15 @@
     "next-auth": "^4.24.13",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "swiper": "^12.1.3",
-    "zustand": "^5.0.12"
+    "swiper": "^12.1.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
-    "tailwindcss": "^4"
+    "tailwindcss": "^4",
+    "typescript": "^6.0.3"
   }
 }

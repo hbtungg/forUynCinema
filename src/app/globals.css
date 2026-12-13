@@ -151,9 +151,9 @@ html { scroll-padding-top: calc(var(--header-clearance) + 12px); }
   top: auto;
   bottom: 14px;
   margin: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: .75rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
 }
 .cinema-hero .swiper .swiper-button-prev { left: auto; right: calc(var(--hero-edge-right) + 52px); }
 .cinema-hero .swiper .swiper-button-next { right: calc(var(--hero-edge-right) + 4px); }
@@ -161,12 +161,8 @@ html { scroll-padding-top: calc(var(--header-clearance) + 12px); }
 .hero-pause {
   position: absolute;
   z-index: 2;
-  right: calc(var(--hero-edge-right) + 102px);
+  right: calc(var(--hero-edge-right) + 100px);
   bottom: 14px;
-  min-height: 44px;
-  padding-inline: 8px;
-  font-size: .75rem;
-  color: #eee;
 }
 @media (min-width: 768px) {
   .cinema-hero { height: calc(clamp(340px, 40vw, 550px) + var(--hero-top-bleed)); }
@@ -190,7 +186,8 @@ html { scroll-padding-top: calc(var(--header-clearance) + 12px); }
   scroll-snap-align: start;
   scroll-margin-inline: 5px;
 }
-@media (min-width: 640px) { .film-rail > li { flex-basis: 29%; } }
+@media (min-width: 640px) { .film-rail > li { flex-basis: 30%; } }
+@media (min-width: 768px) { .film-rail > li { flex-basis: 26%; } }
 @media (min-width: 1024px) { .film-rail > li { flex-basis: 21%; } }
 @media (min-width: 1280px) { .film-rail > li { flex-basis: 17.5%; } }
 .rail-control {
@@ -205,7 +202,14 @@ html { scroll-padding-top: calc(var(--header-clearance) + 12px); }
 .watch-frame { aspect-ratio: 16 / 9; }
 .watch-frame > :is(video, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-.watch-episode-controls button, .watch-episode-controls select { min-height: 44px; }
+.watch-episode-controls button:not([data-glass-host]):not([role="radio"]), .watch-episode-controls select { min-height: 44px; }
+
+/* Tier 4 shared dark panel with subtle specular rim (no WebGL2). */
+.cinema-panel {
+  background: rgb(18 18 18 / .92);
+  border: 1px solid rgb(255 255 255 / .12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 12px 32px rgb(0 0 0 / .24);
+}
 .html-content { overflow-wrap: anywhere; }
 .html-content img { max-width: 100%; height: auto; }
 .welcome-screen {
@@ -263,11 +267,13 @@ html { scroll-padding-top: calc(var(--header-clearance) + 12px); }
 @media (min-width: 768px) {
   :root { --header-top: max(12px, env(safe-area-inset-top, 0px)); }
   .app-shell { --rail-offset: 84px; }
-  .app-shell[data-rail-expanded="true"] { --rail-offset: 270px; }
   .app-header {
     left: max(12px, env(safe-area-inset-left, 0px));
     right: max(12px, env(safe-area-inset-right, 0px));
   }
+}
+@media (min-width: 1280px) {
+  .app-shell[data-rail-expanded="true"] { --rail-offset: 270px; }
 }
 .cinema-hero-copy {
   padding: var(--header-clearance) clamp(16px, 4vw, 54px) 70px;

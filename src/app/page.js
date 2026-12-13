@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Play } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const backdrops = [
   'https://image.tmdb.org/t/p/original/628Dep6AxEtDxjZoGP78TsOxYbK.jpg',
@@ -41,10 +42,10 @@ export default function WelcomePage() {
         {session ? (
           <span className="max-w-[50%] truncate text-sm text-on-surface-variant">Xin chào, {session.user?.name || 'thành viên'}</span>
         ) : status !== 'loading' ? (
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-black/50 px-4 text-sm font-semibold hover:bg-white/10">
-            Đăng nhập
-          </Link>
-        ) : <span className="h-11 w-24" aria-hidden="true" />}
+          <GlassButton asChild size="md" material="clear">
+            <Link href="/login">Đăng nhập</Link>
+          </GlassButton>
+        ) : <span className="h-10 w-24" aria-hidden="true" />}
       </nav>
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 items-center py-10 md:py-16">
@@ -52,13 +53,13 @@ export default function WelcomePage() {
           <p className="text-xs font-semibold uppercase tracking-[.18em] text-on-surface-variant">Uynflix Cinema</p>
           <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-7xl">Trải nghiệm điện ảnh cùng Uynflix</h1>
           <p className="max-w-md text-base leading-relaxed text-on-surface-variant">Khám phá phim mới cập nhật, tìm bộ phim yêu thích và tiếp tục xem theo nhịp của bạn.</p>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Link href="/home" className="button-primary inline-flex items-center gap-2 px-4 text-sm">
-              <Play size={16} aria-hidden="true" /> Bắt đầu xem ngay
-            </Link>
-            <Link href="/home" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-black/50 px-4 text-sm font-semibold hover:bg-white/10">
-              Khám phá thêm <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
+              <Link href="/home">Bắt đầu xem ngay</Link>
+            </GlassButton>
+            <GlassButton asChild size="lg" material="clear" icon={<ArrowRight />} iconPosition="end">
+              <Link href="/home">Khám phá thêm</Link>
+            </GlassButton>
           </div>
         </div>
       </div>

@@ -20,6 +20,7 @@ export default function MainLayout({ children }) {
       <Sidebar 
         collapsed={sidebarCollapsed} 
         onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        onCloseSidebar={() => setSidebarCollapsed(true)}
       />
 
       {/* 3. 🚀 KHỐI NỘI DUNG CHÍNH (Nằm hoàn toàn bên phải Sidebar và cuộn dọc tự nhiên) */}

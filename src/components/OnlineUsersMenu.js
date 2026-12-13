@@ -32,7 +32,11 @@ export default function OnlineUsersMenu() {
     };
 
     loadOnlineUsers();
-    const intervalId = window.setInterval(loadOnlineUsers, REFRESH_INTERVAL);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadOnlineUsers();
+      }
+    }, REFRESH_INTERVAL);
 
     return () => {
       isMounted = false;

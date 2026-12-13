@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { LoaderCircle, Lock } from 'lucide-react';
 import DirectStreamPlayer from './DirectStreamPlayer';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const frame = 'watch-frame relative w-full overflow-hidden rounded-xl border border-border-subtle bg-black';
 
@@ -51,7 +52,9 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
         <div className="absolute inset-0 grid place-content-center gap-2 p-2 text-center">
           <p role="alert" className="text-sm">Không thể phát phim từ nguồn này.</p>
           <p className="text-xs text-on-surface-variant">Kiểm tra kết nối hoặc chọn máy chủ khác trong Tập phim.</p>
-          <button type="button" onClick={() => restart(stream ? 'hls' : 'embed')} className="button-primary justify-self-center px-4 text-sm">Thử lại</button>
+          <GlassButton size="md" material="tinted" className="justify-self-center bg-white text-black" onClick={() => restart(stream ? 'hls' : 'embed')}>
+            Thử lại
+          </GlassButton>
         </div>
       ) : mode === 'hls' ? (
         <DirectStreamPlayer key={attempt} url={source} title={title} resumeSeconds={resumeSeconds} onProgress={onProgress}
@@ -70,9 +73,9 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
         </div>
       )}
       {mode === 'embed' && stream && state !== 'error' && (
-        <button type="button" onClick={() => restart('hls')} className="absolute right-2 top-2 min-h-11 rounded-lg border border-border-subtle bg-black/85 px-3 text-xs">
+        <GlassButton size="sm" material="clear" onClick={() => restart('hls')} className="absolute right-2 top-2">
           Thử nguồn HLS
-        </button>
+        </GlassButton>
       )}
     </div>
   );
@@ -95,7 +98,9 @@ export default function WatchPlayer({ movie, currentEp, epName, loginHref, onPro
       <div className={frame + ' grid place-content-center justify-items-center gap-2 p-3 text-center'}>
         <Lock size={20} aria-hidden="true" />
         <p className="text-sm text-on-surface-variant">Đăng nhập để xem phim.</p>
-        <Link className="button-primary inline-flex items-center px-4 text-sm" href={loginHref}>Đăng nhập</Link>
+        <GlassButton asChild size="md" material="tinted" className="bg-white text-black">
+          <Link href={loginHref}>Đăng nhập</Link>
+        </GlassButton>
       </div>
     );
   }

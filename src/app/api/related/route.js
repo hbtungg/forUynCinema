@@ -15,7 +15,7 @@ export async function GET(request) {
       const query = actor ? encodeURIComponent(actor) : 'top-rated';
       const epoRes = await fetch(
         `https://www.eporner.com/api/v2/video/search/?query=${query}&per_page=12&format=json`,
-        { cache: 'no-store' }
+        { next: { revalidate: 300 } }
       );
       const epoData = await epoRes.json();
       data = { items: epoData.videos || [] };
@@ -24,7 +24,7 @@ export async function GET(request) {
     // --- TRƯỜNG HỢP 2: PHIM NGUONC ---
     else {
       const res = await fetch(`https://phim.nguonc.com/api/films/the-loai/${slug}?page=1`, {
-        cache: 'no-store' 
+        next: { revalidate: 300 }
       });
       if (!res.ok) return NextResponse.json({ items: [] });
       data = await res.json();
@@ -34,7 +34,7 @@ export async function GET(request) {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'no-store, max-age=0, must-revalidate',
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
       },
     });
   } catch (error) {

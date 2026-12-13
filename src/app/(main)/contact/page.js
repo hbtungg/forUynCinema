@@ -29,15 +29,15 @@ export default function ContactPage() {
 
   return (
     /* Khớp luồng với bg-transparent lộ lớp Shader chạy ngầm bên dưới gầm trang */
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] select-none font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
 
-      <div className="w-full px-4 md:px-12 py-6 max-w-6xl mx-auto flex flex-col items-center">
+      <div className="w-full py-2 md:py-6 max-w-6xl mx-auto flex flex-col items-center">
 
         {/* NÚT QUAY LẠI CHUẨN PHA LÊ MOONLIGHT */}
-        <div className="w-full flex justify-start mb-6">
+        <div className="w-full flex justify-start mb-4 md:mb-6">
           <Link
             href="/home"
-            className="text-[#808080] hover:text-[#ffffff] text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2 transition-colors duration-300 group"
+            className="text-[#808080] hover:text-[#ffffff] text-[11px] font-bold uppercase tracking-[0.2em] inline-flex min-h-11 items-center gap-2 transition-colors duration-300 group"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
             Trang chủ
@@ -111,7 +111,7 @@ export default function ContactPage() {
                     onChange={(e) => setMessage(e.target.value)}
                     rows={4}
                     placeholder="Gõ tâm tư hoặc mật mã của bạn tại đây..."
-                    className="w-full bg-white/[0.04] border border-white/5 rounded-xl px-4 py-3.5 text-xs text-[#ffffff] focus:outline-none focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner font-medium resize-none"
+                    className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3.5 text-base sm:text-sm text-[#ffffff] focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner font-medium resize-none"
                     required
                   />
                 </div>

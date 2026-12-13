@@ -2,6 +2,7 @@ import { getMoviesByCountry } from '@/lib/movies';
 import Link from 'next/link';
 import MovieCard from '@/components/MovieCard';
 import { ArrowLeft } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass';
 
 // 1. BẢNG TRA CỨU TÊN QUỐC GIA CÓ DẤU CHUẨN ĐIỆN ẢNH
 import { countryLabels } from "@/lib/countryLabels";
@@ -38,14 +39,14 @@ export default async function CountryPage({ params, searchParams }) {
 
   return (
     /* 🚀 FIX CHÍ MẠNG: Đổi sang bg-transparent lộ Shader, gạt bỏ hoàn toàn Header/Footer thừa nội bộ */
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] select-none font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
-      <div className="px-4 md:px-12 py-6">
+      <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
         
         {/* NÚT QUAY LẠI CHUẨN PHA LÊ MOONLIGHT */}
         <Link 
           href="/home" 
-          className="text-[#808080] hover:text-[#ffffff] text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2 mb-8 transition-colors duration-300 group w-fit"
+          className="text-[#808080] hover:text-[#ffffff] text-[11px] font-bold uppercase tracking-[0.2em] inline-flex min-h-11 items-center gap-2 mb-4 md:mb-6 transition-colors duration-300 group w-fit"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" /> Quay lại trang chủ
         </Link>
@@ -62,31 +63,29 @@ export default async function CountryPage({ params, searchParams }) {
               </h1>
             </div>
             
-            {/* Thanh Tab chuyển đổi Phim Bộ / Phim Lẻ chuẩn pha lê */}
-            <div className="flex bg-white/[0.04] p-1.5 rounded-2xl border border-white/5 backdrop-blur-2xl shadow-xl w-fit">
+            {/* Thanh Tab chuyển đổi Phim Bộ / Phim Lẻ Liquid Glass */}
+            <div className="flex flex-wrap items-center gap-2">
               {[
                 { label: 'Tất cả', value: '' },
                 { label: 'Phim Bộ', value: 'series' },
                 { label: 'Phim Lẻ', value: 'single' }
               ].map((item) => (
-                <Link
+                <GlassButton
                   key={item.value}
-                  href={`/country/${slug}?type=${item.value}&page=1`}
-                  className={`px-5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all duration-300 ${
-                    typeFilter === item.value 
-                      ? 'bg-[#e8e8e8]/10 text-[#ffffff] border border-[#e8e8e8]/20  font-bold' 
-                      : 'text-[#808080] hover:text-white'
-                  }`}
+                  asChild
+                  size="sm"
+                  material="tinted"
+                  className={typeFilter === item.value ? 'bg-white text-black' : 'bg-white/10 text-white'}
                 >
-                  {item.label}
-                </Link>
+                  <Link href={`/country/${slug}?type=${item.value}&page=1`}>{item.label}</Link>
+                </GlassButton>
               ))}
             </div>
           </div>
         </header>
 
         {/* LƯỚI KHUNG HIỂN THỊ DANH SÁCH MOVIECARD */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5 w-full animate-in fade-in duration-300">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full animate-in fade-in duration-300">
           {displayItems.length > 0 ? (
              displayItems.map((phim) => (
               <div key={phim.slug}>
@@ -100,19 +99,14 @@ export default async function CountryPage({ params, searchParams }) {
           )}
         </div>
 
-        {/* THANH PHÂN TRANG PREMIUM SỐ SANG TRỌNG KÍNH MỜ */}
+        {/* THANH PHÂN TRANG LIQUID GLASS */}
         {totalPagesFromAPI > 1 && (
-          <div className="flex flex-wrap justify-center items-center mt-20 gap-2 pb-10">
-            <Link 
-              href={page > 1 ? `/country/${slug}?type=${typeFilter}&page=${page - 1}` : '#'}
-              className={`px-5 h-10 flex items-center justify-center rounded-xl font-bold text-[10px] uppercase transition-all duration-300 border ${
-                page > 1 
-                  ? 'glass-surface text-[#b8b8b8] hover:text-[#ffffff] hover:border-[#e8e8e8]/40 border-white/10 shadow-lg active:scale-95' 
-                  : 'bg-white/[0.04] border-white/5 text-[#808080] cursor-not-allowed pointer-events-none'
-              }`}
-            >
-              ← Trước
-            </Link>
+          <div className="flex flex-wrap justify-center items-center mt-16 gap-3 pb-10">
+            {page > 1 && (
+              <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white">
+                <Link href={`/country/${slug}?type=${typeFilter}&page=${page - 1}`}>← Trước</Link>
+              </GlassButton>
+            )}
 
             {(() => {
               let pages = [1];
@@ -133,10 +127,10 @@ export default async function CountryPage({ params, searchParams }) {
                   key={p}
                   aria-current={p === page ? "page" : undefined}
                   href={`/country/${slug}?type=${typeFilter}&page=${p}`}
-                  className={`w-10 h-10 flex items-center justify-center rounded-xl font-bold font-mono text-xs transition-all duration-200 border ${
+                  className={`w-10 h-10 flex items-center justify-center rounded-full font-bold font-mono text-xs transition-all duration-200 ${
                     page === p 
-                      ? 'bg-white/[0.04] text-[#ffffff] border border-[#e8e8e8]/40 ' 
-                      : 'bg-white/[0.04] border-white/5 text-[#808080] hover:text-white hover:bg-white/5'
+                      ? 'bg-white text-black' 
+                      : 'bg-white/[0.04] border border-white/10 text-[#b8b8b8] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   {p}
@@ -144,16 +138,11 @@ export default async function CountryPage({ params, searchParams }) {
               ));
             })()}
 
-            <Link 
-              href={page < totalPagesFromAPI ? `/country/${slug}?type=${typeFilter}&page=${page + 1}` : '#'}
-              className={`px-5 h-10 flex items-center justify-center rounded-xl font-bold text-[10px] uppercase transition-all duration-300 border ${
-                page < totalPagesFromAPI
-                  ? 'glass-surface text-[#b8b8b8] hover:text-[#ffffff] hover:border-[#e8e8e8]/40 border-white/10 shadow-lg active:scale-95'
-                  : 'bg-white/[0.04] border-white/5 text-[#808080] cursor-not-allowed pointer-events-none'
-              }`}
-            >
-              Sau →
-            </Link>
+            {page < totalPagesFromAPI && (
+              <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white">
+                <Link href={`/country/${slug}?type=${typeFilter}&page=${page + 1}`}>Sau →</Link>
+              </GlassButton>
+            )}
           </div>
         )}
       </div>

@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { ArrowLeft, ShieldAlert, Copyright, AlertTriangle } from 'lucide-react';
 
@@ -47,7 +45,7 @@ export default function DisclaimerPage() {
           <div className="lg:col-span-3 space-y-4">
             
             {/* KHỐI NGUỒN NỘI DUNG STREAM */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" /> Nguồn nội dung stream
               </h2>
@@ -57,7 +55,7 @@ export default function DisclaimerPage() {
             </div>
 
             {/* KHỐI VẤN ĐỀ BẢN QUYỀN */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <Copyright className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" /> Vấn đề bản quyền sở hữu
               </h2>
@@ -67,7 +65,7 @@ export default function DisclaimerPage() {
             </div>
 
             {/* KHỐI RỦI RO SỬ DỤNG */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" /> Rủi ro sử dụng tự nguyện
               </h2>

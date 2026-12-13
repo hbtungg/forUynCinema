@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { authHref, getAuthReturnPath } from "@/lib/authNavigation";
+import { GlassButton, GlassInput, toast } from "@/components/liquid-glass";
 
 function RegisterForm() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
@@ -35,6 +36,7 @@ function RegisterForm() {
         setError(res.status < 500 && data?.error ? data.error : "Chưa thể tạo tài khoản. Anh thử lại nhé.");
         return;
       }
+      toast.success("Đã tạo tài khoản thành công!");
       const login = authHref("/login", next);
       router.replace(login + (login.includes("?") ? "&" : "?") + "registered=1");
     } catch {
@@ -51,8 +53,8 @@ function RegisterForm() {
       {/* Hào quang Moonlight Gold mờ sương vuốt nhẹ góc trên */}
       
 
-      {/* HỘP KÉN TRUNG TÂM KÍNH MỜ PHA LÊ XANH ĐÊM THẲM */}
-      <div className="w-full max-w-md glass-surface border border-white/5 p-5 sm:p-8 md:p-10 rounded-[32px]  relative z-10 animate-in fade-in zoom-in-95 duration-300">
+      {/* HỘP KÉN TRUNG TÂM TẦNG 4 */}
+      <div className="w-full max-w-md cinema-panel p-5 sm:p-8 md:p-10 rounded-2xl relative z-10 animate-in fade-in zoom-in-95 duration-300">
         
         {/* LOGO THƯƠNG HIỆU PHÁT SÁNG CHUẨN MIDNIGHT TEXT GLOW */}
         <header className="flex flex-col items-center justify-center mb-10">
@@ -76,51 +78,67 @@ function RegisterForm() {
           </div>
         )}
 
-        {/* FORM ĐĂNG KÝ BIẾN ĐỔI GIAO DIỆN CHUẨN PHA LÊ */}
+        {/* FORM ĐĂNG KÝ LIQUID GLASS */}
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="register-text" className="block text-sm font-medium text-white/85">Họ và tên</label>
-            <input id="register-text" type="text" autoComplete="name"
+            <GlassInput
+              id="register-text"
+              size="lg"
+              type="text"
+              autoComplete="name"
               required
+              clearLabel="Xóa tên"
               placeholder="Tên của bạn"
-              className="w-full bg-white/[0.04] border border-white/5 rounded-xl px-5 py-3.5 text-base text-[#ffffff] focus:outline-none focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner select-text font-medium"
-              onChange={(e) => setFormData({...formData, name: e.target.value})}
+              value={formData.name}
+              onValueChange={(val) => setFormData((prev) => ({ ...prev, name: val }))}
             />
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="register-email" className="block text-sm font-medium text-white/85">Email</label>
-            <input id="register-email" type="email" autoComplete="email"
+            <GlassInput
+              id="register-email"
+              size="lg"
+              type="email"
+              autoComplete="email"
               required
+              clearLabel="Xóa email"
               placeholder="xxx@gmail.com"
-              className="w-full bg-white/[0.04] border border-white/5 rounded-xl px-5 py-3.5 text-base text-[#ffffff] focus:outline-none focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner select-text font-medium"
-              onChange={(e) => setFormData({...formData, email: e.target.value})}
+              value={formData.email}
+              onValueChange={(val) => setFormData((prev) => ({ ...prev, email: val }))}
             />
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="register-password" className="block text-sm font-medium text-white/85">Mật khẩu</label>
-            <input id="register-password" type="password" autoComplete="new-password"
+            <GlassInput
+              id="register-password"
+              size="lg"
+              type="password"
+              autoComplete="new-password"
               required
+              clearable={false}
               placeholder="••••••••"
-              className="w-full bg-white/[0.04] border border-white/5 rounded-xl px-5 py-3.5 text-base text-[#ffffff] focus:outline-none focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner select-text font-medium"
-              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              value={formData.password}
+              onValueChange={(val) => setFormData((prev) => ({ ...prev, password: val }))}
             />
           </div>
 
-          {/* NÚT SUBMIT CHUẨN VÀNG MOONLIGHT KHỞI CHẠY */}
-          <button 
+          <GlassButton
             type="submit"
+            size="lg"
+            material="tinted"
             disabled={loading}
-            className={`w-full bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] font-bold uppercase py-3.5 rounded-xl active:scale-[0.97] transition-all duration-300 mt-6 flex items-center justify-center gap-2.5 tracking-widest text-[10px] cursor-pointer focus:outline-none shadow-md ${loading ? 'opacity-50 cursor-wait' : ''}`}
+            className="w-full bg-white text-black mt-6"
           >
             {loading ? (
               <span className="flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Đang tạo tài khoản…
               </span>
             ) : "Tạo tài khoản"}
-          </button>
+          </GlassButton>
         </form>
         
         {/* PHẦN DƯỚI CHÂN FORM */}

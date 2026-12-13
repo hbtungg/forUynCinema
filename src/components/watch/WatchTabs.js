@@ -1,7 +1,18 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, Play, MessageSquare, Film, Send } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send } from 'lucide-react';
+import MovieArtwork from '../MovieArtwork';
+import {
+  GlassButton,
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+  GlassInput,
+  GlassTabs,
+  toast,
+} from '@/components/liquid-glass';
 
 function formatEpisodeLabel(name) {
   if (!name || name === 'Full' || name === 'FULL') return 'FULL';
@@ -55,48 +66,55 @@ export default function WatchTabs({
   activeProvider,
   setSelectedProvider,
 }) {
-  const [isServerMenuOpen, setIsServerMenuOpen] = useState(false);
-  const [isProviderMenuOpen, setIsProviderMenuOpen] = useState(false);
+  const episodeRailRef = useRef(null);
+  const activeEpisodeRef = useRef(null);
+  const [comments, setComments] = useState(MOCK_COMMENTS);
+  const [commentInput, setCommentInput] = useState('');
 
   const TABS = [
     { id: 'episodes', label: 'Tập phim', icon: <Film className="w-3.5 h-3.5" /> },
-    { id: 'comments', label: 'Bình luận', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: 128 },
+    { id: 'comments', label: 'Bình luận', icon: <MessageSquare className="w-3.5 h-3.5" />, badge: comments.length },
   ];
 
   const displayEpisodes = episodeChunks[activeChunk] || currentEpisodes;
 
+  useEffect(() => {
+    if (activeTab !== 'episodes') return;
+    activeEpisodeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [selectedEpisode, activeChunk, activeTab]);
+
+  const scrollEpisodeRail = (dir) => {
+    episodeRailRef.current?.scrollBy({ left: dir * 340, behavior: 'smooth' });
+  };
+
+  const handleCommentSubmit = (e) => {
+    e.preventDefault();
+    const text = commentInput.trim();
+    if (!text) return;
+    setComments((prev) => [
+      { id: Date.now(), avatar: '🍿', name: 'Bạn', time: 'Vừa xong', text },
+      ...prev,
+    ]);
+    setCommentInput('');
+    toast.success('Đã gửi bình luận!');
+  };
+
   return (
-    <div onKeyDown={event => {
-      if (event.key === "Escape") {
-        setIsProviderMenuOpen(false);
-        setIsServerMenuOpen(false);
-      }
-    }} className="space-y-5 font-sans select-none" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="space-y-5 font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
-      {/* ── HIGH-END TAB BAR ── */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/5">
-        {TABS.map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`relative flex items-center gap-2 px-4 pb-3 pt-1 text-[11px] font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer focus:outline-none ${
-              activeTab === tab.id ? 'text-[#ffffff]' : 'text-[#808080] hover:text-[#ffffff]'
-            }`}
-          >
-            <span className={activeTab === tab.id ? 'text-[#e8e8e8]' : 'opacity-50'}>{tab.icon}</span>
-            <span>{tab.label}</span>
-            {tab.badge && (
-              <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-mono font-bold transition-colors ${
-                activeTab === tab.id ? 'bg-[#e8e8e8]/20 text-[#ffffff] border border-[#e8e8e8]/30' : 'bg-white/5 text-[#808080]'
-              }`}>{tab.badge}</span>
-            )}
-            {activeTab === tab.id && (
-              <span className="absolute bottom-0 inset-x-2 h-px bg-[#e8e8e8] " />
-            )}
-          </button>
-        ))}
+      {/* ── LIQUID GLASS TAB BAR ── */}
+      <div className="flex flex-wrap items-center gap-3 border-b border-white/5 pb-3">
+        <GlassTabs
+          aria-label="Nội dung trang xem phim"
+          size="md"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          options={TABS.map(tab => ({
+            value: tab.id,
+            icon: tab.icon,
+            label: tab.badge ? `${tab.label} (${tab.badge})` : tab.label,
+          }))}
+        />
       </div>
 
       {/* ══════════════════════════════════════════
@@ -108,45 +126,18 @@ export default function WatchTabs({
           {/* Top Toolbar căn góc trái mượt mà */}
           <div className="flex flex-wrap items-center gap-2 w-full border-b border-white/5 pb-3">
 
-            {/* Bộ chọn nguồn phát (Provider) */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={isProviderMenuOpen}
-                onClick={() => setIsProviderMenuOpen((prev) => !prev)}
-                className="bg-white/[0.04] border border-white/10 px-3.5 py-1.5 rounded-xl text-[10px] font-bold text-[#b8b8b8] hover:text-[#ffffff] flex items-center gap-2 cursor-pointer transition-all duration-300 focus:outline-none hover:border-[#e8e8e8]/30"
-              >
-                <span className="w-1 h-1 rounded-full bg-[#e8e8e8]  animate-pulse" />
-                <span>{selectedProvider === 'nguonc' ? 'Nguồn C' : selectedProvider === 'kkphim' ? 'KKPhim' : 'Tự động'}</span>
-                <ChevronDown className={`w-3 h-3 text-[#808080] transition-transform duration-300 ${isProviderMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              <div className={`absolute left-0 top-full mt-2 w-40 glass-surface border border-white/10 rounded-2xl p-1 shadow-2xl transition-all duration-200 z-50 origin-top-left ${isProviderMenuOpen ? 'opacity-100 visible scale-100' : 'opacity-0 invisible scale-95'}`}>
-                {/* Options bọc kính mờ */}
-                {[
-                  { value: 'auto', label: 'Tự động' },
-                  { value: 'nguonc', label: 'Nguồn C' },
-                  { value: 'kkphim', label: 'KKPhim' },
-                ].map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => {
-                      setSelectedProvider(option.value);
-                      setIsProviderMenuOpen(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-[10px] font-bold uppercase transition-all duration-300 flex items-center justify-between cursor-pointer focus:outline-none ${
-                      selectedProvider === option.value
-                        ? 'bg-[#e8e8e8]/10 text-[#ffffff] border border-[#e8e8e8]/20 '
-                        : 'text-[#b8b8b8] hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <span>{option.label}</span>
-                    {selectedProvider === option.value && <span className="text-[#e8e8e8] text-[6px]">●</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Bộ chọn nguồn phát (Provider) bằng GlassTabs */}
+            <GlassTabs
+              aria-label="Chọn nguồn phim"
+              size="sm"
+              value={selectedProvider}
+              onValueChange={setSelectedProvider}
+              options={[
+                { value: 'auto', label: 'Tự động' },
+                { value: 'nguonc', label: 'Nguồn C' },
+                { value: 'kkphim', label: 'KKPhim' },
+              ]}
+            />
 
             {selectedProvider !== 'auto' && activeProvider && activeProvider !== selectedProvider && (
               <p role="status" className="text-xs text-on-surface-variant">
@@ -154,60 +145,67 @@ export default function WatchTabs({
               </p>
             )}
 
-            {/* Bộ chọn Mùa / Server */}
+            {/* Bộ chọn Mùa / Server — GlassDropdownMenu chính chủ */}
             {servers.length > 1 && (
-              <div className="relative">
-                <button
-                  type="button"
-                  aria-expanded={isServerMenuOpen}
+              <GlassDropdownMenu tempo="quick">
+                <GlassDropdownMenuTrigger
                   aria-label="Đổi máy chủ phát"
-                  onClick={() => setIsServerMenuOpen((prev) => !prev)}
-                  className="bg-white/[0.04] border border-white/10 px-3.5 py-1.5 rounded-xl text-[10px] font-bold text-[#b8b8b8] hover:text-[#ffffff] flex items-center gap-2 cursor-pointer transition-all duration-300 focus:outline-none hover:border-[#e8e8e8]/30"
+                  className="!h-9 !px-3.5 text-xs"
                 >
-                  <span className="w-1 h-1 rounded-full bg-[#e8e8e8]  animate-pulse" />
-                  <span>{servers[selectedServer]?.server_name || `Mùa ${selectedServer + 1}`}</span>
-                  <ChevronDown className={`w-3 h-3 text-[#808080] transition-transform duration-300 ${isServerMenuOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                <div className={`absolute left-0 top-full mt-2 w-40 glass-surface border border-white/10 rounded-2xl p-1 shadow-2xl transition-all duration-200 z-50 origin-top-left ${isServerMenuOpen ? 'opacity-100 visible scale-100' : 'opacity-0 invisible scale-95'}`}>
-                  <div className="max-h-48 overflow-y-auto custom-scrollbar space-y-0.5">
-                    {servers.map((s, i) => {
-                      const isSelected = selectedServer === i;
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => {
-                            handleServerChange(i);
-                            setIsServerMenuOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 rounded-xl text-[10px] font-bold uppercase transition-all duration-300 flex items-center justify-between cursor-pointer focus:outline-none ${
-                            isSelected
-                              ? 'bg-[#e8e8e8]/10 text-[#ffffff] border border-[#e8e8e8]/20 '
-                              : 'text-[#b8b8b8] hover:text-white hover:bg-white/5'
-                          }`}
-                        >
-                          <span>{s.server_name || `Mùa ${i + 1}`}</span>
-                          {isSelected && <span className="text-[#e8e8e8] text-[6px]">●</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{servers[selectedServer]?.server_name || `Mùa ${selectedServer + 1}`}</span>
+                    <ChevronDown className="size-3.5 opacity-70" />
+                  </span>
+                </GlassDropdownMenuTrigger>
+                <GlassDropdownMenuContent align="start">
+                  {servers.map((s, i) => (
+                    <GlassDropdownMenuItem
+                      key={i}
+                      onSelect={() => handleServerChange(i)}
+                    >
+                      <span className="flex w-full items-center justify-between gap-3">
+                        <span>{s.server_name || `Mùa ${i + 1}`}</span>
+                        {selectedServer === i && <span className="text-[8px]">●</span>}
+                      </span>
+                    </GlassDropdownMenuItem>
+                  ))}
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
             )}
 
-            {/* Cụm nút chọn nhóm tập phân mảnh */}
-            {episodeChunks.length > 1 && (
-              <div className="flex flex-wrap gap-1">
+            {/* Cụm nút chọn nhóm tập phân mảnh (gom Dropdown khi > 4 nhóm để tránh vỡ dòng trên phim dài tập) */}
+            {episodeChunks.length > 4 ? (
+              <GlassDropdownMenu tempo="quick">
+                <GlassDropdownMenuTrigger aria-label="Chọn khoảng tập" className="!h-9 !px-3.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>
+                      Tập {episodeChunks[activeChunk]?.[0]?.name} – {episodeChunks[activeChunk]?.[episodeChunks[activeChunk].length - 1]?.name}
+                    </span>
+                    <ChevronDown className="size-3.5 opacity-70" />
+                  </span>
+                </GlassDropdownMenuTrigger>
+                <GlassDropdownMenuContent align="start">
+                  {episodeChunks.map((chunk, i) => (
+                    <GlassDropdownMenuItem key={i} onSelect={() => setActiveChunk(i)}>
+                      <span className="flex w-full items-center justify-between gap-3">
+                        <span>Tập {chunk[0].name} – {chunk[chunk.length - 1].name}</span>
+                        {activeChunk === i && <span className="text-[8px]">●</span>}
+                      </span>
+                    </GlassDropdownMenuItem>
+                  ))}
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
+            ) : episodeChunks.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
                 {episodeChunks.map((chunk, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={() => setActiveChunk(i)}
-                    className={`px-3 py-1.5 rounded-xl text-[9px] font-bold uppercase tracking-wider transition-all duration-300 border cursor-pointer focus:outline-none ${
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all duration-300 border cursor-pointer ${
                       activeChunk === i
-                        ? 'bg-[#e8e8e8]/10 border-[#e8e8e8]/40 text-[#ffffff] '
-                        : 'bg-white/[0.01] border-white/5 text-[#808080] hover:text-[#ffffff] hover:bg-white/5'
+                        ? 'bg-[#e8e8e8]/15 border-[#e8e8e8]/45 text-[#ffffff]'
+                        : 'bg-white/[0.02] border-white/10 text-[#b8b8b8] hover:text-[#ffffff] hover:bg-white/5'
                     }`}
                   >
                     {chunk[0].name}–{chunk[chunk.length - 1].name}
@@ -215,11 +213,33 @@ export default function WatchTabs({
                 ))}
               </div>
             )}
+
+            {/* Nút cuộn ngang cho chuột Desktop */}
+            {displayEpisodes.length > 3 && (
+              <div className="ml-auto hidden md:flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Cuộn trái danh sách tập"
+                  onClick={() => scrollEpisodeRail(-1)}
+                  className="cinema-panel grid size-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Cuộn phải danh sách tập"
+                  onClick={() => scrollEpisodeRail(1)}
+                  className="cinema-panel grid size-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* KHO LƯU TRÚ DẠNG THÈ THUMBNAIL NGANG MƯỢT MÀ */}
+          {/* KHO LƯU TRÚ DẠNG THẺ THUMBNAIL NGANG MƯỢT MÀ */}
           <div className="w-full relative">
-            <div className="w-full overflow-x-auto flex items-center gap-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
+            <div ref={episodeRailRef} className="w-full overflow-x-auto flex items-center gap-3 md:gap-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
               {displayEpisodes.map((ep) => {
                 const idx = currentEpisodes.indexOf(ep);
                 const isActive = selectedEpisode === idx;
@@ -228,35 +248,38 @@ export default function WatchTabs({
                 return (
                   <button
                     key={idx}
+                    ref={isActive ? activeEpisodeRef : null}
+                    type="button"
                     aria-current={isActive ? "true" : undefined}
                     onClick={() => handleEpisodeChange(idx, ep.name)}
-                    className={`shrink-0 w-[140px] sm:w-[160px] aspect-[16/10] rounded-xl overflow-hidden relative border transition-all duration-300 group flex flex-col justify-end text-left focus:outline-none cursor-pointer ${
+                    className={`shrink-0 w-[144px] sm:w-[164px] aspect-[16/10] rounded-xl overflow-hidden relative border transition-all duration-300 group flex flex-col justify-end text-left cursor-pointer ${
                       isActive
-                        ? 'border-[#e8e8e8]/50 '
-                        : 'border-white/5 hover:border-white/20'
+                        ? 'border-white/60 ring-1 ring-white/30'
+                        : 'border-white/10 hover:border-white/25'
                     }`}
                   >
-                    <img
-                      src={movie?.poster_url || movie?.thumb_url}
-                      alt=""
+                    <MovieArtwork
+                      movie={movie}
+                      landscape
+                      decorative
+                      sizes="164px"
                       className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-70 group-hover:scale-105 transition-all duration-300 pointer-events-none"
-                      loading="lazy"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0b] via-[#0b0b0b]/40 to-transparent z-0" />
 
-                    {/* Biểu tượng Play / Sóng âm kính mờ lơ lửng tâm card */}
-                    <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full glass-surface border border-white/10 flex items-center justify-center transition-all duration-300 z-10 ${
-                      isActive ? 'opacity-100 scale-100 bg-[#e8e8e8]/20 border-[#e8e8e8]/30' : 'opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100'
+                    {/* Biểu tượng Play / Sóng âm tâm card */}
+                    <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 border border-white/20 flex items-center justify-center transition-all duration-300 z-10 ${
+                      isActive ? 'opacity-100 scale-100 bg-white/20 border-white/40' : 'opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100'
                     }`}>
                       {isActive ? <PlaybackIndicator /> : <Play className="w-2.5 h-2.5 text-white fill-current pl-[1px]" />}
                     </div>
 
-                    <div className="relative z-10 p-3 w-full">
-                      <p className={`text-[11px] font-bold tracking-wide leading-none ${isActive ? 'text-[#ffffff]' : 'text-[#ffffff]'}`}>
+                    <div className="relative z-10 p-2.5 sm:p-3 w-full">
+                      <p className="text-xs font-bold tracking-wide leading-none text-[#ffffff] truncate">
                         {label}
                       </p>
-                      <p className="text-[9px] font-semibold text-[#808080] uppercase tracking-wider mt-1 truncate">
-                        {label} · 45 phút
+                      <p className="text-[10px] font-semibold text-[#b8b8b8] mt-1 truncate">
+                        {movie?.time ? `${label} · ${movie.time}` : label}
                       </p>
                     </div>
                   </button>
@@ -281,22 +304,27 @@ export default function WatchTabs({
       {activeTab === 'comments' && (
         <div className="space-y-2.5 animate-in fade-in duration-300">
           
-          {/* Ô nhập bình luận */}
-          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/[0.04] border border-white/5 mb-4 focus-within:border-[#e8e8e8]/30 transition-colors">
-            <span className="text-sm">😊</span>
-            <input 
-              type="text" 
-              placeholder="Viết bình luận..." 
-              className="flex-1 bg-transparent text-xs text-[#ffffff] placeholder-[#b8b8b8]/20 outline-none font-medium" 
+          {/* Ô nhập bình luận Liquid Glass */}
+          <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 mb-4">
+            <GlassInput
+              size="md"
+              type="text"
+              value={commentInput}
+              onValueChange={setCommentInput}
+              placeholder="Viết bình luận..."
+              aria-label="Viết bình luận"
+              clearLabel="Xóa bình luận"
+              start={<span className="text-sm">😊</span>}
+              className="flex-1"
             />
-            <button className="shrink-0 w-7 h-7 flex items-center justify-center rounded-xl bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] transition-all duration-300 active:scale-95 cursor-pointer focus:outline-none">
-              <Send className="w-3 h-3" />
-            </button>
-          </div>
+            <GlassButton type="submit" size="md" material="tinted" disabled={!commentInput.trim()} className="w-10 !px-0 bg-white text-black" aria-label="Gửi bình luận">
+              <Send />
+            </GlassButton>
+          </form>
 
           {/* Khay danh sách các bình luận */}
           <div className="space-y-1">
-            {MOCK_COMMENTS.map(c => (
+            {comments.map(c => (
               <div key={c.id} className="group flex items-start gap-3.5 px-3 py-3 rounded-2xl hover:bg-white/[0.02] border border-transparent hover:border-white/5 transition-all duration-300">
                 <div className="shrink-0 w-9 h-9 rounded-full bg-white/[0.04] border border-white/5 flex items-center justify-center text-base shadow-inner">
                   {c.avatar}

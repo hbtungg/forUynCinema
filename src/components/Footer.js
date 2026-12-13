@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 
 const NAV_LINKS = [
@@ -12,15 +10,15 @@ const NAV_LINKS = [
 export default function Footer() {
   return (
     /* 🚀 FIX CHÍ MẠNG: Tăng nền kính mờ bg-white/[0.04] che phim, gọt mỏng đệm dọc xuống py-4 */
-    <footer className="relative border-t border-[#e8e8e8]/10 glass-surface w-full select-none" style={{ fontFamily: "var(--font-main)" }}>
+    <footer className="relative border-t border-white/10 cinema-panel w-full select-none" style={{ fontFamily: "var(--font-main)" }}>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 py-4">
+      <div className="relative z-10 mx-auto max-w-[1600px] px-[var(--cinema-gutter)] py-4">
 
         {/* ── TẦNG 1: DÒNG ĐIỀU HƯỚNG MỎNG NHẸ ── */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
 
           {/* TRÁI — Logo Chữ ánh vàng Moonlight */}
-          <Link href="/home" className="group shrink-0 self-start md:self-auto transition-transform duration-300 hover:scale-105">
+          <Link href="/home" className="group inline-flex min-h-11 items-center shrink-0 self-start md:self-auto transition-transform duration-300 hover:scale-105">
             <span 
               className="text-base font-bold tracking-[0.25em] text-[#e8e8e8] font-sans uppercase"
               style={{ textShadow: 'none' }}
@@ -30,16 +28,16 @@ export default function Footer() {
           </Link>
 
           {/* GIỮA — Thanh Nav mỏng gọn */}
-          <nav className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
             {NAV_LINKS.map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}
-                className="group relative text-[10px] font-bold uppercase tracking-[0.22em] text-[#808080]
+                className="group relative inline-flex min-h-11 items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[#808080]
                            transition-colors duration-300 hover:text-[#ffffff]"
               >
                 {label}
-                <span className="absolute -bottom-0.5 left-1/2 h-px w-0 bg-[#e8e8e8] 
+                <span className="absolute bottom-2 left-1/2 h-px w-0 bg-[#e8e8e8] 
                                  transition-all duration-300 -translate-x-1/2 group-hover:w-full" />
               </Link>
             ))}

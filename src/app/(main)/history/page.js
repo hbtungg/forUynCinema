@@ -7,6 +7,8 @@ import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
 import { getMovieDetail } from '@/lib/clientMovies';
 import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import MovieArtwork from '@/components/MovieArtwork';
+import { GlassButton, toast } from '@/components/liquid-glass';
 
 function getEpisodeNumber(value) {
   const matches = String(value || '').match(/\d+/g);
@@ -158,6 +160,7 @@ export default function HistoryPage() {
       });
 
       if (!res.ok) throw new Error('Không thể xoá lịch sử');
+      toast.success('Đã xoá khỏi lịch sử xem');
 
       const saved = JSON.parse(localStorage.getItem('watchHistory') || '[]');
       const updatedLocal = saved.filter((item) => item.slug !== slug);
@@ -173,27 +176,8 @@ export default function HistoryPage() {
       setHistory(previousHistory);
       setTotalMovies(previousHistory.length);
       setError('Không xoá được phim khỏi lịch sử xem. Anh thử lại sau nhé.');
+      toast.error('Không xoá được phim khỏi lịch sử xem');
     }
-  };
-
-  // 🚀 ĐỒNG BỘ LOGIC: Định vị chính xác ảnh ngang tương thích hệ thống API
-  const getDisplayImage = (item) => {
-    if (!item) return '';
-
-    const isKKPhim = item.provider === 'kkphim' ||
-      (item.thumb_url && item.thumb_url.includes('phimapi.com'));
-    let rawUrl = isKKPhim
-      ? (item.thumb_url || item.poster_url || '')
-      : (item.poster_url || item.thumb_url || '');
-
-    if (!rawUrl) return '';
-
-    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-      return rawUrl;
-    }
-
-    const baseDomain = isKKPhim ? 'https://img.phimapi.com' : 'https://phim.nguonc.com';
-    return `${baseDomain}/${rawUrl.replace(/^\//, '')}`;
   };
 
   const updatedMovies = history.filter((item) => episodeUpdates[item.slug]);
@@ -204,18 +188,20 @@ export default function HistoryPage() {
       <section className="mx-auto max-w-lg space-y-4 rounded-2xl border border-white/10 p-6 text-center">
         <h1 className="text-xl font-semibold">Lịch sử xem</h1>
         <p className="text-sm text-on-surface-variant">Đăng nhập để xem lại phim và tiếp tục từ tập đã lưu.</p>
-        <Link href={authHref('/login', '/history')} className="button-primary inline-flex items-center px-4 text-sm">Đăng nhập</Link>
+        <GlassButton asChild size="md" material="tinted" className="bg-white text-black">
+          <Link href={authHref('/login', '/history')}>Đăng nhập</Link>
+        </GlassButton>
       </section>
     );
   }
 
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] select-none font-sans" style={{ fontFamily: "var(--font-main)" }}>
-      <div className="px-4 md:px-12 py-6">
+    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
+      <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
 
         <Link
           href="/home"
-          className="text-[#808080] hover:text-[#ffffff] text-[10px] font-bold uppercase tracking-[0.2em] inline-flex items-center gap-2 mb-8 transition-colors duration-300 group w-fit"
+          className="text-[#808080] hover:text-[#ffffff] text-[11px] font-bold uppercase tracking-[0.2em] inline-flex min-h-11 items-center gap-2 mb-4 md:mb-6 transition-colors duration-300 group w-fit"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           Quay lại trang chủ
@@ -242,15 +228,16 @@ export default function HistoryPage() {
         </div>
 
         {error && (
-          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-neutral-600/20 bg-neutral-950/10 px-5 py-4">
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl cinema-panel px-5 py-4">
             <p role="alert" className="text-sm font-medium text-neutral-300">{error}</p>
-            <button
-              type="button"
+            <GlassButton
+              size="md"
+              material="tinted"
+              className="bg-white/15 text-white shrink-0"
               onClick={() => loadHistory(currentPage)}
-              className="px-4 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-[10px] font-bold uppercase tracking-wider text-[#b8b8b8] hover:border-[#e8e8e8]/40 hover:text-[#ffffff] transition-colors cursor-pointer focus:outline-none"
             >
               Thử lại
-            </button>
+            </GlassButton>
           </div>
         )}
 
@@ -266,13 +253,12 @@ export default function HistoryPage() {
                 </p>
               </div>
 
-              <Link
-                href={watchHref({ slug: updatedMovies[0].slug, provider: updatedMovies[0].provider,
-                  episode: episodeUpdates[updatedMovies[0].slug].latestEpisodeName })}
-                className="px-5 py-2.5 bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] font-bold text-[10px] uppercase tracking-widest rounded-xl transition-all duration-300 active:scale-95 text-center shadow-md"
-              >
-                Xem tập mới nhất
-              </Link>
+              <GlassButton asChild size="md" material="tinted" className="bg-white text-black">
+                <Link href={watchHref({ slug: updatedMovies[0].slug, provider: updatedMovies[0].provider,
+                  episode: episodeUpdates[updatedMovies[0].slug].latestEpisodeName })}>
+                  Xem tập mới nhất
+                </Link>
+              </GlassButton>
             </div>
           </div>
         )}
@@ -299,8 +285,13 @@ export default function HistoryPage() {
                     <Link href={watchHref({ ...item, episode })}
                       className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-xl sm:grid-cols-1 sm:items-start">
                       <div className="aspect-video overflow-hidden rounded-xl bg-surface-container">
-                        <img src={getDisplayImage(item)} alt="" loading="lazy"
-                          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:group-hover/card:scale-[1.03]" />
+                        <MovieArtwork
+                          movie={item}
+                          landscape
+                          decorative
+                          sizes="(max-width: 639px) 40vw, (max-width: 1023px) 48vw, 24vw"
+                          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:group-hover/card:scale-[1.03]"
+                        />
                       </div>
                       <div className="min-w-0 px-0.5">
                         <h3 className="line-clamp-2 break-words text-sm font-semibold leading-snug">{item.name}</h3>
@@ -331,45 +322,49 @@ export default function HistoryPage() {
             </div>
 
             {totalPages > 1 && (
-              <div className="mt-16 flex items-center justify-center gap-2 border-t border-white/5 pt-8">
-                <button
-                  type="button"
+              <div className="mt-16 flex items-center justify-center gap-3 border-t border-white/5 pt-8">
+                <GlassButton
+                  size="md"
+                  material="tinted"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#b8b8b8] hover:border-[#e8e8e8]/40 hover:text-[#ffffff] disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer focus:outline-none"
+                  className="!w-10 !px-0 bg-white/10 text-white"
+                  aria-label="Trang trước"
                   title="Trang trước"
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
+                  <ChevronLeft />
+                </GlassButton>
 
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                   <button
                     key={page}
                     type="button"
                     onClick={() => setCurrentPage(page)}
-                    className={`w-10 h-10 rounded-xl font-bold text-xs transition-all cursor-pointer focus:outline-none ${currentPage === page
-                        ? 'bg-[#e8e8e8] text-[#050505] '
-                        : 'bg-white/[0.04] border border-white/10 text-[#b8b8b8] hover:border-[#e8e8e8]/20 hover:text-white'
+                    className={`w-10 h-10 rounded-full font-bold text-xs transition-all cursor-pointer ${currentPage === page
+                        ? 'bg-white text-black'
+                        : 'bg-white/[0.04] border border-white/10 text-[#b8b8b8] hover:border-white/25 hover:text-white'
                       }`}
                   >
                     {page}
                   </button>
                 ))}
 
-                <button
-                  type="button"
+                <GlassButton
+                  size="md"
+                  material="tinted"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#b8b8b8] hover:border-[#e8e8e8]/40 hover:text-[#ffffff] disabled:opacity-20 disabled:pointer-events-none transition-all cursor-pointer focus:outline-none"
+                  className="!w-10 !px-0 bg-white/10 text-white"
+                  aria-label="Trang sau"
                   title="Trang sau"
                 >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                  <ChevronRight />
+                </GlassButton>
               </div>
             )}
           </>
         ) : (
-          <div className="py-24 text-center flex flex-col items-center justify-center gap-3 border border-dashed border-white/5 rounded-[32px] glass-surface max-w-4xl mx-auto px-6 animate-in fade-in duration-300">
+          <div className="py-20 text-center flex flex-col items-center justify-center gap-3 rounded-2xl cinema-panel max-w-4xl mx-auto px-6 animate-in fade-in duration-300">
             <HelpCircle className="w-10 h-10 text-[#808080]" />
             <p className="text-[#808080] text-3xl md:text-5xl font-semibold uppercase tracking-tighter leading-none select-none">
               Chưa có phim
@@ -377,12 +372,9 @@ export default function HistoryPage() {
             <p className="text-[#808080] font-semibold uppercase tracking-[0.2em] text-[10px] leading-relaxed max-w-md">
               Lịch sử xem hiện đang trống.
             </p>
-            <Link
-              href="/home"
-              className="mt-4 px-6 py-2.5 bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all duration-300 active:scale-95 shadow-md"
-            >
-              Khám phá ngay
-            </Link>
+            <GlassButton asChild size="md" material="tinted" className="mt-4 bg-white text-black">
+              <Link href="/home">Khám phá ngay</Link>
+            </GlassButton>
           </div>
         )}
       </div>

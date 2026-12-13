@@ -3,7 +3,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
 import { watchHref } from '@/lib/watchNavigation';
-import { X, Play } from 'lucide-react';
+import { X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import MovieArtwork from './MovieArtwork';
+import { GlassButtonGroup, GlassButtonGroupItem, toast } from '@/components/liquid-glass';
+
+const FOCUS_REFRESH_COOLDOWN_MS = 30 * 1000;
 
 export default function ContinueWatching() {
   const { data: session, status } = useSession();
@@ -14,6 +18,7 @@ export default function ContinueWatching() {
     setStoredHistory({ email: session?.user?.email, items });
   }, [session?.user?.email]);
   const scrollRef = useRef(null);
+  const lastFetchRef = useRef(0);
 
   const loadHistory = useCallback(async () => {
     if (status === "authenticated" && email) {
@@ -33,16 +38,24 @@ export default function ContinueWatching() {
 
   useEffect(() => {
     let cancelled = false;
-    const refresh = () => loadHistory().then(items => {
-      if (!cancelled && items) setStoredHistory({ email, items });
-    });
+    const refresh = () => {
+      lastFetchRef.current = Date.now();
+      loadHistory().then(items => {
+        if (!cancelled && items) setStoredHistory({ email, items });
+      });
+    };
+    const refreshOnFocus = () => {
+      if (Date.now() - lastFetchRef.current >= FOCUS_REFRESH_COOLDOWN_MS) {
+        refresh();
+      }
+    };
     refresh();
     window.addEventListener('historyUpdated', refresh);
-    window.addEventListener('focus', refresh);
+    window.addEventListener('focus', refreshOnFocus);
     return () => {
       cancelled = true;
       window.removeEventListener('historyUpdated', refresh);
-      window.removeEventListener('focus', refresh);
+      window.removeEventListener('focus', refreshOnFocus);
     };
   }, [email, loadHistory]);
 
@@ -61,57 +74,61 @@ export default function ContinueWatching() {
       });
       if (!res.ok) {
         setHistory(await loadHistory() || history);
+        toast.error('Không thể xóa phim khỏi danh sách xem tiếp');
       } else {
         const saved = JSON.parse(localStorage.getItem('watchHistory') || '[]');
         const updatedLocal = saved.filter(item => item.slug !== slug);
         localStorage.setItem('watchHistory', JSON.stringify(updatedLocal));
         window.dispatchEvent(new Event('historyUpdated'));
+        toast.success('Đã xóa khỏi phim đang xem');
       }
     } catch (error) {
       setHistory(await loadHistory() || history);
+      toast.error('Lỗi kết nối khi xóa lịch sử');
     }
-  };
-
-  const getDisplayImage = (item) => {
-    if (!item) return '';
-
-    const isKKPhim = item.provider === 'kkphim' ||
-      (item.thumb_url && item.thumb_url.includes('phimapi.com'));
-    let rawUrl = isKKPhim
-      ? (item.thumb_url || item.poster_url || '')
-      : (item.poster_url || item.thumb_url || '');
-
-    if (!rawUrl) return '';
-
-    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-      return rawUrl;
-    }
-
-    const baseDomain = isKKPhim ? 'https://img.phimapi.com' : 'https://phim.nguonc.com';
-    return `${baseDomain}/${rawUrl.replace(/^\//, '')}`;
   };
 
   if (status !== "authenticated" || history.length === 0) return null;
 
+  const scrollContinue = (direction) => {
+    scrollRef.current?.scrollBy({ left: direction * scrollRef.current.clientWidth, behavior: 'smooth' });
+  };
+
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold tracking-tight md:text-2xl">Phim đang xem</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight md:text-2xl">Phim đang xem</h2>
+        <div className="hidden md:flex">
+          <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách phim đang xem">
+            <GlassButtonGroupItem aria-label="Cuộn trái — Phim đang xem" onClick={() => scrollContinue(-1)}>
+              <ChevronLeft />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem aria-label="Cuộn phải — Phim đang xem" onClick={() => scrollContinue(1)}>
+              <ChevronRight />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
+        </div>
+      </div>
       <div ref={scrollRef} className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden touch-pan-x scroll-smooth px-1">
-        <div className="flex gap-4 md:gap-6 pb-4" style={{ width: 'max-content' }}>
+        <div className="flex gap-3 md:gap-5 pb-4" style={{ width: 'max-content' }}>
           {history.map((item) => (
             <div key={item.slug} className="w-[min(72vw,240px)] md:w-[300px] flex-shrink-0 relative group/card animate-in fade-in duration-300">
 
-              {/* NÚT XÓA LỊCH SỬ */}
+              {/* NÚT XÓA LỊCH SỬ TẦNG 4 / POSTER-CONTROL (KHÔNG WEBGL2, TOUCH >= 44px) */}
               <button
+                type="button"
+                aria-label={`Xóa ${item.name} khỏi danh sách xem tiếp`}
+                title="Xóa khỏi danh sách xem tiếp"
+                className="absolute top-1 right-1 z-20 grid size-11 place-items-center rounded-full cursor-pointer group/del"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   removeHistory(item.slug);
                 }}
-                className="absolute top-2.5 right-2.5 size-11 clear-glass glass-action flex items-center justify-center text-white z-20 cursor-pointer focus:outline-none"
-                title="Xóa khỏi danh sách xem tiếp"
               >
-                <X className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                <span className="poster-control grid size-8 place-items-center rounded-full text-white/90 transition-colors group-hover/del:bg-white/20 group-hover/del:text-white">
+                  <X className="size-4" aria-hidden="true" />
+                </span>
               </button>
 
               {/* CARD KHUNG HÌNH PHIM */}
@@ -119,16 +136,17 @@ export default function ContinueWatching() {
                 href={watchHref(item)}
                 className="block relative aspect-video rounded-2xl overflow-hidden bg-surface-container"
               >
-                <img
-                  src={getDisplayImage(item)}
-                  alt={item.name}
+                <MovieArtwork
+                  movie={item}
+                  landscape
+                  decorative
+                  sizes="(max-width: 767px) 240px, 300px"
                   className="w-full h-full object-cover opacity-100 group-hover/card:scale-105 transition-all duration-300 pointer-events-none"
-                  loading="lazy"
                 />
 
                 {/* NÚT PLAY KHI HOVER */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 group-focus-within/card:opacity-100 [@media(hover:hover)]:group-hover/card:opacity-100 transition-opacity duration-300">
-                  <div className="w-12 h-12 md:w-14 md:h-14 clear-glass glass-action flex items-center justify-center text-[#e8e8e8]  transform group-hover/card:scale-110 transition-transform duration-300">
+                  <div className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-white transform group-hover/card:scale-110 transition-transform duration-300">
                     <Play className="w-5 h-5 md:w-6 md:h-6 fill-current ml-1" />
                   </div>
                 </div>

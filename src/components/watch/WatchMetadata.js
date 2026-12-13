@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Share2, Star, Calendar } from 'lucide-react';
+import { Star, Calendar } from 'lucide-react';
+import { GlassActionButton, toast } from '@/components/liquid-glass';
 
 export default function WatchMetadata({ 
   movie, 
@@ -12,27 +12,19 @@ export default function WatchMetadata({
 }) {
   const directorText = movie.director || 'Đang cập nhật';
   const descriptionText = movie.description || movie.content || movie.desc || movie.summary || movie.overview || '';
-  const [shareToast, setShareToast] = useState(false); // State quản lý thông báo sao chép link
 
-  // 🧠 Hàm xử lý chia sẻ: Tự động copy URL hiện tại và hiện Toast thông báo
-  const handleShareClick = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      setShareToast(true);
-      // Tự động ẩn thông báo sau 2 giây
-      setTimeout(() => setShareToast(false), 2000);
+  const handleShareClick = async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success('Đã sao chép liên kết phim!');
+    } catch {
+      toast.error('Không thể tự động sao chép liên kết.');
     }
   };
 
   return (
-    <div className="space-y-6 relative select-none font-sans" style={{ fontFamily: "var(--font-main)" }}>
-      
-      {/* ── 🚀 THÔNG BÁO TOAST CHIA SẺ PHA LÊ MOONLIGHT GOLD ── */}
-      {shareToast && (
-        <div className="fixed bottom-10 right-10 z-[999] bg-white/[0.04] border border-[#e8e8e8]/30 backdrop-blur-2xl text-[#ffffff] text-[10px] font-bold uppercase tracking-widest px-5 py-3 rounded-2xl  animate-in slide-in-from-bottom-5 duration-300 flex items-center gap-2">
-          <span>✨</span> Đã sao chép liên kết phim!
-        </div>
-      )}
+    <div className="space-y-6 relative font-sans" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* ── 🎬 TITLE & RATING LAYER (BO GÓC & MỜ SƯƠNG) ── */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-white/5 pb-6">
@@ -51,22 +43,21 @@ export default function WatchMetadata({
             </p>
           )}
 
-          {/* Hệ thống Badge kính mờ gọn gàng chuẩn Moonlight Gold */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-[9px] font-bold uppercase tracking-widest bg-neutral-800/10 border border-neutral-800/20 px-2.5 py-0.5 rounded-md text-neutral-300">
-              18+ Digital
-            </span>
-            {movie.quality && (
-              <span className="text-[9px] font-bold uppercase tracking-widest bg-white/[0.04] border border-white/5 px-2.5 py-0.5 rounded-md text-[#b8b8b8]">
-                Cinema {movie.quality}
-              </span>
-            )}
-            {movie.language && (
-              <span className="text-[9px] font-bold uppercase tracking-widest bg-white/[0.04] border border-white/5 px-2.5 py-0.5 rounded-md text-[#b8b8b8]">
-                Audio {movie.language}
-              </span>
-            )}
-          </div>
+          {/* Hệ thống Badge kính mờ gọn gàng */}
+          {(movie.quality || movie.language) && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {movie.quality && (
+                <span className="text-[10px] font-bold uppercase tracking-widest bg-white/[0.04] border border-white/10 px-2.5 py-0.5 rounded-md text-[#b8b8b8]">
+                  {movie.quality}
+                </span>
+              )}
+              {movie.language && (
+                <span className="text-[10px] font-bold uppercase tracking-widest bg-white/[0.04] border border-white/10 px-2.5 py-0.5 rounded-md text-[#b8b8b8]">
+                  {movie.language}
+                </span>
+              )}
+            </div>
+          )}
 
           <p className="text-[#808080] text-[11px] font-medium tracking-wide">
             {[genre, country, movie.time].filter(Boolean).join(' · ')}
@@ -85,18 +76,19 @@ export default function WatchMetadata({
         )}
       </div>
 
-      {/* ── 🚀 ACTION BUTTONS PREMIUM (ĐỒNG BỘ MÀU VÀNG PHA LÊ) ── */}
-      <div className="flex flex-wrap items-center gap-2">
-        
-        {/* Nút Chia Sẻ Động */}
-        <button 
-          onClick={handleShareClick}
-          className="bg-white/[0.02] border-white/5 text-[#b8b8b8] hover:border-[#e8e8e8]/30 hover:text-[#ffffff] hover:bg-white/5 flex items-center gap-2 px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border transition-all duration-300 active:scale-95 cursor-pointer focus:outline-none"
+      {/* ── ACTION BUTTONS LIQUID GLASS ── */}
+      <div className="flex flex-wrap items-center gap-3">
+        <GlassActionButton
+          size="md"
+          material="tinted"
+          className="bg-white/10 text-white"
+          pendingLabel="Đang chép"
+          successLabel="Đã chép"
+          resetAfter={2500}
+          onAction={handleShareClick}
         >
-          <Share2 className="w-3.5 h-3.5" />
-          <span>Chia sẻ</span>
-        </button>
-
+          Chia sẻ
+        </GlassActionButton>
       </div>
 
       {/* ── 📖 DESCRIPTION KÍNH MỜ ── */}
@@ -110,8 +102,9 @@ export default function WatchMetadata({
         </div>
         {descriptionText && (
           <button
+            type="button"
             onClick={() => setIsDescExpanded(v => !v)}
-            className="flex items-center gap-1 mt-2 text-[9px] font-bold uppercase tracking-widest text-[#808080] hover:text-[#ffffff] transition-colors py-1 cursor-pointer focus:outline-none"
+            className="inline-flex min-h-11 items-center gap-1 mt-1 text-[10px] font-bold uppercase tracking-widest text-[#808080] hover:text-[#ffffff] transition-colors cursor-pointer"
           >
             {isDescExpanded ? 'Thu gọn cốt truyện ▲' : 'Hiển thị thêm cốt truyện ▼'}
           </button>

@@ -20,7 +20,7 @@ export const authOptions = {
 
           return { id: user._id.toString(), name: user.name, email: user.email };
         } catch (error) {
-          console.log("Error: ", error);
+          console.error("[auth] Authorize error:", error);
           return null;
         }
       },

@@ -1,6 +1,13 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { ChevronDown, Play } from 'lucide-react';
+import {
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+} from '@/components/liquid-glass';
 
 function formatEpisodeLabel(name) {
   if (!name || name === 'Full' || name === 'FULL') return 'FULL';
@@ -25,6 +32,12 @@ export default function WatchRightEpList({
   selectedEpisode, 
   handleEpisodeChange 
 }) {
+  const activeItemRef = useRef(null);
+
+  useEffect(() => {
+    activeItemRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [selectedEpisode, activeChunk]);
+
   return (
     /* 🚀 ĐÃ SỬA: Đưa về bg-transparent, gộp mượt mà vào lòng khay pha lê aside bọc ngoài */
     <div className="w-full bg-transparent border border-white/5 rounded-2xl overflow-hidden font-sans" style={{ fontFamily: "var(--font-main)" }}>
@@ -34,21 +47,26 @@ export default function WatchRightEpList({
         <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#808080]">Danh sách tập</span>
         
         {episodeChunks.length > 1 && (
-          <div className="relative flex items-center bg-white/[0.04] border border-white/10 rounded-lg px-2.5 py-1 transition-all hover:border-[#e8e8e8]/30 group">
-            <select aria-label="Khoảng tập"
-              value={activeChunk} 
-              onChange={e => setActiveChunk(Number(e.target.value))} 
-              className="appearance-none bg-transparent text-[10px] font-bold text-[#b8b8b8] group-hover:text-[#ffffff] outline-none pr-4 cursor-pointer focus:ring-0 focus:border-none"
-            >
+          <GlassDropdownMenu tempo="quick">
+            <GlassDropdownMenuTrigger aria-label="Khoảng tập" className="!h-8 !px-3 text-[11px]">
+              <span className="inline-flex items-center gap-1">
+                <span>
+                  Tập {episodeChunks[activeChunk]?.[0]?.name} – {episodeChunks[activeChunk]?.[episodeChunks[activeChunk].length - 1]?.name}
+                </span>
+                <ChevronDown className="size-3 opacity-70" />
+              </span>
+            </GlassDropdownMenuTrigger>
+            <GlassDropdownMenuContent align="end">
               {episodeChunks.map((chunk, i) => (
-                /* Ép nền xanh đêm cho option để tránh bị lỗi loang màu trắng mặc định của OS */
-                <option key={i} value={i} className="bg-[#0b0b0b] text-[#ffffff] font-sans py-2">
-                  Tập {chunk[0].name} – {chunk[chunk.length - 1].name}
-                </option>
+                <GlassDropdownMenuItem key={i} onSelect={() => setActiveChunk(i)}>
+                  <span className="flex w-full items-center justify-between gap-3">
+                    <span>Tập {chunk[0].name} – {chunk[chunk.length - 1].name}</span>
+                    {activeChunk === i && <span className="text-[8px]">●</span>}
+                  </span>
+                </GlassDropdownMenuItem>
               ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 w-3 h-3 text-[#808080] group-hover:text-[#ffffff] transition-colors" />
-          </div>
+            </GlassDropdownMenuContent>
+          </GlassDropdownMenu>
         )}
       </div>
 
@@ -63,9 +81,11 @@ export default function WatchRightEpList({
           return (
             <button 
               key={ep.slug || `${ep.name}-${idx}`}
+              ref={isActive ? activeItemRef : null}
+              type="button"
               aria-current={isActive ? "true" : undefined}
               onClick={() => handleEpisodeChange(idx, ep.name)} 
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all duration-300 group focus:outline-none cursor-pointer ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all duration-300 group cursor-pointer ${
                 isActive 
                   ? 'bg-[#e8e8e8]/10 border border-[#e8e8e8]/20 text-[#ffffff] ' 
                   : 'text-[#b8b8b8] border border-transparent hover:text-white hover:bg-white/5'

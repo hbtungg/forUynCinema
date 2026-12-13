@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 
 export default function SearchBox() {
   const router = useRouter();
@@ -50,7 +52,7 @@ export default function SearchBox() {
   }, []);
 
   return (
-    <form ref={container} role="search" aria-label="Tìm phim từ thanh điều hướng" className="relative clear-glass glass-search flex min-w-0 items-center gap-1 px-2"
+    <form ref={container} role="search" aria-label="Tìm phim từ thanh điều hướng" className="relative flex min-w-0 items-center"
       onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
       onSubmit={event => {
@@ -59,18 +61,26 @@ export default function SearchBox() {
         setOpen(false);
         router.push('/search?q=' + encodeURIComponent(query));
       }}>
-      <input type="search" value={keyword} placeholder="Tìm phim" aria-label="Tìm kiếm phim"
-        aria-controls={showSuggestions ? suggestionsId : undefined} enterKeyHint="search" autoComplete="off" className="min-h-11 w-32 min-w-0 bg-transparent pl-2 text-base sm:text-sm xl:w-44"
+      <GlassInput
+        size="md"
+        type="search"
+        value={keyword}
+        onValueChange={val => { setKeyword(val); setOpen(true); }}
+        placeholder="Tìm phim"
+        aria-label="Tìm kiếm phim"
+        aria-controls={showSuggestions ? suggestionsId : undefined}
+        enterKeyHint="search"
+        autoComplete="off"
+        clearLabel="Xóa từ khóa"
+        start={<Search size={16} aria-hidden="true" className="opacity-70" />}
+        className="w-44 xl:w-56"
         onFocus={() => setOpen(true)}
-        onChange={event => { setKeyword(event.target.value); setOpen(true); }} />
-      <button type="submit" aria-label="Tìm kiếm" className="grid size-11 shrink-0 place-items-center rounded-full text-on-surface-variant hover:text-white">
-        <Search size={18} aria-hidden="true" />
-      </button>
+      />
       {showSuggestions && (
-        <div id={suggestionsId} className="absolute top-full right-0 z-50 mt-2 w-72 max-w-[90vw] rounded-xl clear-glass glass-popover p-2">
+        <GlassCard id={suggestionsId} className="absolute top-full right-0 z-50 mt-2 w-72 max-w-[90vw] rounded-2xl p-2">
           {!currentResult || currentResult.error || !currentResult.items.length ? (
             <p role="status" className="p-3 text-sm text-on-surface-variant">
-              {!currentResult ? 'Đang tìm phim…' : currentResult.error ? 'Không tải được gợi ý. Nhấn Tìm kiếm để thử nguồn khác.' : 'Không tìm thấy gợi ý.'}
+              {!currentResult ? 'Đang tìm phim…' : currentResult.error ? 'Không tải được gợi ý. Nhấn Enter để thử nguồn khác.' : 'Không tìm thấy gợi ý.'}
             </p>
           ) : (
             <ul aria-label="Phim gợi ý">
@@ -88,7 +98,7 @@ export default function SearchBox() {
               ))}
             </ul>
           )}
-        </div>
+        </GlassCard>
       )}
     </form>
   );

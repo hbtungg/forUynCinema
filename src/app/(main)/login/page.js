@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { authHref, getAuthReturnPath } from "@/lib/authNavigation";
+import { GlassButton, GlassInput, toast } from "@/components/liquid-glass";
 
 function LoginForm() {
   const [email, setEmail] = useState("");
@@ -33,8 +34,10 @@ function LoginForm() {
 
       if (!result?.ok || result.error) {
         setError("Email hoặc mật khẩu chưa đúng.");
+        toast.error("Email hoặc mật khẩu chưa đúng");
         setLoading(false);
       } else {
+        toast.success("Đăng nhập thành công!");
         router.replace(next);
         router.refresh();
       }
@@ -51,8 +54,8 @@ function LoginForm() {
       {/* Hào quang Moonlight Gold mờ sương vuốt nhẹ góc trên */}
       
       
-      {/* HỘP KÉN TRUNG TÂM KÍNH MỜ PHA LÊ XANH ĐÊM THẲM */}
-      <div className="w-full max-w-md glass-surface border border-white/5 p-5 sm:p-8 md:p-10 rounded-[32px]  relative z-10 animate-in fade-in zoom-in-95 duration-300">
+      {/* HỘP KÉN TRUNG TÂM TẦNG 4 */}
+      <div className="w-full max-w-md cinema-panel p-5 sm:p-8 md:p-10 rounded-2xl relative z-10 animate-in fade-in zoom-in-95 duration-300">
         
         {/* LOGO THƯƠNG HIỆU PHÁT SÁNG CHUẨN MIDNIGHT TEXT GLOW */}
         <header className="flex flex-col items-center justify-center mb-10">
@@ -81,10 +84,14 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="login-email" className="block text-sm font-medium text-white/85">Email</label>
-            <input id="login-email" type="email" autoComplete="email"
+            <GlassInput
+              id="login-email"
+              size="lg"
+              type="email"
+              autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white/[0.04] border border-white/5 rounded-xl px-5 py-3.5 text-base text-[#ffffff] focus:outline-none focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner select-text font-medium"
+              onValueChange={setEmail}
+              clearLabel="Xóa email"
               placeholder="Email"
               required
             />
@@ -92,28 +99,33 @@ function LoginForm() {
 
           <div className="space-y-1.5">
             <label htmlFor="login-password" className="block text-sm font-medium text-white/85">Mật khẩu</label>
-            <input id="login-password" type="password" autoComplete="current-password"
+            <GlassInput
+              id="login-password"
+              size="lg"
+              type="password"
+              autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white/[0.04] border border-white/5 rounded-xl px-5 py-3.5 text-base text-[#ffffff] focus:outline-none focus:border-[#e8e8e8]/40 transition-all placeholder:text-[#808080] shadow-inner select-text font-medium"
+              onValueChange={setPassword}
+              clearable={false}
               placeholder="••••••••"
               required
             />
           </div>
 
-          {/* NÚT SUBMIT CHUẨN VÀNG MOONLIGHT KHỞI CHẠY */}
-          <button 
+          <GlassButton
             type="submit"
+            size="lg"
+            material="tinted"
             disabled={loading}
-            className={`w-full bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] font-bold uppercase py-3.5 rounded-xl active:scale-[0.97] transition-all duration-300 mt-6 flex items-center justify-center gap-2.5 tracking-widest text-[10px] cursor-pointer focus:outline-none shadow-md ${loading ? 'opacity-50 cursor-wait' : ''}`}
+            className="w-full bg-white text-black mt-6"
           >
             {loading ? (
               <span className="flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 Đang đăng nhập…
               </span>
             ) : "Đăng nhập"}
-          </button>
+          </GlassButton>
         </form>
 
         {/* PHẦN DƯỚI CHÂN FORM */}

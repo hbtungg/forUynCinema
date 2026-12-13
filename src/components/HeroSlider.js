@@ -6,8 +6,9 @@ import { A11y, Autoplay, Navigation } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import Link from 'next/link';
-import { Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { getArtworkProps, getMovieArtwork } from '@/lib/movieArtwork';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribe(listener) {
@@ -72,11 +73,13 @@ export default function HeroSlider({ movies }) {
                       {(movie.description || movie.content).replace(/<[^>]*>/g, '')}
                     </p>
                   )}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <Link prefetch={false} href={'/watch/' + movie.slug} className="button-primary inline-flex items-center gap-2 px-4 text-sm">
-                      <Play size={16} aria-hidden="true" /> Xem phim
-                    </Link>
-                    <Link prefetch={false} href={'/movie/' + movie.slug} className="clear-glass glass-action inline-flex min-h-11 items-center px-4 text-sm font-semibold">Chi tiết</Link>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
+                      <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
+                    </GlassButton>
+                    <GlassButton asChild size="lg" material="clear">
+                      <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
+                    </GlassButton>
                   </div>
                 </div>
               </div>
@@ -85,9 +88,16 @@ export default function HeroSlider({ movies }) {
         ))}
       </Swiper>
       {!reduceMotion && slides.length > 1 && (
-        <button type="button" className="hero-pause clear-glass glass-action" onClick={() => setPaused(value => !value)}>
-          {paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
-        </button>
+        <GlassButton
+          size="md"
+          material="clear"
+          aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
+          icon={paused ? <Play /> : <Pause />}
+          className="hero-pause !w-10 !px-0 sm:!w-auto sm:!px-4"
+          onClick={() => setPaused(value => !value)}
+        >
+          <span className="hidden sm:inline">{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
+        </GlassButton>
       )}
     </section>
   );

@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { ArrowLeft, Film, Eye, Gem, Sparkles } from 'lucide-react';
 
@@ -49,7 +47,7 @@ export default function AboutPage() {
           <div className="lg:col-span-3 space-y-6">
             
             {/* KHỐI SỨ MỆNH CỐT LÕI BỌC KÍNH MỜ XANH ĐÊM THẲM */}
-            <div className="glass-surface border border-white/5 p-6 md:p-8 rounded-[24px] shadow-2xl space-y-3">
+            <div className="cinema-panel p-6 md:p-8 rounded-[24px] shadow-2xl space-y-3">
                <h3 className="text-[#e8e8e8] font-bold uppercase text-[9px] tracking-[0.4em] flex items-center gap-1.5">
                  <Sparkles className="w-3.5 h-3.5" /> Sứ mệnh cốt lõi
                </h3>
@@ -62,19 +60,19 @@ export default function AboutPage() {
             {/* HỆ THỐNG GRID PHỤ CHO CÁC TÍNH NĂNG CHUẨN PHA LÊ */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               
-              <div className="glass-surface border border-white/5 p-5 rounded-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+              <div className="cinema-panel p-5 rounded-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
                 <Film className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" />
                 <h4 className="text-[10px] font-bold text-white uppercase tracking-wider">Kho phim chọn lọc</h4>
                 <p className="text-[11px] text-[#808080] font-medium leading-relaxed text-justify">Dữ liệu nguồn điện ảnh uy tín được đồng bộ liên tục theo thời gian thực, đảm bảo luồng phát mượt mà kịch trần.</p>
               </div>
 
-              <div className="glass-surface border border-white/5 p-5 rounded-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+              <div className="cinema-panel p-5 rounded-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
                 <Eye className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" />
                 <h4 className="text-[10px] font-bold text-white uppercase tracking-wider">Lưu vết lịch sử</h4>
                 <p className="text-[11px] text-[#808080] font-medium leading-relaxed text-justify">Hệ thống ghi vết tự động chính xác tiến trình tập phim đang xem dở, giúp bạn tiếp nối hành trình bất cứ lúc nào.</p>
               </div>
 
-              <div className="glass-surface border border-white/5 p-5 rounded-2xl space-y-2 sm:col-span-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+              <div className="cinema-panel p-5 rounded-2xl space-y-2 sm:col-span-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
                 <Gem className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" />
                 <h4 className="text-[10px] font-bold text-white uppercase tracking-wider">Thiết kế tối giản kịch trần</h4>
                 <p className="text-[11px] text-[#808080] font-medium leading-relaxed text-justify">Ngôn ngữ kén mỏng phẳng lỳ sang trọng, loại bỏ hoàn toàn các chi tiết thừa thãi để bạn tập trung trọn vẹn vào nội dung phim.</p>

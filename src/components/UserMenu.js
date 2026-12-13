@@ -1,9 +1,9 @@
 'use client';
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { Clock, ShieldAlert, LogOut, ArrowRight, Loader2 } from "lucide-react";
-// 🚀 GIỮ NGUYÊN: Import component hiển thị người dùng online của anh
-import OnlineUsersMenu from "./OnlineUsersMenu"; 
+import { Clock, ShieldAlert, LogOut, ArrowRight } from "lucide-react";
+import OnlineUsersMenu from "./OnlineUsersMenu";
+import { GlassButton } from "@/components/liquid-glass";
 
 export default function UserMenu({ isMobile = false }) {
   const { data: session, status } = useSession();
@@ -104,27 +104,23 @@ export default function UserMenu({ isMobile = false }) {
 
       {/* ── CỤM NÚT ĐĂNG XUẤT / ĐĂNG NHẬP DƯỚI ĐÁY ── */}
       {session ? (
-        <button
+        <GlassButton
+          size="sm"
+          material="tinted"
+          className="w-full mt-2 bg-white/10 text-white"
+          icon={<LogOut />}
           onClick={() => signOut({ callbackUrl: '/home' })}
-          className={`w-full ${isMobile ? 'py-2' : 'py-2.5'} mt-3 flex items-center justify-center gap-2 rounded-xl border border-white/5 bg-white/[0.01] text-[#808080] hover:text-neutral-300 hover:bg-neutral-700/5 hover:border-neutral-600/20 text-[10px] font-bold tracking-widest uppercase transition-all duration-300 cursor-pointer focus:outline-none`}
         >
-          <LogOut className="w-3.5 h-3.5" />
           Đăng xuất
-        </button>
+        </GlassButton>
       ) : (
         <div className="flex flex-col gap-2 pt-2">
-          <Link
-            href="/login"
-            className={`w-full ${isMobile ? 'py-2' : 'py-2.5'} text-center text-[10px] font-bold text-[#808080] hover:text-[#ffffff] bg-white/[0.01] border border-white/5 hover:border-[#e8e8e8]/20 rounded-xl transition-all tracking-widest uppercase`}
-          >
-            Đăng nhập
-          </Link>
-          <Link
-            href="/register"
-            className={`w-full flex items-center justify-center gap-2 bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] ${isMobile ? 'py-2' : 'py-2.5'} rounded-xl font-bold transition-all duration-300 text-[10px] tracking-widest uppercase shadow-md`}
-          >
-            Đăng ký tài khoản <ArrowRight className="w-3 h-3" />
-          </Link>
+          <GlassButton asChild size="sm" material="tinted" className="w-full bg-white/10 text-white">
+            <Link href="/login">Đăng nhập</Link>
+          </GlassButton>
+          <GlassButton asChild size="sm" material="tinted" className="w-full bg-white text-black" icon={<ArrowRight />} iconPosition="end">
+            <Link href="/register">Đăng ký tài khoản</Link>
+          </GlassButton>
         </div>
       )}
     </div>

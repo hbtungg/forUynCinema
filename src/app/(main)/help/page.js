@@ -1,8 +1,14 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, HelpCircle, Sparkles, ChevronDown, Monitor, Cpu, History } from 'lucide-react';
+import { ArrowLeft, HelpCircle, Sparkles, Monitor, Cpu, History } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import {
+  GlassAccordion,
+  GlassAccordionItem,
+  GlassAccordionTrigger,
+  GlassAccordionContent,
+} from '@/components/liquid-glass/glass-accordion';
 
 const faqs = [
   {
@@ -27,11 +33,6 @@ const faqs = [
 
 export default function HelpPage() {
   const router = useRouter();
-  const [openId, setOpenId] = useState('pwa'); // Mặc định mở câu đầu tiên
-
-  const toggleFaq = (id) => {
-    setOpenId(openId === id ? null : id);
-  };
 
   return (
     <div 
@@ -40,13 +41,9 @@ export default function HelpPage() {
     >
       {/* ── NÚT QUAY LẠI ── */}
       <div className="pt-6 max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8">
-        <button
-          onClick={() => router.back()}
-          className="px-4 py-2 glass-surface border border-white/10 text-[#b8b8b8] hover:text-[#ffffff] rounded-xl font-bold text-[10px] uppercase transition-all duration-300 hover:border-[#e8e8e8]/40 shadow-lg active:scale-95 flex items-center gap-2 cursor-pointer focus:outline-none"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
+        <GlassButton size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />} onClick={() => router.back()}>
           Quay lại
-        </button>
+        </GlassButton>
       </div>
 
       {/* ── TIÊU ĐỀ CHÍNH ── */}
@@ -66,52 +63,25 @@ export default function HelpPage() {
         </p>
       </section>
 
-      {/* ── DANH SÁCH FAQ KÍNH MỜ (MIDNIGHT GLASS) ── */}
-      <section className="mt-12 max-w-[800px] mx-auto px-4 space-y-4">
-        {faqs.map((faq) => {
-          const isOpen = openId === faq.id;
-          return (
-            <div 
-              key={faq.id}
-              className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
-                isOpen 
-                  ? 'bg-white/[0.04] border-[#e8e8e8]/30 ' 
-                  : 'bg-white/[0.04] border-white/5 hover:border-white/10'
-              }`}
-            >
-              {/* Thanh Tiêu Đề Câu Hỏi */}
-              <button
-                onClick={() => toggleFaq(faq.id)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left gap-4 focus:outline-none cursor-pointer"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
-                    isOpen ? 'bg-[#e8e8e8]/10 border-[#e8e8e8]/30' : 'bg-white/5 border-white/5'
-                  }`}>
-                    {faq.icon}
-                  </div>
-                  <span className="text-xs md:text-sm font-bold text-[#ffffff] tracking-wide leading-snug">
-                    {faq.question}
-                  </span>
-                </div>
-                <ChevronDown className={`w-4 h-4 text-[#b8b8b8]/45 transition-transform duration-300 shrink-0 ${
-                  isOpen ? 'rotate-180 text-[#e8e8e8]' : ''
-                }`} />
-              </button>
-
-              {/* Khối Nội Dung Trả Lời Điều Hướng Mượt */}
-              <div 
-                className={`transition-all duration-300 ease-in-out ${
-                  isOpen ? 'max-h-[200px] opacity-100 border-t border-white/5' : 'max-h-0 opacity-0'
-                }`}
-              >
-                <div className="p-5 text-xs md:text-sm text-[#b8b8b8] leading-relaxed font-medium bg-black/10">
+      {/* ── DANH SÁCH FAQ LIQUID GLASS ACCORDION ── */}
+      <section className="mt-12 max-w-[800px] mx-auto px-4">
+        <GlassAccordion variant="tiles" defaultValue={['pwa']} className="w-full">
+          {faqs.map((faq) => (
+            <GlassAccordionItem key={faq.id} value={faq.id}>
+              <GlassAccordionTrigger>
+                <span className="inline-flex items-center gap-3 text-left">
+                  <span className="shrink-0">{faq.icon}</span>
+                  <span>{faq.question}</span>
+                </span>
+              </GlassAccordionTrigger>
+              <GlassAccordionContent>
+                <p className="text-xs md:text-sm text-[#d4d4d4] leading-relaxed font-medium">
                   {faq.answer}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+                </p>
+              </GlassAccordionContent>
+            </GlassAccordionItem>
+          ))}
+        </GlassAccordion>
       </section>
 
       {/* ── FOOTER ── */}

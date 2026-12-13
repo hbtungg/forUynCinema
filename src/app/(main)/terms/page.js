@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle, ShieldAlert, Scale, UserCheck, RefreshCw } from 'lucide-react';
 
@@ -47,7 +45,7 @@ export default function TermsPage() {
           <div className="lg:col-span-3 space-y-4">
             
             {/* MỤC 01 */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <CheckCircle className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" /> 01. Chấp nhận điều khoản
               </h2>
@@ -57,7 +55,7 @@ export default function TermsPage() {
             </div>
 
             {/* MỤC 02: TUYÊN BỐ MIỄN TRỪ BẢN QUYỀN ĐỒNG BỘ ÁNH VÀNG ĐANH THÉP */}
-            <div className="glass-surface border border-[#e8e8e8]/30 p-6 rounded-[22px] shadow-2xl space-y-3 transition-all duration-300 ">
+            <div className="cinema-panel border-[#e8e8e8]/30 p-6 rounded-[22px] shadow-2xl space-y-3 transition-all duration-300 ">
               <h2 className="text-[#ffffff] font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-[#e8e8e8]" /> 02. Tuyên bố miễn trừ bản quyền
               </h2>
@@ -70,7 +68,7 @@ export default function TermsPage() {
             </div>
 
             {/* MỤC 03 */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <Scale className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" /> 03. Quyền sở hữu trí tuệ
               </h2>
@@ -80,7 +78,7 @@ export default function TermsPage() {
             </div>
 
             {/* MỤC 04 */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <UserCheck className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors" /> 04. Trách nhiệm người dùng
               </h2>
@@ -90,7 +88,7 @@ export default function TermsPage() {
             </div>
 
             {/* MỤC 05 */}
-            <div className="glass-surface border border-white/5 p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
+            <div className="cinema-panel p-6 rounded-[22px] shadow-2xl space-y-2 transition-all duration-300 hover:border-[#e8e8e8]/20 group">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <RefreshCw className="w-4 h-4 text-[#e8e8e8]/60 group-hover:text-[#e8e8e8] transition-colors animate-[spin_8s_linear_infinite]" /> 05. Thay đổi dịch vụ
               </h2>

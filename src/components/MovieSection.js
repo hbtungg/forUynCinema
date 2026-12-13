@@ -4,6 +4,8 @@ import { useId, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 
 export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
   const titleId = useId();
@@ -19,9 +21,15 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
             Xem tất cả <ChevronRight aria-hidden="true" size={16} />
           </Link>
           {!!movies?.length && (
-            <div className="ml-2 hidden gap-1 md:flex">
-              <button type="button" aria-label={'Cuộn trái — ' + title} onClick={() => scroll(-1)} className="rail-control glass-trim"><ChevronLeft size={19} /></button>
-              <button type="button" aria-label={'Cuộn phải — ' + title} onClick={() => scroll(1)} className="rail-control glass-trim"><ChevronRight size={19} /></button>
+            <div className="ml-2 hidden md:flex">
+              <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label={'Cuộn danh sách ' + title}>
+                <GlassButtonGroupItem aria-label={'Cuộn trái — ' + title} onClick={() => scroll(-1)}>
+                  <ChevronLeft />
+                </GlassButtonGroupItem>
+                <GlassButtonGroupItem aria-label={'Cuộn phải — ' + title} onClick={() => scroll(1)}>
+                  <ChevronRight />
+                </GlassButtonGroupItem>
+              </GlassButtonGroup>
             </div>
           )}
         </div>
@@ -29,7 +37,7 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
       {movies === null ? (
         <div className="rounded-xl border border-border-subtle bg-surface-container p-4 text-sm">
           <p role="status">Không tải được danh sách phim.</p>
-          <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-lg border border-border-subtle px-4">Thử lại</button>
+          <GlassButton size="md" material="tinted" className="mt-2 bg-white/15 text-white" onClick={onRetry}>Thử lại</GlassButton>
         </div>
       ) : movies?.length === 0 ? (
         <p className="text-sm text-on-surface-variant">Chưa có phim trong danh sách này.</p>

@@ -9,6 +9,24 @@ import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
 // Import MovieCard và hàm fetch API gốc của dự án anh
 import MovieCard from '@/components/MovieCard';
 import { getMovieList } from '@/lib/clientMovies';
+import { GlassButton, GlassSelect } from '@/components/liquid-glass';
+
+// Hệ thống danh mục chuẩn của hệ thống
+const CATEGORIES = [
+  { id: 'phim-moi-cap-nhat', label: 'Mới cập nhật' },
+  { id: 'phim-le', label: 'Phim Lẻ' },
+  { id: 'phim-bo', label: 'Phim Bộ' },
+  { id: 'han-quoc', label: 'Phim Hàn Quốc' },
+  { id: 'trung-quoc', label: 'Phim Trung Quốc' },
+  { id: 'hanh-dong', label: 'Hành động' },
+  { id: 'kinh-di', label: 'Kinh dị' },
+  { id: 'tam-ly', label: 'Tâm lý' },
+  { id: 'vien-tuong', label: 'Viễn tưởng' },
+  { id: 'hinh-su', label: 'Hình sự' },
+  { id: 'tinh-cam', label: 'Tình cảm' },
+  { id: 'hoat-hinh', label: 'Hoạt hình' },
+  { id: 'tai-lieu', label: 'Tài liệu' },
+];
 
 // 1. LINH KIỆN CON: Chứa toàn bộ logic xử lý dữ liệu danh sách phim
 function DanhSachContent() {
@@ -25,24 +43,11 @@ function DanhSachContent() {
 
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1 });
 
-  // Hệ thống danh mục chuẩn của hệ thống
-  const categories = [
-    { id: 'phim-moi-cap-nhat', label: 'Mới cập nhật' },
-    { id: 'phim-le', label: 'Phim Lẻ' },
-    { id: 'phim-bo', label: 'Phim Bộ' },
-    { id: 'han-quoc', label: 'Phim Hàn Quốc' },
-    { id: 'trung-quoc', label: 'Phim Trung Quốc' },
-    { id: 'hanh-dong', label: 'Hành động' },
-    { id: 'kinh-di', label: 'Kinh dị' },
-    { id: 'tam-ly', label: 'Tâm lý' },
-    { id: 'vien-tuong', label: 'Viễn tưởng' },
-    { id: 'hinh-su', label: 'Hình sự' },
-    { id: 'tinh-cam', label: 'Tình cảm' },
-    { id: 'hoat-hinh', label: 'Hoạt hình' },
-    { id: 'tai-lieu', label: 'Tài liệu' },
-  ];
+  const categories = CATEGORIES;
 
   // Tìm nhanh tên nhãn phục vụ hiển thị tiêu đề động
   const getActiveCategoryLabel = () => {
@@ -68,28 +73,33 @@ function DanhSachContent() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const fetchMoviesData = async (category, page = 1) => {
-    setLoading(true);
-    try {
-      const providerData = await getMovieList(category, page);
-      const providerItems = providerData.items || providerData.data?.items || [];
-      setMovies(providerItems);
-
-      const providerMeta = providerData.paginate || providerData.pagination || {};
-      setPagination({
-        currentPage: providerMeta.current_page || page,
-        totalPages: providerMeta.total_pages || providerMeta.total_page || 1,
-      });
-    } catch (error) {
-      console.error('Lỗi kết nối API Nguồn C tại trang Danh Sách:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchMoviesData(currentCategory, currentPage);
-  }, [currentCategory, currentPage]);
+    let active = true;
+    setLoading(true);
+    setError('');
+    getMovieList(currentCategory, currentPage)
+      .then((providerData) => {
+        if (!active) return;
+        const providerItems = providerData.items || providerData.data?.items || [];
+        setMovies(providerItems);
+
+        const providerMeta = providerData.paginate || providerData.pagination || {};
+        setPagination({
+          currentPage: providerMeta.current_page || currentPage,
+          totalPages: providerMeta.total_pages || providerMeta.total_page || 1,
+        });
+      })
+      .catch((err) => {
+        if (active) {
+          console.error('Lỗi kết nối API Nguồn C tại trang Danh Sách:', err);
+          setError('Không tải được danh sách phim. Vui lòng kiểm tra kết nối và thử lại.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [currentCategory, currentPage, retryCount]);
 
   const handleCategoryChange = (categoryId) => {
     setIsOpen(false);
@@ -120,7 +130,7 @@ function DanhSachContent() {
   };
 
   return (
-    <div className="w-full flex flex-col items-center select-none bg-transparent text-[#ffffff]">
+    <div className="mx-auto w-full max-w-[1600px] flex flex-col items-center bg-transparent text-[#ffffff]">
       
       {/* ── KHU VỰC HEADER TỐI GIẢN KÈM DROPDOWN PHẲNG MỊN VÀNG MOONLIGHT ── */}
       <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-white/5 pb-8 relative">
@@ -139,44 +149,28 @@ function DanhSachContent() {
           <div>
             <Link 
               href="/home" 
-              className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#808080] hover:text-[#ffffff] transition-colors flex items-center gap-2 w-fit group"
+              className="inline-flex min-h-11 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#808080] hover:text-[#ffffff] transition-colors w-fit group"
             >
               <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" /> Quay về trang chủ
             </Link>
           </div>
         </div>
 
-        {/* Bộ cấu trúc Menu Dropdown kính mờ pha lê cao cấp */}
-        <div className="relative flex-shrink-0" ref={dropdownRef}>
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="px-5 py-2.5 rounded-xl glass-trim text-[11px] font-bold uppercase tracking-widest text-[#b8b8b8] hover:text-[#ffffff] transition-all flex items-center gap-3 min-w-[190px] justify-between active:scale-95 focus:outline-none"
-          >
-            <span>Chọn danh mục</span>
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-          </button>
-
-          {/* Hộp kén danh sách thả xuống dạng kính mờ mượt mà */}
-          {isOpen && (
-            <div className="absolute right-0 mt-3 w-56 clear-glass glass-popover rounded-2xl z-50 p-1.5 grid grid-cols-1 max-h-[360px] overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-2 duration-200">
-              {categories.map((cat) => {
-                const isSelected = currentCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => handleCategoryChange(cat.id)}
-                    className={`w-full text-left px-4 py-2 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
-                      isSelected 
-                        ? 'bg-[#e8e8e8]/10 text-[#ffffff] border border-[#e8e8e8]/20  font-bold' 
-                        : 'text-[#b8b8b8] hover:text-white hover:bg-white/5 border border-transparent'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+        {/* Bộ chọn danh mục Liquid Glass Select */}
+        <div className="w-full sm:w-auto flex-shrink-0">
+          <GlassSelect
+            label="Chọn danh mục"
+            placeholder="Chọn danh mục"
+            value={currentCategory}
+            onValueChange={(val) => {
+              if (val) handleCategoryChange(val);
+            }}
+            options={categories.map((cat) => ({
+              value: cat.id,
+              label: cat.label,
+            }))}
+            className="w-full sm:w-56"
+          />
         </div>
 
       </div>
@@ -192,13 +186,30 @@ function DanhSachContent() {
         </nav>
       </details>
 
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-40 gap-3">
-          <Loader2 className="w-6 h-6 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />
-          <span className="text-[9px] uppercase tracking-widest text-[#808080] font-bold">Đang đồng bộ dữ liệu...</span>
+      {error ? (
+        <div className="w-full max-w-xl mx-auto my-12 rounded-2xl cinema-panel p-6 text-center space-y-4">
+          <p role="alert" className="text-sm text-on-surface-variant">{error}</p>
+          <GlassButton
+            size="md"
+            material="tinted"
+            className="bg-white text-black"
+            onClick={() => setRetryCount((v) => v + 1)}
+          >
+            Thử lại
+          </GlassButton>
+        </div>
+      ) : loading ? (
+        <div aria-busy="true" aria-label="Đang tải danh sách phim" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} aria-hidden="true" className="animate-pulse">
+              <div className="aspect-[2/3] rounded-xl bg-surface-container" />
+              <div className="mt-2 h-10 w-4/5 rounded bg-surface-container" />
+              <div className="mt-1 h-4 w-1/2 rounded bg-surface-container" />
+            </div>
+          ))}
         </div>
       ) : movies.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5 w-full animate-in fade-in duration-300">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full animate-in fade-in duration-300">
           {movies.map((movie) => (
             <div key={movie.slug}>
               <MovieCard movie={movie} />
@@ -206,25 +217,28 @@ function DanhSachContent() {
           ))}
         </div>
       ) : (
-        <div className="text-center py-32 text-[10px] text-[#808080] font-bold uppercase tracking-widest">
-          Không tìm thấy nội dung nào trong danh mục này. 🎬
+        <div className="w-full max-w-2xl mx-auto my-12 rounded-2xl cinema-panel px-6 py-16 text-center space-y-2">
+          <p className="text-base font-semibold text-white">Chưa có phim trong danh mục này</p>
+          <p className="text-xs text-on-surface-variant">Bạn thử chọn danh mục khác hoặc quay lại sau nhé.</p>
         </div>
       )}
 
-      {/* ── HỆ THỐNG PHÂN TRANG SỐ PREMIUM KÍNH MỜ ── */}
+      {/* ── HỆ THỐNG PHÂN TRANG LIQUID GLASS ── */}
       {!loading && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-20 pt-6 border-t border-white/5 w-full">
-          <button
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-16 pt-6 border-t border-white/5 w-full">
+          <GlassButton
+            size="md"
+            material="tinted"
             disabled={currentPage <= 1}
             onClick={() => handlePageChange(currentPage - 1)}
-            className="px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04] text-[10px] font-bold text-[#b8b8b8] disabled:opacity-10 disabled:pointer-events-none hover:text-[#ffffff] transition-all duration-300 active:scale-95 whitespace-nowrap uppercase tracking-wider"
+            className="bg-white/10 text-white"
           >
             ← Trước
-          </button>
+          </GlassButton>
           
           <div className="flex items-center gap-1.5">
             {currentPage > 3 && pagination.totalPages > 5 && (
-              <span className="text-[10px] text-[#808080] font-bold px-1">...</span>
+              <span className="text-xs text-[#808080] font-bold px-1">...</span>
             )}
 
             {renderPageNumbers().map((num) => {
@@ -232,11 +246,12 @@ function DanhSachContent() {
               return (
                 <button
                   key={num}
+                  type="button"
                   onClick={() => handlePageChange(num)}
-                  className={`w-8 h-8 rounded-xl text-[10px] font-bold font-mono transition-all duration-200 active:scale-90 ${
+                  className={`w-10 h-10 rounded-full text-xs font-bold font-mono transition-all duration-200 cursor-pointer ${
                     isActive
-                      ? 'bg-white/[0.04] text-[#ffffff] border border-[#e8e8e8]/40 '
-                      : 'border border-white/5 bg-white/[0.04] text-[#808080] hover:text-white hover:bg-white/5'
+                      ? 'bg-white text-black'
+                      : 'border border-white/10 bg-white/[0.04] text-[#b8b8b8] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   {num}
@@ -245,17 +260,19 @@ function DanhSachContent() {
             })}
 
             {currentPage < pagination.totalPages - 2 && pagination.totalPages > 5 && (
-              <span className="text-[10px] text-[#808080] font-bold px-1">...</span>
+              <span className="text-xs text-[#808080] font-bold px-1">...</span>
             )}
           </div>
           
-          <button
+          <GlassButton
+            size="md"
+            material="tinted"
             disabled={currentPage >= pagination.totalPages}
             onClick={() => handlePageChange(currentPage + 1)}
-            className="px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04] text-[10px] font-bold text-[#b8b8b8] disabled:opacity-10 disabled:pointer-events-none hover:text-[#ffffff] transition-all duration-300 active:scale-95 whitespace-nowrap uppercase tracking-wider"
+            className="bg-white/10 text-white"
           >
             Sau →
-          </button>
+          </GlassButton>
         </div>
       )}
     </div>

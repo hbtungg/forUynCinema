@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { watchHref } from '@/lib/watchNavigation';
 import { useRouter } from 'next/navigation';
@@ -8,6 +8,11 @@ import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, 
 import { getMovieDetail, getRelatedMovies } from '@/lib/clientMovies';
 import MovieCard from '@/components/MovieCard';
 import MovieArtwork from '@/components/MovieArtwork';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+
+const ITEMS_PER_RANGE = 40;
 
 export default function MovieDetailClient({ movieSlug }) {
   const router = useRouter();
@@ -39,6 +44,27 @@ export default function MovieDetailClient({ movieSlug }) {
     return () => { active = false; };
   }, [movieSlug, attempt]);
 
+  const currentServer = movieData?.episodes?.[activeServerIdx];
+  const allEpisodes = useMemo(
+    () => currentServer?.server_data || currentServer?.items || [],
+    [currentServer]
+  );
+
+  const filteredEpisodes = useMemo(() => {
+    const query = searchEpisode.trim().toLowerCase();
+    if (!query) return allEpisodes;
+    return allEpisodes.filter(ep => ep?.name?.toLowerCase().includes(query));
+  }, [allEpisodes, searchEpisode]);
+
+  const rangeChunks = useMemo(() => {
+    if (filteredEpisodes.length <= ITEMS_PER_RANGE || searchEpisode !== '') return [];
+    const chunks = [];
+    for (let i = 0; i < filteredEpisodes.length; i += ITEMS_PER_RANGE) {
+      chunks.push(filteredEpisodes.slice(i, i + ITEMS_PER_RANGE));
+    }
+    return chunks;
+  }, [filteredEpisodes, searchEpisode]);
+
   if (isLoading) {
     return (
       <div aria-busy="true" aria-label="Đang tải thông tin phim" className="mx-auto max-w-[1440px] py-6">
@@ -59,8 +85,9 @@ export default function MovieDetailClient({ movieSlug }) {
     return (
       <div className="flex min-h-[45vh] flex-col items-center justify-center gap-4 p-4 text-center">
         <p role="alert" className="text-sm text-on-surface-variant">Không tải được thông tin bộ phim.</p>
-        <button type="button" onClick={() => { setMovieData(null); setAttempt(value => value + 1); }}
-          className="button-primary px-4 text-sm">Thử lại</button>
+        <GlassButton size="md" material="tinted" className="bg-white text-black" onClick={() => { setMovieData(null); setAttempt(value => value + 1); }}>
+          Thử lại
+        </GlassButton>
       </div>
     );
   }
@@ -81,33 +108,16 @@ export default function MovieDetailClient({ movieSlug }) {
     : 'N/A';
 
   // ── 🛠️ XỬ LÝ LOGIC PHÂN TRANG VÀ LỌC CHAPTERS ──
-  const currentServer = episodes?.[activeServerIdx];
-  const allEpisodes = currentServer?.server_data || currentServer?.items || [];
   const watchUrl = episode => watchHref({ slug: movieSlug, episode: episode || '1',
     provider: movie.provider, serverIndex: activeServerIdx, serverName: currentServer?.server_name });
 
-  // Lọc theo thanh tìm kiếm
-  const filteredEpisodes = allEpisodes.filter(ep =>
-    ep?.name?.toLowerCase().includes(searchEpisode.trim().toLowerCase())
-  );
-
-  // Tự động chia khoảng tập (Ví dụ: 1-50, 51-100) nếu tổng số tập > 40 tập
-  const ITEMS_PER_RANGE = 40;
   const totalEpisodesCount = filteredEpisodes.length;
-  const rangeChunks = [];
-
-  if (totalEpisodesCount > ITEMS_PER_RANGE && searchEpisode === '') {
-    for (let i = 0; i < totalEpisodesCount; i += ITEMS_PER_RANGE) {
-      rangeChunks.push(filteredEpisodes.slice(i, i + ITEMS_PER_RANGE));
-    }
-  }
-
   const displayedEpisodes = rangeChunks.length > 0
     ? rangeChunks[activeRangeTab] || []
     : filteredEpisodes;
 
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] select-none pb-24 font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-screen bg-transparent text-[#ffffff] pb-24 font-sans" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* ── 1. CINEMATIC BACKDROP DEEP SPACE ── */}
       <div
@@ -123,18 +133,14 @@ export default function MovieDetailClient({ movieSlug }) {
       </div>
 
       {/* ── NÚT QUAY LẠI ── */}
-      <div className="relative z-20 pt-3 md:pt-4 max-w-[1600px] mx-auto md:px-8">
-        <button
-          onClick={() => router.back()}
-          className="min-h-11 px-4 py-2 glass-surface border border-white/10 text-[#b8b8b8] hover:text-[#ffffff] rounded-xl font-bold text-[10px] uppercase transition-all duration-300 hover:border-[#e8e8e8]/40 shadow-lg active:scale-95 flex items-center gap-2 cursor-pointer focus:outline-none"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
+      <div className="relative z-20 pt-2 md:pt-4 max-w-[1600px] mx-auto">
+        <GlassButton size="md" material="clear" icon={<ArrowLeft />} onClick={() => router.back()}>
           Quay lại
-        </button>
+        </GlassButton>
       </div>
 
       {/* ── 2. HERO AREA ── */}
-      <section className="relative z-10 pt-6 md:pt-16 max-w-[1600px] mx-auto md:px-8">
+      <section className="relative z-10 pt-6 md:pt-14 max-w-[1600px] mx-auto">
         <div className="flex flex-row md:flex-row gap-4 md:gap-12 items-start md:items-start text-left md:text-left">
 
           <div className="w-24 sm:w-36 md:w-56 shrink-0 rounded-xl md:rounded-2xl overflow-hidden bg-white/[0.04] border border-white/10  md: transition-all duration-300 hover:border-[#e8e8e8]/30 md:hover:-translate-y-1.5">
@@ -176,10 +182,9 @@ export default function MovieDetailClient({ movieSlug }) {
             </div>
 
             <div className="flex flex-wrap justify-start items-center gap-4 pt-2 md:pt-4">
-              <Link href={watchUrl(allEpisodes[0]?.name)} prefetch={false}
-                className="button-primary inline-flex w-full items-center justify-center gap-2 px-4 text-sm sm:w-auto md:px-8">
-                <Play className="size-4" aria-hidden="true" /> Xem phim
-              </Link>
+              <GlassButton asChild size="lg" material="tinted" className="w-full sm:w-auto bg-white text-black" icon={<Play />}>
+                <Link href={watchUrl(allEpisodes[0]?.name)} prefetch={false}>Xem phim</Link>
+              </GlassButton>
             </div>
           </div>
 
@@ -187,7 +192,7 @@ export default function MovieDetailClient({ movieSlug }) {
       </section>
 
       {/* ── 3. KHU VỰC CHI TIẾT NỘI DUNG ── */}
-      <section className="md:px-8 mt-8 md:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 max-w-[1600px] mx-auto relative z-10">
+      <section className="mt-8 md:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 max-w-[1600px] mx-auto relative z-10">
 
         {/* CỘT TRÁI (8 Cột) */}
         <div className="lg:col-span-8 space-y-8 md:space-y-12">
@@ -220,19 +225,20 @@ export default function MovieDetailClient({ movieSlug }) {
 
               {/* Thanh tìm nhanh tập phim (Cực tiện cho phim dài tập) */}
               {allEpisodes.length > 10 && (
-                <div className="relative w-full sm:w-48">
-                  <input
-                    type="search" aria-label="Tìm nhanh tập phim"
-                    placeholder="Tìm nhanh tập..."
-                    value={searchEpisode}
-                    onChange={(e) => {
-                      setSearchEpisode(e.target.value);
-                      setActiveRangeTab(0); // Reset về tab đầu khi tìm kiếm
-                    }}
-                    className="w-full min-h-11 bg-white/[0.04] border border-white/10 rounded-xl pl-8 pr-3 text-base text-white focus:outline-none focus:border-[#e8e8e8]/60 font-medium placeholder-[#b8b8b8]/30 transition-all"
-                  />
-                  <Search className="w-3.5 h-3.5 text-[#808080] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                </div>
+                <GlassInput
+                  size="md"
+                  type="search"
+                  aria-label="Tìm nhanh tập phim"
+                  placeholder="Tìm nhanh tập..."
+                  value={searchEpisode}
+                  clearLabel="Xóa"
+                  start={<Search size={15} className="opacity-70" />}
+                  onValueChange={(val) => {
+                    setSearchEpisode(val);
+                    setActiveRangeTab(0);
+                  }}
+                  className="w-full sm:w-56"
+                />
               )}
             </div>
 
@@ -240,31 +246,28 @@ export default function MovieDetailClient({ movieSlug }) {
               {!episodes || episodes.length === 0 ? (
                 <p className="text-xs text-[#808080] italic pl-1">Đang cập nhật tập phim...</p>
               ) : (
-                <div className="watch-episode-controls rounded-2xl border border-border-subtle bg-surface-container p-3 md:p-6 space-y-4 md:space-y-6">
+                <div className="watch-episode-controls rounded-2xl cinema-panel p-3 md:p-6 space-y-4 md:space-y-6">
 
-                  {/* Gộp Sever thành Tab điều hướng tinh tế */}
+                  {/* Gộp Server thành GlassTabs điều hướng */}
                   {episodes.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-2 border-b border-white/5 pb-4">
-                      <span className="text-[10px] font-bold text-[#808080] tracking-wider uppercase mr-2 flex items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-3 border-b border-white/5 pb-4">
+                      <span className="text-[10px] font-bold text-[#808080] tracking-wider uppercase flex items-center gap-1">
                         <Layers className="w-3 h-3" /> Nguồn phát:
                       </span>
-                      {episodes.map((server, sIdx) => (
-                        <button
-                          key={sIdx}
-                          aria-pressed={activeServerIdx === sIdx}
-                          onClick={() => {
-                            setActiveServerIdx(sIdx);
-                            setSearchEpisode('');
-                            setActiveRangeTab(0);
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide uppercase border transition-all duration-300 focus:outline-none cursor-pointer ${activeServerIdx === sIdx
-                            ? 'bg-[#e8e8e8]/10 border-[#e8e8e8] text-[#ffffff] shadow-md /5'
-                            : 'bg-white/[0.02] border-white/5 text-[#b8b8b8] hover:text-[#ffffff] hover:border-white/10'
-                            }`}
-                        >
-                          {server?.server_name?.trim() || `#${sIdx + 1}`}
-                        </button>
-                      ))}
+                      <GlassTabs
+                        aria-label="Chọn máy chủ phát"
+                        size="sm"
+                        value={String(activeServerIdx)}
+                        onValueChange={(val) => {
+                          setActiveServerIdx(Number(val));
+                          setSearchEpisode('');
+                          setActiveRangeTab(0);
+                        }}
+                        options={episodes.map((server, sIdx) => ({
+                          value: String(sIdx),
+                          label: server?.server_name?.trim() || `#${sIdx + 1}`,
+                        }))}
+                      />
                     </div>
                   )}
 
@@ -279,7 +282,7 @@ export default function MovieDetailClient({ movieSlug }) {
                             key={chunkIdx}
                             aria-pressed={activeRangeTab === chunkIdx}
                             onClick={() => setActiveRangeTab(chunkIdx)}
-                            className={`flex-1 min-w-[70px] text-center py-1 rounded-lg text-[10px] font-bold tracking-wide transition-all focus:outline-none cursor-pointer ${activeRangeTab === chunkIdx
+                            className={`flex-1 min-w-[70px] text-center py-1 rounded-lg text-[10px] font-bold tracking-wide transition-all cursor-pointer ${activeRangeTab === chunkIdx
                               ? 'bg-[#e8e8e8] text-[#050505]'
                               : 'text-[#b8b8b8] hover:bg-white/5 hover:text-white'
                               }`}
@@ -367,8 +370,8 @@ export default function MovieDetailClient({ movieSlug }) {
 
           {relatedMovies.length > 0 && (
             <div className="space-y-3 md:space-y-4">
-              <h3 className="text-[10px] font-bold text-[#e8e8e8] tracking-widest uppercase pl-1">Related Constellations</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-1 gap-3 md:gap-4">
+              <h3 className="text-[10px] font-bold text-[#e8e8e8] tracking-widest uppercase pl-1">Phim liên quan</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-2 gap-3 md:gap-4">
                 {relatedMovies.map((relatedMovie) => (
                   <div key={relatedMovie.slug} className="animate-in fade-in duration-300">
                     <MovieCard movie={relatedMovie} />

@@ -1,46 +1,66 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Link from 'next/link'; 
+import Link from 'next/link';
+import MovieCard from './MovieCard';
+import MovieArtwork from './MovieArtwork';
 
-export default function RelatedMovies({ allCategories, isEpo = false, actor = '', currentId = '', isSidebarMode = false }) {
-  const [related, setRelated] = useState([]);
-  const [loading, setLoading] = useState(true);
+function formatRelatedItems(items, { isEpo, currentId, isSidebarMode }) {
+  const limitCount = isSidebarMode ? 5 : isEpo ? 8 : 6;
+  return items
+    .filter(v => String(v.id || v.slug) !== String(currentId))
+    .map(v => (
+      isEpo
+        ? {
+            ...v,
+            thumb_url: v.thumb_url || v.default_thumb?.src,
+            name: v.name || v.title,
+            customHref: v.customHref || `/epo/watch/${v.id}`,
+            quality: v.quality || '4K',
+          }
+        : {
+            ...v,
+            customHref: v.customHref || `/watch/${v.slug}`,
+          }
+    ))
+    .slice(0, limitCount);
+}
+
+export default function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = '', currentId = '', isSidebarMode = false }) {
+  const hasInitial = Array.isArray(initialMovies);
+  const [related, setRelated] = useState(() =>
+    hasInitial ? formatRelatedItems(initialMovies, { isEpo, currentId, isSidebarMode }) : []
+  );
+  const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
+    if (Array.isArray(initialMovies)) {
+      setRelated(formatRelatedItems(initialMovies, { isEpo, currentId, isSidebarMode }));
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
     async function loadData() {
       setLoading(true);
       try {
         // 🚀 NHÁNH 1: XỬ LÝ PHIM NGƯỜI LỚN (EPO) GIỮ NGUYÊN QUA SERVER ROUTE
         if (isEpo) {
           const url = `/api/related?isEpo=true&actor=${encodeURIComponent(actor)}`;
-          const res = await fetch(url);
+          const res = await fetch(url, { signal: controller.signal });
           const data = await res.json();
-          if (data?.items) {
-            const formatted = data.items
-              .filter(v => String(v.id || v.slug) !== String(currentId))
-              .map(v => ({
-                ...v,
-                thumb_url: v.default_thumb?.src,
-                name: v.title,
-                customHref: `/epo/watch/${v.id}`,
-                quality: '4K'
-              }));
-            const sorted = formatted.sort(() => 0.5 - Math.random());
-            setRelated(sorted.slice(0, isSidebarMode ? 5 : 8));
+          if (!controller.signal.aborted && data?.items) {
+            setRelated(formatRelatedItems(data.items, { isEpo: true, currentId, isSidebarMode }));
           }
           return;
         }
 
-        // 🚀 NHÁNH 2: XỬ LÝ PHIM THƯỜNG (NGUỒNC) - BẮN TRỰC TIẾP TỪ BROWSER BYPASS CLOUDFLARE
-        // 1. Phân tích tìm nhanh slug thể loại tự động từ dữ liệu Client bốc về
+        // 🚀 NHÁNH 2: XỬ LÝ PHIM THƯỜNG (NGUỒNC)
         let categorySlug = 'tinh-cam';
         if (allCategories) {
           try {
-            // Check nếu là cấu trúc API bốc từ Client mới
             if (allCategories["3"]?.list?.[0]?.slug) {
               categorySlug = allCategories["3"].list[0].slug;
             } else if (Array.isArray(allCategories)) {
-              // Dự phòng cấu trúc mảng phẳng
               categorySlug = allCategories[0]?.slug || 'tinh-cam';
             } else {
               const values = Object.values(allCategories);
@@ -55,37 +75,32 @@ export default function RelatedMovies({ allCategories, isEpo = false, actor = ''
         }
 
         if (categorySlug === 'phim-le' || categorySlug === 'phim-bo') {
-          categorySlug = 'tinh-cam'; // Fallback danh mục tránh lỗi bốc danh mục chung chung
+          categorySlug = 'tinh-cam';
         }
 
-        // 2. Gọi thẳng hàm helper của Client cào qua API NguồnC (Không thông qua Server Vercel nữa!)
         const directUrl = `https://phim.nguonc.com/api/films/the-loai/${categorySlug}?page=1`;
-        const response = await fetch(directUrl, { headers: { Accept: "application/json" } });
-        
+        const response = await fetch(directUrl, {
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        });
+
         if (response.ok) {
           const resData = await response.json();
-          if (resData?.items) {
-            const formatted = resData.items
-              .filter(v => String(v.id || v.slug) !== String(currentId))
-              .map(v => ({
-                ...v,
-                customHref: `/watch/${v.slug}`,
-              }));
-
-            // Đảo ngẫu nhiên danh sách bảo vệ lỗi Hydration
-            const sorted = formatted.sort(() => 0.5 - Math.random());
-            const limitCount = isSidebarMode ? 5 : 6;
-            setRelated(sorted.slice(0, limitCount));
+          if (!controller.signal.aborted && resData?.items) {
+            setRelated(formatRelatedItems(resData.items, { isEpo: false, currentId, isSidebarMode }));
           }
         }
       } catch (err) {
-        console.error("Lỗi cào dữ liệu đề xuất tại Client:", err);
+        if (!controller.signal.aborted) {
+          console.error("Lỗi cào dữ liệu đề xuất tại Client:", err);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
     loadData();
-  }, [isEpo, actor, allCategories, currentId, isSidebarMode]);
+    return () => controller.abort();
+  }, [initialMovies, isEpo, actor, allCategories, currentId, isSidebarMode]);
 
   // ─── 🚀 GIAO DIỆN DẠNG LIST NGANG NHỎ GỌN TRÊN SIDEBAR BÊN PHẢI ───
   if (isSidebarMode) {
@@ -108,11 +123,11 @@ export default function RelatedMovies({ allCategories, isEpo = false, actor = ''
             className="flex items-center gap-3 p-1.5 w-full rounded-xl hover:bg-white/[0.03] transition-all duration-300 border border-transparent hover:border-white/[0.02] group"
           >
             <div className="w-11 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-zinc-900 border border-white/[0.04] relative">
-              <img 
-                src={item.thumb_url} 
-                alt="" 
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-                onError={(e) => { e.target.src = item.poster_url; }} // Sửa lỗi rụng link ảnh của NguồnC
+              <MovieArtwork
+                movie={item}
+                decorative
+                sizes="44px"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
               {item.quality && (
                 <span className="absolute bottom-0.5 right-0.5 text-[7px] font-semibold tracking-tight px-1 py-0.2 bg-black/60 rounded text-zinc-400 border border-white/5 scale-90 origin-bottom-right">
@@ -159,14 +174,11 @@ export default function RelatedMovies({ allCategories, isEpo = false, actor = ''
         <div className={`grid gap-5 px-1 ${
           isEpo ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
         }`}>
-          {related.length > 0 && related.map((item) => {
-            const MovieCard = require('./MovieCard').default; 
-            return (
+          {related.length > 0 && related.map((item) => (
               <div key={item.id || item.slug} className="hover:translate-y-[-6px] transition-all duration-300">
                 <MovieCard movie={item} />
               </div>
-            );
-          })}
+          ))}
         </div>
       )}
     </div>

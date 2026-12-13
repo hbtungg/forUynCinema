@@ -75,14 +75,15 @@ export async function GET(req) {
       const limit = 8;
       const skip = (page - 1) * limit;
 
-      const total = await db.collection("history").countDocuments({ userEmail: userEmail });
-      
-      const historyData = await db.collection("history")
-        .find({ userEmail: userEmail })
-        .sort({ updatedAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .toArray();
+      const [total, historyData] = await Promise.all([
+        db.collection("history").countDocuments({ userEmail: userEmail }),
+        db.collection("history")
+          .find({ userEmail: userEmail })
+          .sort({ updatedAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .toArray(),
+      ]);
 
       return NextResponse.json({
         movies: historyData.map(item => item.movie).filter(Boolean),

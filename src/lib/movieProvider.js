@@ -99,7 +99,7 @@ function buildNguoncUrl(path, params = {}) {
 }
 
 function logProviderInfo(message, payload = {}) {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
     console.info(`[Movie API] ${message}`, payload);
   }
 }
