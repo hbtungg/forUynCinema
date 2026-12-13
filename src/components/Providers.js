@@ -1,7 +1,7 @@
 'use client';
 import { SessionProvider } from "next-auth/react";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
-import { GlassToaster } from "@/components/liquid-glass";
+import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 
 export default function Providers({ children }) {
   return (

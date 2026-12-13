@@ -8,7 +8,8 @@ import { watchHref } from '@/lib/watchNavigation';
 import { getMovieDetail } from '@/lib/clientMovies';
 import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from '@/components/MovieArtwork';
-import { GlassButton, toast } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 function getEpisodeNumber(value) {
   const matches = String(value || '').match(/\d+/g);
@@ -242,7 +243,7 @@ export default function HistoryPage() {
         )}
 
         {!isLoading && updatedMovies.length > 0 && (
-          <div className="mb-10 rounded-[24px] border border-[#e8e8e8]/30 glass-surface px-6 py-5 shadow-2xl animate-in fade-in duration-300">
+          <div className="mb-10 rounded-2xl cinema-panel px-6 py-5 animate-in fade-in duration-300">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-1">
                 <p className="text-[#ffffff] text-[10px] font-bold uppercase tracking-[0.25em] flex items-center gap-1.5">
@@ -305,7 +306,7 @@ export default function HistoryPage() {
                     <div className="mt-auto flex min-w-0 items-center justify-end gap-2 pt-2">
                       {update && (
                         <Link href={watchHref({ slug: item.slug, episode: update.latestEpisodeName, provider: item.provider })}
-                          className="glass-trim mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white">
+                          className="cinema-panel mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors">
                           <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
                           <span className="min-w-0 break-words">Tập mới · {getEpisodeLabel(update.latestEpisodeName)}</span>
                         </Link>

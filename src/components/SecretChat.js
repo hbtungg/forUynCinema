@@ -2,14 +2,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Unlock, KeyRound } from 'lucide-react';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 import {
-  GlassInput,
-  GlassPopover,
-  GlassPopoverContent,
-  GlassPopoverTitle,
-  GlassPopoverTrigger,
-  toast,
-} from '@/components/liquid-glass';
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuTrigger,
+} from '@/components/liquid-glass/glass-dropdown-menu';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 const SECRET_KEYWORD = "ghequa";
 
@@ -32,24 +31,24 @@ export default function SecretChat() {
 
   return (
     <div className="shrink-0 font-sans" style={{ fontFamily: "var(--font-main)" }}>
-      <GlassPopover open={open} onOpenChange={setOpen} from="top" tempo="quick">
-        <GlassPopoverTrigger
+      <GlassDropdownMenu open={open} onOpenChange={setOpen} tempo="quick">
+        <GlassDropdownMenuTrigger
           aria-label="Private Channel"
           title="Private Channel"
-          className="!h-10 !w-10 !px-0 justify-center"
+          className="w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
         >
           {open ? <Unlock className="animate-pulse" /> : <Lock />}
-        </GlassPopoverTrigger>
+        </GlassDropdownMenuTrigger>
 
-        <GlassPopoverContent over="edge" side="bottom" align="end" sideOffset={10} className="w-64 p-4">
-          <GlassPopoverTitle className="flex items-center gap-1.5 text-xs uppercase tracking-[0.2em]">
+        <GlassDropdownMenuContent align="end" className="w-64 p-4 space-y-2.5">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
             <span>✨</span> Private Channel
-          </GlassPopoverTitle>
-          <div className="flex items-center gap-2 text-xs text-[#b8b8b8] italic">
+          </p>
+          <div className="flex items-center gap-2 text-xs text-neutral-600 group-data-[glass-tone=dark]/glass:text-[#b8b8b8] italic">
             <KeyRound className="w-3.5 h-3.5 opacity-60 shrink-0" />
             <span>&quot;One Piece&quot;</span>
           </div>
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} onKeyDown={(e) => e.stopPropagation()}>
             <GlassInput
               size="md"
               type="text"
@@ -58,10 +57,11 @@ export default function SecretChat() {
               placeholder="Nhập mật mã..."
               clearLabel="Xóa mật mã"
               autoComplete="off"
+              className="w-full"
             />
           </form>
-        </GlassPopoverContent>
-      </GlassPopover>
+        </GlassDropdownMenuContent>
+      </GlassDropdownMenu>
     </div>
   );
 }

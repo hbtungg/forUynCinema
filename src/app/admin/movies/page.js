@@ -3,6 +3,9 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { Search } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 
 export default function AdminMoviesPage() {
   const [movies, setMovies] = useState([]);
@@ -74,24 +77,19 @@ export default function AdminMoviesPage() {
       </motion.div>
 
       {/* THANH TÌM KIẾM & BỘ LỌC */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <input
-            type="text"
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <GlassInput
+            size="md"
+            type="search"
+            aria-label="Tìm phim theo tên hoặc từ khóa"
             placeholder="Tìm phim theo tên hoặc từ khóa..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="bg-white/[0.01] border border-white/[0.05] rounded-xl px-4 py-2.5 pl-10 text-xs outline-none focus:border-neutral-600/40 text-white transition-all w-full placeholder:text-zinc-600 select-text"
+            onValueChange={setSearch}
+            clearLabel="Xóa"
+            start={<Search className="size-4 opacity-70" />}
+            className="w-full"
           />
-          <span className="absolute left-3.5 top-3 text-xs opacity-40">🔍</span>
-          {search && (
-            <button 
-              onClick={() => setSearch('')}
-              className="absolute right-3.5 top-2.5 text-xs text-zinc-500 hover:text-white transition-colors py-1 px-1.5"
-            >
-              ✕
-            </button>
-          )}
         </div>
         <div className="bg-zinc-900/60 border border-white/[0.04] rounded-xl px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center justify-center gap-1.5 whitespace-nowrap">
           <span>Tổng số trang:</span>
@@ -148,14 +146,14 @@ export default function AdminMoviesPage() {
                   </div>
 
                   {movie.year && (
-                    <div className="absolute bottom-2 left-2 z-10 px-1.5 py-0.5 rounded text-[8px] font-semibold bg-black/60 backdrop-blur-sm text-zinc-400">
+                    <div className="absolute bottom-2 left-2 z-10 px-1.5 py-0.5 rounded text-[8px] font-semibold bg-[#141416]/90 border border-white/10 text-zinc-300">
                       {movie.year}
                     </div>
                   )}
 
                   {/* Play Hover Overlay */}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                    <span className="text-2xl bg-white/10 backdrop-blur-md p-2.5 rounded-full border border-white/20 transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                    <span className="text-2xl bg-[#141416]/90 p-2.5 rounded-full border border-white/20 transform translate-y-2 group-hover:translate-y-0 transition-transform">
                       👁️
                     </span>
                   </div>
@@ -191,31 +189,27 @@ export default function AdminMoviesPage() {
 
           {/* PHÂN TRANG GỌN GÀNG CHUẨN UX */}
           <div className="flex items-center justify-between border-t border-zinc-900 pt-5 mt-6">
-            <button
-              onClick={handlePrevPage}
+            <GlassButton
+              size="md"
+              material="tinted"
               disabled={page === 1}
-              className={`px-4 py-2 text-[10px] font-semibold uppercase tracking-widest rounded-xl transition-all border ${
-                page === 1
-                  ? 'border-transparent text-zinc-700 cursor-not-allowed'
-                  : 'bg-white/[0.01] border-white/[0.04] text-zinc-300 hover:bg-white/[0.04] active:scale-95'
-              }`}
+              onClick={handlePrevPage}
+              className="bg-white/10 text-white"
             >
               ← Trang trước
-            </button>
+            </GlassButton>
             <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
               Trang <span className="text-white font-mono text-sm mx-1">{page}</span> / {totalPages}
             </span>
-            <button
-              onClick={handleNextPage}
+            <GlassButton
+              size="md"
+              material="tinted"
               disabled={page === totalPages}
-              className={`px-4 py-2 text-[10px] font-semibold uppercase tracking-widest rounded-xl transition-all border ${
-                page === totalPages
-                  ? 'border-transparent text-zinc-700 cursor-not-allowed'
-                  : 'bg-white/[0.01] border-white/[0.04] text-zinc-300 hover:bg-white/[0.04] active:scale-95'
-              }`}
+              onClick={handleNextPage}
+              className="bg-white/10 text-white"
             >
               Trang sau →
-            </button>
+            </GlassButton>
           </div>
         </>
       )}

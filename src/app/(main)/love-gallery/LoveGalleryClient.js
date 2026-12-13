@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import LoveGallery from '@/components/LoveGallery';
+import { GlassButton } from '@/components/liquid-glass';
 
 export default function LoveGalleryClient() {
   const [password, setPassword] = useState('');
@@ -40,12 +41,14 @@ export default function LoveGalleryClient() {
           />
           {error && <p className="text-neutral-300 text-[9px] font-semibold uppercase tracking-widest animate-pulse">Mật mã không đúng rồi anh ơi!</p>}
           
-          <button
+          <GlassButton
             type="submit"
-            className="mt-2 px-8 py-3 bg-neutral-700 hover:bg-neutral-700 text-white rounded-xl text-[10px] font-semibold uppercase tracking-[0.3em] transition-all active:scale-95 shadow-lg shadow-neutral-600/20"
+            size="md"
+            material="tinted"
+            className="mt-2 bg-white text-black"
           >
             Mở khóa
-          </button>
+          </GlassButton>
         </form>
       </div>
     );

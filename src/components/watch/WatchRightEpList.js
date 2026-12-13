@@ -7,7 +7,7 @@ import {
   GlassDropdownMenuContent,
   GlassDropdownMenuItem,
   GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass';
+} from '@/components/liquid-glass/glass-dropdown-menu';
 
 function formatEpisodeLabel(name) {
   if (!name || name === 'Full' || name === 'FULL') return 'FULL';
@@ -40,20 +40,20 @@ export default function WatchRightEpList({
 
   return (
     /* 🚀 ĐÃ SỬA: Đưa về bg-transparent, gộp mượt mà vào lòng khay pha lê aside bọc ngoài */
-    <div className="w-full bg-transparent border border-white/5 rounded-2xl overflow-hidden font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full bg-transparent border border-white/10 rounded-2xl font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
       {/* TIÊU ĐỀ KHAY TẬP & BỘ CHỌN CHUNKS CAO CẤP */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-white/[0.01]">
+      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/5 bg-white/[0.01] rounded-t-2xl">
         <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#808080]">Danh sách tập</span>
         
         {episodeChunks.length > 1 && (
           <GlassDropdownMenu tempo="quick">
-            <GlassDropdownMenuTrigger aria-label="Khoảng tập" className="!h-8 !px-3 text-[11px]">
-              <span className="inline-flex items-center gap-1">
+            <GlassDropdownMenuTrigger aria-label="Khoảng tập">
+              <span className="inline-flex items-center gap-1.5">
                 <span>
                   Tập {episodeChunks[activeChunk]?.[0]?.name} – {episodeChunks[activeChunk]?.[episodeChunks[activeChunk].length - 1]?.name}
                 </span>
-                <ChevronDown className="size-3 opacity-70" />
+                <ChevronDown className="size-3.5 opacity-70" />
               </span>
             </GlassDropdownMenuTrigger>
             <GlassDropdownMenuContent align="end">
@@ -71,7 +71,7 @@ export default function WatchRightEpList({
       </div>
 
       {/* DANH SÁCH CÁC TẬP PHIM CUỘN TRƠN TRU */}
-      <div className="overflow-y-auto max-h-[340px] px-2 py-2 space-y-1 custom-scrollbar">
+      <div className="overflow-y-auto max-h-[260px] xl:max-h-[340px] px-2 py-2 space-y-1 custom-scrollbar">
         {currentEpisodes.map((ep, idx) => {
           const isActive = selectedEpisode === idx;
           const globalChunkIdx = Math.floor(idx / 20);

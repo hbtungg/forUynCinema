@@ -9,7 +9,8 @@ import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
 // Import MovieCard và hàm fetch API gốc của dự án anh
 import MovieCard from '@/components/MovieCard';
 import { getMovieList } from '@/lib/clientMovies';
-import { GlassButton, GlassSelect } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 
 // Hệ thống danh mục chuẩn của hệ thống
 const CATEGORIES = [
@@ -181,7 +182,7 @@ function DanhSachContent() {
         <nav aria-label="Quốc gia" className="flex flex-wrap gap-2">
           {Object.entries(countryLabels).map(([slug, label]) => (
             <Link key={slug} href={'/country/' + slug} prefetch={false}
-              className="glass-trim inline-flex min-h-11 items-center rounded-lg px-3 text-sm">{label}</Link>
+              className="cinema-panel inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-white/90 hover:bg-white/10 hover:text-white transition-colors">{label}</Link>
           ))}
         </nav>
       </details>
@@ -225,7 +226,7 @@ function DanhSachContent() {
 
       {/* ── HỆ THỐNG PHÂN TRANG LIQUID GLASS ── */}
       {!loading && pagination.totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-3 mt-16 pt-6 border-t border-white/5 w-full">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-16 pt-6 border-t border-white/5 w-full max-w-full">
           <GlassButton
             size="md"
             material="tinted"
@@ -236,7 +237,7 @@ function DanhSachContent() {
             ← Trước
           </GlassButton>
           
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
             {currentPage > 3 && pagination.totalPages > 5 && (
               <span className="text-xs text-[#808080] font-bold px-1">...</span>
             )}

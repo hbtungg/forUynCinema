@@ -9,10 +9,16 @@ import {
   GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
-} from '@/components/liquid-glass';
+} from '@/components/liquid-glass/glass-dialog';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 export default function IOSInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
+
+  const handleDismiss = () => {
+    setShowPrompt(false);
+    localStorage.setItem('uynflix_ios_prompt_dismissed', 'true');
+  };
 
   useEffect(() => {
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
@@ -21,19 +27,24 @@ export default function IOSInstallPrompt() {
     const isDismissed = localStorage.getItem('uynflix_ios_prompt_dismissed');
 
     if (isIOS && !isStandalone && !isDismissed) {
-      const timer = setTimeout(() => setShowPrompt(true), 3000);
+      const timer = setTimeout(() => {
+        toast('Cài đặt Uynflix App', {
+          description: 'Thêm ra màn hình chính để xem phim toàn màn hình.',
+          duration: 10000,
+          action: {
+            label: 'Hướng dẫn',
+            onClick: () => setShowPrompt(true),
+          },
+          onDismiss: () => localStorage.setItem('uynflix_ios_prompt_dismissed', 'true'),
+        });
+      }, 3000);
       return () => clearTimeout(timer);
     }
   }, []);
 
-  const handleDismiss = () => {
-    setShowPrompt(false);
-    localStorage.setItem('uynflix_ios_prompt_dismissed', 'true');
-  };
-
   return (
     <GlassDialog open={showPrompt} onOpenChange={(open) => { if (!open) handleDismiss(); }}>
-      <GlassDialogContent className="max-w-sm">
+      <GlassDialogContent>
         <GlassDialogTitle className="flex items-center gap-2">
           <Sparkles className="size-4 text-white" />
           Cài đặt Uynflix App

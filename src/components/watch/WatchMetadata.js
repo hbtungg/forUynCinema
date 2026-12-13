@@ -1,7 +1,8 @@
 'use client';
 
 import { Star, Calendar } from 'lucide-react';
-import { GlassActionButton, toast } from '@/components/liquid-glass';
+import { GlassActionButton } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 export default function WatchMetadata({ 
   movie, 

@@ -84,8 +84,8 @@ export default function LoveCard({ movie }) {
 
                 {/* NÚT TRÁI TIM TRÒN (ẨN KHI ĐANG PHÁT VIDEO) */}
                 {!isPlaying && (
-                    <div className="absolute bottom-4 right-4 z-40 flex opacity-100 md:opacity-0 md:group-hover:opacity-100 scale-100 md:scale-90 md:group-hover:scale-100 transition-all duration-300">
-                        <div className="flex items-center justify-center w-10 h-10 bg-black/60 backdrop-blur-xl border border-white/10 rounded-full shadow-lg active:scale-75 overflow-hidden">
+                    <div className="absolute bottom-4 right-4 z-20 flex opacity-100 md:opacity-0 md:group-hover:opacity-100 scale-100 md:scale-90 md:group-hover:scale-100 transition-all duration-300">
+                        <div className="flex items-center justify-center w-10 h-10 bg-[#141416]/90 border border-white/10 rounded-full shadow-lg active:scale-75 overflow-hidden">
                             <div className="[&_span]:hidden [&_p]:hidden [&_label]:hidden [&_button]:bg-transparent [&_button]:border-none [&_button]:p-0 [&_svg]:w-5 [&_svg]:h-5 [&_svg]:m-0 flex items-center justify-center">
                             </div>
                         </div>
@@ -95,10 +95,10 @@ export default function LoveCard({ movie }) {
                 {/* BADGES THÔNG TIN */}
                 {!isPlaying && (
                     <>
-                        <div className="absolute top-3 left-3 px-2.5 h-5 bg-neutral-700/90 backdrop-blur-md rounded-lg z-50 flex items-center justify-center text-[7px] md:text-[8px] font-semibold uppercase text-white tracking-widest shadow-lg">
+                        <div className="absolute top-3 left-3 px-2.5 h-5 bg-[#141416]/90 border border-white/10 rounded-lg z-20 flex items-center justify-center text-[7px] md:text-[8px] font-semibold uppercase text-white tracking-widest shadow-lg">
                             {getEpisodeLabel()}
                         </div>
-                        <div className="absolute top-3 right-3 px-2 h-5 bg-black/50 backdrop-blur-md rounded-lg border border-white/10 z-50 flex items-center justify-center text-[7px] md:text-[8px] font-semibold text-zinc-400 uppercase tracking-widest">
+                        <div className="absolute top-3 right-3 px-2 h-5 bg-[#141416]/90 rounded-lg border border-white/10 z-20 flex items-center justify-center text-[7px] md:text-[8px] font-semibold text-zinc-400 uppercase tracking-widest">
                             {movie.quality || 'FHD'}
                         </div>
                     </>

@@ -5,7 +5,7 @@ import { Clock, ShieldAlert, LogOut, ArrowRight } from "lucide-react";
 import OnlineUsersMenu from "./OnlineUsersMenu";
 import { GlassButton } from "@/components/liquid-glass";
 
-export default function UserMenu({ isMobile = false }) {
+export default function UserMenu({ isMobile = false, inPopover = false }) {
   const { data: session, status } = useSession();
 
   // Kiểm tra tài khoản admin tối cao của anh
@@ -44,7 +44,7 @@ export default function UserMenu({ isMobile = false }) {
           </div>
           
           <div className="flex flex-col overflow-hidden min-w-0">
-            <span className={`${isMobile ? 'text-xs' : 'text-sm'} font-bold text-white tracking-wide truncate uppercase`}>
+            <span className={`${isMobile ? 'text-xs' : 'text-sm'} font-bold text-white group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase`}>
               {session.user.name}
             </span>
             <div className="flex items-center gap-2 mt-1">
@@ -103,7 +103,36 @@ export default function UserMenu({ isMobile = false }) {
       )}
 
       {/* ── CỤM NÚT ĐĂNG XUẤT / ĐĂNG NHẬP DƯỚI ĐÁY ── */}
-      {session ? (
+      {inPopover ? (
+        session ? (
+          <div className="flex flex-col gap-1.5 mt-2">
+            <button
+              type="button"
+              onClick={() => signOut({ callbackUrl: '/home' })}
+              className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15 group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/15"
+            >
+              <LogOut className="size-3.5" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 pt-2">
+            <Link
+              href="/login"
+              className="inline-flex h-10 w-full items-center justify-center rounded-full bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+            >
+              Đăng nhập
+            </Link>
+            <Link
+              href="/register"
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-white/90"
+            >
+              <span>Đăng ký tài khoản</span>
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        )
+      ) : session ? (
         <GlassButton
           size="sm"
           material="tinted"
@@ -132,8 +161,8 @@ function NavItem({ href, icon, label, isMobile, admin = false, pulse = false }) 
   const base = `flex items-center gap-3 px-2.5 ${isMobile ? 'py-1.5' : 'py-2'} rounded-xl border transition-all duration-300 text-xs font-semibold cursor-pointer`;
   
   const cls = admin
-    ? `${base} text-neutral-300/80 hover:text-[#ffffff] bg-[#e8e8e8]/5 hover:bg-[#e8e8e8]/10 border-dashed border-[#e8e8e8]/20 hover:border-[#e8e8e8]/40 shadow-sm shadow-neutral-800/20`
-    : `${base} text-[#b8b8b8] hover:text-white border-transparent hover:bg-white/5`;
+    ? `${base} text-neutral-300/80 hover:text-[#ffffff] bg-[#e8e8e8]/5 hover:bg-[#e8e8e8]/10 border-dashed border-[#e8e8e8]/20 hover:border-[#e8e8e8]/40 shadow-sm shadow-neutral-800/20 group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:bg-black/5 group-data-[glass-tone=light]/glass:border-black/20`
+    : `${base} text-[#b8b8b8] hover:text-white border-transparent hover:bg-white/5 group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:hover:bg-black/5`;
 
   return (
     <Link href={href} className={cls}>

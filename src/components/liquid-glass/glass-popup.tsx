@@ -1040,6 +1040,15 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         cardTint = tint
         light = 0.2126 * tint[0] + 0.7152 * tint[1] + 0.0722 * tint[2] > 0.5
       }
+    } else {
+      const cs = getComputedStyle(host)
+      const customTint = cs.getPropertyValue('--glass-tint').trim()
+      if (customTint) {
+        const ct = engine.resolveColor(customTint)
+        if (ct[3] > 0.02) tint = [ct[0], ct[1], ct[2]]
+      }
+      const customCover = parseFloat(cs.getPropertyValue('--glass-cover'))
+      if (!Number.isNaN(customCover)) cover = clamp(customCover, 0, 1)
     }
     lightTone = light
     const tone = light ? 'light' : 'dark'

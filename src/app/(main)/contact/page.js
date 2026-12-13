@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Radio, ShieldAlert, Terminal, Send, Loader2 } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass';
 
 export default function ContactPage() {
   const [loading, setLoading] = useState(false);
@@ -85,7 +86,7 @@ export default function ContactPage() {
           {/* CỘT PHẢI (3/5): KHỐI GỬI TÍN HIỆU VÔ TUYẾN PHA LÊ KÍNH MỜ */}
           <div className="lg:col-span-3 space-y-4">
 
-            <div className="glass-surface border border-white/5 p-6 rounded-[24px] shadow-2xl space-y-4 transition-all duration-300">
+            <div className="cinema-panel p-6 rounded-2xl space-y-4 transition-all duration-300">
               <h2 className="text-white font-bold uppercase text-[11px] tracking-wider flex items-center gap-2">
                 <Radio className="w-4 h-4 text-[#e8e8e8]" /> Gửi tín hiệu vào không gian
               </h2>
@@ -95,7 +96,7 @@ export default function ContactPage() {
 
               {/* KHUNG POPUP TOAST THÔNG BÁO TÍN HIỆU THÀNH CÔNG */}
               {success && (
-                <div className="bg-[#e8e8e8]/10 border border-[#e8e8e8]/30 text-[#ffffff] text-[10px] font-bold uppercase p-3 rounded-xl text-center tracking-wider backdrop-blur-md animate-in fade-in duration-300">
+                <div className="bg-[#141416] border border-white/20 text-[#ffffff] text-[10px] font-bold uppercase p-3 rounded-xl text-center tracking-wider animate-in fade-in duration-300">
                   ✨ Tín hiệu đã được phân rã và phát tán vào hố đen thành công!
                 </div>
               )}
@@ -116,28 +117,21 @@ export default function ContactPage() {
                   />
                 </div>
 
-                <button
+                <GlassButton
                   type="submit"
+                  size="lg"
+                  material="tinted"
                   disabled={loading}
-                  className="px-5 py-2.5 bg-[#e8e8e8]/10 hover:bg-[#e8e8e8] border border-[#e8e8e8]/20 text-[#e8e8e8] hover:text-[#050505] font-bold text-[10px] uppercase tracking-widest rounded-xl transition-all duration-300 active:scale-95 flex items-center justify-center gap-2 cursor-pointer focus:outline-none disabled:opacity-40"
+                  className="bg-white text-black"
+                  icon={loading ? <Loader2 className="animate-spin" /> : <Send />}
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />
-                      <span>Đang phóng luồng hạt...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Phát sóng tín hiệu</span>
-                    </>
-                  )}
-                </button>
+                  {loading ? 'Đang phóng luồng hạt...' : 'Phát sóng tín hiệu'}
+                </GlassButton>
               </form>
             </div>
 
             {/* KHỐI BẢO MẬT PHÁP LÝ HỆ THỐNG */}
-            <div className="glass-surface border border-white/5 p-5 rounded-[22px] space-y-2 group transition-all duration-300 hover:border-neutral-800/20">
+            <div className="cinema-panel p-5 rounded-2xl space-y-2 group transition-all duration-300 hover:border-white/20">
               <h3 className="text-white font-bold uppercase text-[10px] tracking-wider flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-[#e8e8e8]/60" /> Tuyên bố an ninh mạng thiên văn
               </h3>

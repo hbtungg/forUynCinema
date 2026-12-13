@@ -3,6 +3,7 @@ import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import RelatedMovies from '@/components/RelatedMovies'; // QUAN TRỌNG: Phải import cái này!
+import { GlassButton } from '@/components/liquid-glass';
 
 export default function EpoWatchPage({ params }) {
   const decodedParams = use(params);
@@ -56,13 +57,9 @@ export default function EpoWatchPage({ params }) {
 
         {/* NÚT QUAY LẠI */}
         <div className="w-full max-w-5xl mb-8">
-          <Link
-            href="/epo"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-zinc-900/30 backdrop-blur-md border border-zinc-800/50 rounded-full text-[9px] font-semibold uppercase tracking-[0.2em] text-zinc-500 hover:text-neutral-300 hover:border-neutral-600/50 transition-all group"
-          >
-            <span className="group-hover:-translate-x-1 transition-transform duration-300">←</span>
-            Trở lại bộ sưu tập
-          </Link>
+          <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white">
+            <Link href="/epo">← Trở lại bộ sưu tập</Link>
+          </GlassButton>
         </div>
 
         {/* TIÊU ĐỀ PHIM */}
@@ -99,7 +96,7 @@ export default function EpoWatchPage({ params }) {
 
         {/* MÔ TẢ & ĐỀ XUẤT */}
         <div className="w-full max-w-5xl space-y-10 pb-20">
-          <div className="p-12 bg-zinc-900/10 rounded-[3.5rem] border border-zinc-800/30 backdrop-blur-xl">
+          <div className="p-6 md:p-10 cinema-panel rounded-2xl">
             <h3 className="text-[10px] font-semibold uppercase text-neutral-300 mb-6 tracking-[0.5em] italic">
               Metadata & Keywords
             </h3>

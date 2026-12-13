@@ -2,6 +2,10 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Search } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 
 export default function AdminHistoryPage() {
   const [historyList, setHistoryList] = useState([]);
@@ -160,12 +164,14 @@ export default function AdminHistoryPage() {
         </div>
 
         {historyList.length > 0 && (
-          <button
+          <GlassButton
+            size="sm"
+            material="tinted"
+            className="bg-white/10 text-white"
             onClick={handleClearAllLogs}
-            className="px-3.5 py-2 bg-neutral-950/20 hover:bg-neutral-950/20 border border-neutral-600/10 hover:border-neutral-600/20 text-neutral-300 text-[10px] font-semibold uppercase tracking-widest rounded-xl transition-all duration-300 active:scale-95 flex items-center gap-1.5"
           >
             🗑️ Dọn sạch nhật ký
-          </button>
+          </GlassButton>
         )}
       </motion.div>
 
@@ -184,7 +190,7 @@ export default function AdminHistoryPage() {
         ].map((item, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-white/[0.03] bg-[#0c0c0e]/60 p-4.5 backdrop-blur-xl hover:border-white/[0.06] transition-colors"
+            className="rounded-2xl cinema-panel p-4.5 hover:border-white/20 transition-colors"
           >
             <p className="text-zinc-500 text-[9px] uppercase tracking-[0.18em] font-semibold">
               {item.label}
@@ -201,28 +207,36 @@ export default function AdminHistoryPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.1 }}
-        className="flex flex-col sm:flex-row gap-3"
+        className="flex flex-col sm:flex-row sm:items-end gap-3"
       >
-        <div className="relative flex-1">
-          <input
-            type="text"
+        <div className="flex-1 min-w-0">
+          <GlassInput
+            size="lg"
+            type="search"
+            aria-label="Tìm phim hoặc email"
             placeholder="Tìm phim hoặc email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="bg-white/[0.01] border border-white/[0.05] rounded-xl px-4 py-2.5 pl-10 text-xs outline-none focus:border-neutral-600/40 text-white transition-all w-full placeholder:text-zinc-600 select-text"
+            onValueChange={setSearch}
+            clearLabel="Xóa"
+            start={<Search className="size-4 opacity-70" />}
+            className="w-full"
           />
-          <span className="absolute left-3.5 top-3 text-xs opacity-40">🔍</span>
         </div>
 
-        <select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          className="bg-[#0c0c0e]/80 border border-white/[0.05] rounded-xl px-4 py-2.5 text-xs outline-none focus:border-neutral-600/40 text-zinc-400 transition-all cursor-pointer min-w-[130px]"
-        >
-          <option value="all">Tất cả</option>
-          <option value="user">Người dùng</option>
-          <option value="guest">Khách vãng lai</option>
-        </select>
+        <div className="shrink-0">
+          <GlassSelect
+            label="Lọc loại người dùng"
+            placeholder="Lọc người dùng"
+            value={filter}
+            onValueChange={(val) => { if (val) setFilter(val); }}
+            options={[
+              { value: 'all', label: 'Tất cả' },
+              { value: 'user', label: 'Người dùng' },
+              { value: 'guest', label: 'Khách vãng lai' },
+            ]}
+            className="w-full sm:w-44"
+          />
+        </div>
       </motion.div>
 
       {/* HIỂN THỊ TRẠNG THÁI LỌC USER ĐỘNG */}
@@ -269,7 +283,7 @@ export default function AdminHistoryPage() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="overflow-x-auto no-scrollbar rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/40 backdrop-blur-2xl"
+            className="overflow-x-auto no-scrollbar rounded-2xl cinema-panel"
           >
             <table className="w-full min-w-[800px] border-collapse">
               <thead>

@@ -100,7 +100,7 @@ export default function SearchPage({ searchParams }) {
 
         {/* KHỐI BÁO LỖI */}
         {error && (
-          <div className="mb-8 rounded-2xl border border-neutral-600/20 bg-neutral-950/10 px-5 py-4 text-xs font-semibold text-neutral-300 tracking-wide backdrop-blur-md">
+          <div className="mb-8 rounded-2xl cinema-panel px-5 py-4 text-xs font-semibold text-neutral-300 tracking-wide">
             <p role="alert">{error}</p>
             <GlassButton size="md" material="tinted" className="mt-2 bg-white/15 text-white" onClick={() => setAttempt(value => value + 1)}>
               Thử lại

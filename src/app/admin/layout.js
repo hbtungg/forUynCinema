@@ -80,7 +80,7 @@ export default function AdminLayout({ children }) {
       </aside>
 
       {/* ── 🚀 NAVIGATION DOCK TRÊN MOBILE: Xuất hiện dưới đáy màn hình, gọn gàng, bấm mượt mà ── */}
-      <div className="floating-navigation lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#0c0c0e]/95 border-t border-zinc-900/60 backdrop-blur-xl flex items-center justify-around px-2 z-50 ">
+      <div className="floating-navigation lg:hidden fixed bottom-0 left-0 right-0 h-16 cinema-panel flex items-center justify-around px-2 z-50">
         <MobileNavLink href="/admin" label="Tổng quan" icon="📊" active={pathname === '/admin'} />
         <MobileNavLink href="/admin/movies" label="Kho phim" icon="🎬" active={pathname === '/admin/movies'} />
         <MobileNavLink href="/admin/users" label="Thành viên" icon="👥" active={pathname === '/admin/users'} />

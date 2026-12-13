@@ -2,6 +2,9 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Search } from 'lucide-react';
+import { GlassButton, GlassTabs } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
@@ -210,12 +213,14 @@ export default function AdminUsersPage() {
             <p className="text-[10px] text-zinc-500 mt-0.5 tracking-[0.1em] uppercase font-semibold">Giám sát tiến trình xem phim, trạng thái luồng trực tuyến và tài khoản rạp.</p>
           </div>
         </div>
-        <button
+        <GlassButton
+          size="md"
+          material="tinted"
+          className="bg-white text-black"
           onClick={() => setShowAddForm(!showAddForm)}
-          className="bg-neutral-700 hover:bg-neutral-700 text-white font-bold uppercase text-[10px] tracking-widest px-4 py-2.5 rounded-xl transition-all active:scale-95 border border-neutral-600/10 "
         >
           {showAddForm ? 'Hủy bỏ' : '+ Thêm tài khoản'}
-        </button>
+        </GlassButton>
       </header>
 
       {/* FORM THÊM TÀI KHOẢN MỚI */}
@@ -230,29 +235,33 @@ export default function AdminUsersPage() {
             <form onSubmit={handleAddUser} className="bg-white/[0.02] border border-white/[0.05] p-5 rounded-xl max-w-2xl flex flex-col sm:flex-row gap-3 items-end">
               <div className="flex-1 space-y-1.5 w-full">
                 <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-widest ml-1">Tên thành viên</label>
-                <input
+                <GlassInput
+                  size="md"
                   type="text"
                   required
                   placeholder="Nhập tên..."
+                  clearLabel="Xóa tên"
                   value={newUserData.name}
-                  onChange={(e) => setNewUserData({...newUserData, name: e.target.value})}
-                  className="w-full bg-black/40 border border-white/[0.06] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-neutral-600/40 select-text tracking-wide"
+                  onValueChange={(val) => setNewUserData({ ...newUserData, name: val })}
+                  className="w-full"
                 />
               </div>
               <div className="flex-1 space-y-1.5 w-full">
                 <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-widest ml-1">Email đăng nhập</label>
-                <input
+                <GlassInput
+                  size="md"
                   type="email"
                   required
                   placeholder="xxx@gmail.com"
+                  clearLabel="Xóa email"
                   value={newUserData.email}
-                  onChange={(e) => setNewUserData({...newUserData, email: e.target.value})}
-                  className="w-full bg-black/40 border border-white/[0.06] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-neutral-600/40 select-text tracking-wide"
+                  onValueChange={(val) => setNewUserData({ ...newUserData, email: val })}
+                  className="w-full"
                 />
               </div>
-              <button type="submit" className="bg-zinc-100 hover:bg-white text-black font-semibold text-[10px] tracking-widest uppercase px-5 py-3 rounded-xl transition-colors h-[42px] w-full sm:w-auto flex-shrink-0">
+              <GlassButton type="submit" size="md" material="tinted" className="bg-white text-black w-full sm:w-auto flex-shrink-0">
                 Xác nhận
-              </button>
+              </GlassButton>
             </form>
           </motion.div>
         )}
@@ -260,24 +269,29 @@ export default function AdminUsersPage() {
 
       {/* THANH CÔNG CỤ TÌM KIẾM & BỘ LỌC */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full sm:max-w-xs">
-          <input
-            type="text"
+        <div className="w-full sm:max-w-xs">
+          <GlassInput
+            size="md"
+            type="search"
+            aria-label="Tìm kiếm tài khoản"
             placeholder="Tìm kiếm tài khoản..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/[0.02] border border-white/[0.05] rounded-xl px-4 py-2.5 pl-9 text-xs text-white focus:outline-none focus:border-white/[0.15] placeholder:text-zinc-600 select-text tracking-wide"
+            onValueChange={setSearchQuery}
+            clearLabel="Xóa"
+            start={<Search className="size-4 opacity-70" />}
+            className="w-full"
           />
-          <span className="absolute left-3 top-3 text-xs opacity-40">🔍</span>
         </div>
-        <div className="flex gap-1 bg-white/[0.01] border border-white/[0.04] p-1 rounded-xl w-full sm:w-auto">
-          <button onClick={() => setFilter('all')} className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-all ${filter === 'all' ? 'bg-white/[0.06] text-white border border-white/[0.05]' : 'text-zinc-500 hover:text-zinc-300'}`}>
-            Tất cả ({users.length})
-          </button>
-          <button onClick={() => setFilter('online')} className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-all ${filter === 'online' ? 'bg-white/[0.06] text-white border border-white/[0.05]' : 'text-zinc-500 hover:text-zinc-300'}`}>
-            Đang Online ({users.filter(u => u.isOnline).length})
-          </button>
-        </div>
+        <GlassTabs
+          aria-label="Lọc trạng thái thành viên"
+          size="md"
+          value={filter}
+          onValueChange={setFilter}
+          options={[
+            { value: 'all', label: `Tất cả (${users.length})` },
+            { value: 'online', label: `Đang Online (${users.filter(u => u.isOnline).length})` },
+          ]}
+        />
       </div>
 
       {/* BỐ CỤC HAI PHÂN KHU */}
@@ -285,7 +299,7 @@ export default function AdminUsersPage() {
         
         {/* KHỐI BÊN TRÁI: DANH SÁCH BẢNG THÀNH VIÊN */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="overflow-x-auto no-scrollbar rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/40 backdrop-blur-2xl">
+          <div className="overflow-x-auto no-scrollbar rounded-2xl cinema-panel">
             <table className="w-full min-w-[550px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-white/[0.04] text-zinc-500 text-[9px] font-semibold uppercase tracking-[0.15em] bg-white/[0.005]">

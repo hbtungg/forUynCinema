@@ -8,6 +8,7 @@ import MovieSection from '@/components/MovieSection';
 import ContinueWatching from '@/components/ContinueWatching';
 import IOSInstallPrompt from '@/components/IOSInstallPrompt';
 import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/clientMovies';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
 
 const HeroSlider = dynamic(() => import('@/components/HeroSlider'), {
   loading: () => <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />,
@@ -82,13 +83,14 @@ export default function HomePageClient() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5 md:space-y-8">
+    <>
       <h1 className="sr-only">Khám phá phim trên Uynflix</h1>
       {featured?.length ? <HeroSlider movies={featured} /> : featured === undefined && (
         <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="mx-auto mt-5 w-full max-w-[1600px] space-y-5 md:mt-8 md:space-y-8">
+        <div className="flex items-center gap-2">
         <nav ref={genreRailRef} aria-label="Thể loại phim" className="film-genre-rail min-w-0 flex-1 gap-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {genres.map(([label, slug]) => (
             <Link
@@ -101,23 +103,15 @@ export default function HomePageClient() {
             </Link>
           ))}
         </nav>
-        <div className="hidden md:flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            aria-label="Cuộn trái thể loại"
-            onClick={() => scrollGenres(-1)}
-            className="cinema-panel grid size-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Cuộn phải thể loại"
-            onClick={() => scrollGenres(1)}
-            className="cinema-panel grid size-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-          >
-            <ChevronRight className="size-4" />
-          </button>
+        <div className="hidden md:flex shrink-0">
+          <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách thể loại">
+            <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
+              <ChevronLeft />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem aria-label="Cuộn phải thể loại" onClick={() => scrollGenres(1)}>
+              <ChevronRight />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
       </div>
 
@@ -126,6 +120,7 @@ export default function HomePageClient() {
         <HomeRow key={config[0]} config={config} onLoad={config[0] === 'latest' ? setFeatured : undefined} />
       ))}
       <IOSInstallPrompt />
-    </div>
+      </div>
+    </>
   );
 }

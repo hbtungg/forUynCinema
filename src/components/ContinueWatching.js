@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { watchHref } from '@/lib/watchNavigation';
 import { X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
-import { GlassButtonGroup, GlassButtonGroupItem, toast } from '@/components/liquid-glass';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 const FOCUS_REFRESH_COOLDOWN_MS = 30 * 1000;
 

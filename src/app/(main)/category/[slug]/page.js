@@ -117,7 +117,7 @@ export default async function CategoryPage({ params, searchParams }) {
                 <GlassButton
                   key={item.value}
                   asChild
-                  size="sm"
+                  size="md"
                   material="tinted"
                   className={typeFilter === item.value ? 'bg-white text-black' : 'bg-white/10 text-white'}
                 >

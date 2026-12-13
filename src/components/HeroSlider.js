@@ -2,19 +2,26 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { A11y, Autoplay, Navigation } from 'swiper/modules';
+import { A11y, Autoplay, EffectFade } from 'swiper/modules';
 import 'swiper/css';
-import 'swiper/css/navigation';
+import 'swiper/css/effect-fade';
 import Link from 'next/link';
-import { Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { getArtworkProps, getMovieArtwork } from '@/lib/movieArtwork';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribe(listener) {
   const query = window.matchMedia(motionQuery);
   query.addEventListener('change', listener);
   return () => query.removeEventListener('change', listener);
+}
+
+function refreshGlassChrome() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.app-header [data-glass-host], .app-sidebar [data-glass-host], .cinema-hero [data-glass-host]').forEach((el) => {
+    el.dispatchEvent(new Event('glass-measure'));
+  });
 }
 
 function HeroArtwork({ movie, priority }) {
@@ -27,11 +34,14 @@ function HeroArtwork({ movie, priority }) {
   const desktop = getArtworkProps(landscape || portrait, sizes, 1280, 720);
 
   return (
-    <picture>
+    <picture className="absolute inset-0 block h-full w-full">
       {!failed && <source media="(min-width: 768px)" srcSet={desktop.srcSet || desktop.src} sizes={desktop.sizes} />}
       <img {...(failed ? { src: portrait || landscape } : mobile)} alt=""
-        className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
-        loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}
+        className="h-full w-full object-cover object-[center_30%]"
+        loading="eager" fetchPriority={priority ? 'high' : 'auto'}
+        onLoad={() => {
+          refreshGlassChrome();
+        }}
         onError={event => { if (failed) event.currentTarget.hidden = true; else setFailed(true); }} />
     </picture>
   );
@@ -52,10 +62,13 @@ export default function HeroSlider({ movies }) {
 
   return (
     <section className="cinema-hero relative overflow-hidden bg-surface-container" aria-label="Phim nổi bật">
-      <Swiper modules={[A11y, Autoplay, Navigation]} className="h-full w-full"
-        rewind navigation={slides.length > 1} watchSlidesProgress
+      <Swiper modules={[A11y, Autoplay, EffectFade]} className="h-full w-full"
+        effect="fade" fadeEffect={{ crossFade: true }}
+        rewind watchSlidesProgress
         a11y={{ prevSlideMessage: 'Phim trước', nextSlideMessage: 'Phim tiếp theo' }}
-        onSwiper={instance => { slider.current = instance; }}
+        onSwiper={instance => { slider.current = instance; requestAnimationFrame(refreshGlassChrome); }}
+        onSlideChange={refreshGlassChrome}
+        onSlideChangeTransitionEnd={refreshGlassChrome}
         speed={reduceMotion ? 0 : 350}
         autoplay={slides.length > 1 && { delay: 6500, disableOnInteraction: false, pauseOnMouseEnter: true }}>
         {slides.map((movie, index) => (
@@ -73,13 +86,17 @@ export default function HeroSlider({ movies }) {
                       {(movie.description || movie.content).replace(/<[^>]*>/g, '')}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
-                      <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
-                    </GlassButton>
-                    <GlassButton asChild size="lg" material="clear">
-                      <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
-                    </GlassButton>
+                  <div className="flex min-h-12 flex-wrap items-center gap-3 pt-1">
+                    {isActive && (
+                      <>
+                        <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
+                          <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
+                        </GlassButton>
+                        <GlassButton asChild size="lg" material="clear">
+                          <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
+                        </GlassButton>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -87,17 +104,39 @@ export default function HeroSlider({ movies }) {
           </SwiperSlide>
         ))}
       </Swiper>
-      {!reduceMotion && slides.length > 1 && (
-        <GlassButton
-          size="md"
-          material="clear"
-          aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
-          icon={paused ? <Play /> : <Pause />}
-          className="hero-pause !w-10 !px-0 sm:!w-auto sm:!px-4"
-          onClick={() => setPaused(value => !value)}
-        >
-          <span className="hidden sm:inline">{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
-        </GlassButton>
+      {slides.length > 1 && (
+        <div className="hero-controls absolute bottom-3.5 z-10 flex items-center gap-2">
+          {!reduceMotion && (
+            <GlassButton
+              size="md"
+              material="clear"
+              aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
+              icon={paused ? <Play /> : <Pause />}
+              className="!w-10 !px-0 sm:!w-auto sm:!px-4"
+              onClick={() => setPaused(value => !value)}
+            >
+              <span className="hidden sm:inline">{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
+            </GlassButton>
+          )}
+          <GlassButtonGroup
+            size="md"
+            material="clear"
+            aria-label="Chuyển phim nổi bật"
+          >
+            <GlassButtonGroupItem
+              aria-label="Phim trước"
+              onClick={() => slider.current?.slidePrev()}
+            >
+              <ChevronLeft />
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
+              aria-label="Phim tiếp theo"
+              onClick={() => slider.current?.slideNext()}
+            >
+              <ChevronRight />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
+        </div>
       )}
     </section>
   );

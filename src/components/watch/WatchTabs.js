@@ -5,14 +5,18 @@ import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send
 import MovieArtwork from '../MovieArtwork';
 import {
   GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassTabs,
+} from '@/components/liquid-glass';
+import {
   GlassDropdownMenu,
   GlassDropdownMenuContent,
   GlassDropdownMenuItem,
   GlassDropdownMenuTrigger,
-  GlassInput,
-  GlassTabs,
-  toast,
-} from '@/components/liquid-glass';
+} from '@/components/liquid-glass/glass-dropdown-menu';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 function formatEpisodeLabel(name) {
   if (!name || name === 'Full' || name === 'FULL') return 'FULL';
@@ -126,10 +130,10 @@ export default function WatchTabs({
           {/* Top Toolbar căn góc trái mượt mà */}
           <div className="flex flex-wrap items-center gap-2 w-full border-b border-white/5 pb-3">
 
-            {/* Bộ chọn nguồn phát (Provider) bằng GlassTabs */}
+            {/* Bộ chọn nguồn phát (Provider) bằng GlassTabs — đồng bộ hàng 40px */}
             <GlassTabs
               aria-label="Chọn nguồn phim"
-              size="sm"
+              size="md"
               value={selectedProvider}
               onValueChange={setSelectedProvider}
               options={[
@@ -145,13 +149,10 @@ export default function WatchTabs({
               </p>
             )}
 
-            {/* Bộ chọn Mùa / Server — GlassDropdownMenu chính chủ */}
+            {/* Bộ chọn Mùa / Server — GlassDropdownMenu chính chủ (40px native) */}
             {servers.length > 1 && (
               <GlassDropdownMenu tempo="quick">
-                <GlassDropdownMenuTrigger
-                  aria-label="Đổi máy chủ phát"
-                  className="!h-9 !px-3.5 text-xs"
-                >
+                <GlassDropdownMenuTrigger aria-label="Đổi máy chủ phát">
                   <span className="inline-flex items-center gap-1.5">
                     <span>{servers[selectedServer]?.server_name || `Mùa ${selectedServer + 1}`}</span>
                     <ChevronDown className="size-3.5 opacity-70" />
@@ -176,7 +177,7 @@ export default function WatchTabs({
             {/* Cụm nút chọn nhóm tập phân mảnh (gom Dropdown khi > 4 nhóm để tránh vỡ dòng trên phim dài tập) */}
             {episodeChunks.length > 4 ? (
               <GlassDropdownMenu tempo="quick">
-                <GlassDropdownMenuTrigger aria-label="Chọn khoảng tập" className="!h-9 !px-3.5 text-xs">
+                <GlassDropdownMenuTrigger aria-label="Chọn khoảng tập">
                   <span className="inline-flex items-center gap-1.5">
                     <span>
                       Tập {episodeChunks[activeChunk]?.[0]?.name} – {episodeChunks[activeChunk]?.[episodeChunks[activeChunk].length - 1]?.name}
@@ -196,43 +197,29 @@ export default function WatchTabs({
                 </GlassDropdownMenuContent>
               </GlassDropdownMenu>
             ) : episodeChunks.length > 1 && (
-              <div className="flex flex-wrap gap-1.5">
-                {episodeChunks.map((chunk, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setActiveChunk(i)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all duration-300 border cursor-pointer ${
-                      activeChunk === i
-                        ? 'bg-[#e8e8e8]/15 border-[#e8e8e8]/45 text-[#ffffff]'
-                        : 'bg-white/[0.02] border-white/10 text-[#b8b8b8] hover:text-[#ffffff] hover:bg-white/5'
-                    }`}
-                  >
-                    {chunk[0].name}–{chunk[chunk.length - 1].name}
-                  </button>
-                ))}
-              </div>
+              <GlassTabs
+                aria-label="Chọn khoảng tập"
+                size="md"
+                value={String(activeChunk)}
+                onValueChange={(val) => setActiveChunk(Number(val))}
+                options={episodeChunks.map((chunk, i) => ({
+                  value: String(i),
+                  label: `${chunk[0].name}–${chunk[chunk.length - 1].name}`,
+                }))}
+              />
             )}
 
             {/* Nút cuộn ngang cho chuột Desktop */}
             {displayEpisodes.length > 3 && (
-              <div className="ml-auto hidden md:flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Cuộn trái danh sách tập"
-                  onClick={() => scrollEpisodeRail(-1)}
-                  className="cinema-panel grid size-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Cuộn phải danh sách tập"
-                  onClick={() => scrollEpisodeRail(1)}
-                  className="cinema-panel grid size-10 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
+              <div className="ml-auto hidden md:flex">
+                <GlassButtonGroup size="md" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách tập">
+                  <GlassButtonGroupItem aria-label="Cuộn trái danh sách tập" onClick={() => scrollEpisodeRail(-1)}>
+                    <ChevronLeft />
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupItem aria-label="Cuộn phải danh sách tập" onClick={() => scrollEpisodeRail(1)}>
+                    <ChevronRight />
+                  </GlassButtonGroupItem>
+                </GlassButtonGroup>
               </div>
             )}
           </div>

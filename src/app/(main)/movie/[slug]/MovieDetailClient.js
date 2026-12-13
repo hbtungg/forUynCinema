@@ -140,30 +140,30 @@ export default function MovieDetailClient({ movieSlug }) {
       </div>
 
       {/* ── 2. HERO AREA ── */}
-      <section className="relative z-10 pt-6 md:pt-14 max-w-[1600px] mx-auto">
-        <div className="flex flex-row md:flex-row gap-4 md:gap-12 items-start md:items-start text-left md:text-left">
+      <section className="relative z-10 pt-5 md:pt-8 lg:pt-14 max-w-[1600px] mx-auto">
+        <div className="flex flex-row gap-4 md:gap-8 lg:gap-12 items-start text-left">
 
-          <div className="w-24 sm:w-36 md:w-56 shrink-0 rounded-xl md:rounded-2xl overflow-hidden bg-white/[0.04] border border-white/10  md: transition-all duration-300 hover:border-[#e8e8e8]/30 md:hover:-translate-y-1.5">
-            <MovieArtwork movie={movie} eager sizes="(max-width: 639px) 96px, (max-width: 767px) 144px, 224px"
+          <div className="w-24 sm:w-36 md:w-44 lg:w-56 shrink-0 rounded-xl md:rounded-2xl overflow-hidden bg-white/[0.04] border border-white/10 transition-all duration-300 hover:border-[#e8e8e8]/30 md:hover:-translate-y-1.5">
+            <MovieArtwork movie={movie} eager sizes="(max-width: 639px) 96px, (max-width: 767px) 144px, (max-width: 1023px) 176px, 224px"
               className="aspect-[2/3] w-full object-cover" />
           </div>
 
-          <div className="flex-1 space-y-3 md:space-y-6 w-full pt-0 md:pt-4 min-w-0">
+          <div className="flex-1 space-y-3 md:space-y-4 lg:space-y-6 w-full pt-0 lg:pt-2 min-w-0">
             <div className="flex flex-wrap justify-start gap-1.5 md:gap-2">
               <span className="bg-[#e8e8e8]/10 text-[#ffffff] border border-[#e8e8e8]/20 px-2.5 md:px-3 py-0.5 md:py-1 rounded-full text-[9px] md:text-[10px] font-bold tracking-wider uppercase">
                 {movie.quality || 'Chưa rõ chất lượng'}
               </span>
-              <span className="bg-white/5 backdrop-blur-md px-2.5 md:px-3 py-0.5 md:py-1 rounded-full text-[9px] md:text-[10px] font-semibold text-[#b8b8b8] tracking-wider border border-white/5 uppercase">
+              <span className="bg-[#141416] px-2.5 md:px-3 py-0.5 md:py-1 rounded-full text-[9px] md:text-[10px] font-semibold text-[#b8b8b8] tracking-wider border border-white/10 uppercase">
                 {movie.language || 'Chưa rõ ngôn ngữ'}
               </span>
               {allCategoryTags.map((tag, idx) => (
-                <span key={idx} className="hidden sm:inline-block bg-white/[0.02] backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-medium text-[#808080] border border-white/5 uppercase tracking-wide">
+                <span key={idx} className="hidden sm:inline-block bg-[#141416] px-3 py-1 rounded-full text-[10px] font-medium text-[#808080] border border-white/10 uppercase tracking-wide">
                   {tag}
                 </span>
               ))}
             </div>
 
-            <h1 className="text-xl sm:text-2xl md:text-5xl font-bold text-white break-words tracking-tight leading-tight md:leading-tight" style={{ textShadow: 'none' }}>
+            <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-white break-words tracking-tight leading-tight" style={{ textShadow: 'none' }}>
               {movie.name}
             </h1>
             <p className="text-[11px] md:text-sm text-[#808080] italic font-medium tracking-wide">
@@ -318,7 +318,7 @@ export default function MovieDetailClient({ movieSlug }) {
 
         {/* CỘT PHẢI (4 Cột) */}
         <div className="lg:col-span-4 space-y-6 md:space-y-8">
-          <div className="glass-surface p-4 md:p-6 rounded-2xl space-y-4 md:space-y-5 shadow-2xl border border-white/5">
+          <div className="cinema-panel p-4 md:p-6 rounded-2xl space-y-4 md:space-y-5">
             <h3 className="text-[10px] font-bold text-[#e8e8e8] tracking-widest uppercase flex items-center gap-2 border-b border-white/5 pb-2">
               <Globe className="w-4 h-4" /> Observatory Logs
             </h3>

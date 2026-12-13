@@ -1,66 +1,108 @@
-import Link from 'next/link';
+'use client';
 
-const NAV_LINKS = [
-  { label: 'About', href: '/about' },
-  { label: 'Terms',  href: '/terms' },
-  { label: 'Disclaimer',   href: '/disclaimer' },
-  { label: 'Contact',    href: '/contact' },
+import Link from 'next/link';
+import { ArrowUp } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass';
+
+const EXPLORE_LINKS = [
+  { label: 'Trang chủ', href: '/home' },
+  { label: 'Phim mới cập nhật', href: '/danh-sach?type=phim-moi-cap-nhat' },
+  { label: 'Phim bộ', href: '/danh-sach?type=phim-bo' },
+  { label: 'Phim lẻ', href: '/danh-sach?type=phim-le' },
+  { label: 'Tìm kiếm', href: '/search' },
+];
+
+const INFO_LINKS = [
+  { label: 'Giới thiệu', href: '/about' },
+  { label: 'Trợ giúp', href: '/help' },
+  { label: 'Điều khoản', href: '/terms' },
+  { label: 'Miễn trừ trách nhiệm', href: '/disclaimer' },
+  { label: 'Liên hệ', href: '/contact' },
 ];
 
 export default function Footer() {
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    /* 🚀 FIX CHÍ MẠNG: Tăng nền kính mờ bg-white/[0.04] che phim, gọt mỏng đệm dọc xuống py-4 */
-    <footer className="relative border-t border-white/10 cinema-panel w-full select-none" style={{ fontFamily: "var(--font-main)" }}>
-
-      <div className="relative z-10 mx-auto max-w-[1600px] px-[var(--cinema-gutter)] py-4">
-
-        {/* ── TẦNG 1: DÒNG ĐIỀU HƯỚNG MỎNG NHẸ ── */}
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-
-          {/* TRÁI — Logo Chữ ánh vàng Moonlight */}
-          <Link href="/home" className="group inline-flex min-h-11 items-center shrink-0 self-start md:self-auto transition-transform duration-300 hover:scale-105">
-            <span 
-              className="text-base font-bold tracking-[0.25em] text-[#e8e8e8] font-sans uppercase"
-              style={{ textShadow: 'none' }}
+    <footer
+      className="w-full px-[var(--cinema-gutter)] pt-10 pb-6 md:pb-8 select-none"
+      style={{ fontFamily: 'var(--font-main)' }}
+    >
+      <div className="mx-auto max-w-[1600px] rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.045] to-white/[0.015] px-6 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_48px_rgba(0,0,0,0.35)] sm:px-8 sm:py-8 lg:px-10">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.5fr_1fr_1fr] lg:gap-12">
+          {/* Cột 1 — Thương hiệu */}
+          <div className="space-y-3">
+            <Link
+              href="/home"
+              className="inline-flex items-center text-lg font-bold tracking-[0.22em] text-white uppercase transition-opacity hover:opacity-85"
             >
               UYNFLIX
-            </span>
-          </Link>
-
-          {/* GIỮA — Thanh Nav mỏng gọn */}
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            {NAV_LINKS.map(({ label, href }) => (
-              <Link
-                key={href}
-                href={href}
-                className="group relative inline-flex min-h-11 items-center text-[11px] font-bold uppercase tracking-[0.2em] text-[#808080]
-                           transition-colors duration-300 hover:text-[#ffffff]"
-              >
-                {label}
-                <span className="absolute bottom-2 left-1/2 h-px w-0 bg-[#e8e8e8] 
-                                 transition-all duration-300 -translate-x-1/2 group-hover:w-full" />
-              </Link>
-            ))}
-          </nav>
-
-          {/* PHẢI — Copyright & Signature (Gộp luôn lên tầng này cho mỏng trang) */}
-          <div className="flex items-center gap-4 md:justify-end shrink-0">
-            <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-[#808080]">
-              &copy; {new Date().getFullYear()} - hb.tungg
+            </Link>
+            <p className="max-w-sm text-sm leading-relaxed text-white/60">
+              Không gian xem phim trực tuyến tối giản, sắc nét và mượt mà trên mọi thiết bị.
             </p>
-
-            <div className="flex items-center gap-2">
-              <div className="h-px w-4 bg-white/5" />
-              <div className="relative flex items-center justify-center">
-                <div className="absolute h-3 w-3 animate-ping rounded-full bg-[#e8e8e8]/10" />
-                <div className="h-1 w-1 rounded-full bg-[#e8e8e8] " />
-              </div>
-              <div className="h-px w-4 bg-white/5" />
-            </div>
           </div>
 
+          {/* Cột 2 — Khám phá */}
+          <div className="space-y-3">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">
+              Khám phá
+            </h2>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1">
+              {EXPLORE_LINKS.map(({ label, href }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    prefetch={false}
+                    className="inline-flex min-h-8 items-center text-sm text-white/70 transition-colors hover:text-white"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Cột 3 — Thông tin & Hỗ trợ */}
+          <div className="space-y-3">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">
+              Thông tin
+            </h2>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1">
+              {INFO_LINKS.map(({ label, href }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    prefetch={false}
+                    className="inline-flex min-h-8 items-center text-sm text-white/70 transition-colors hover:text-white"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
+        {/* Thanh bản quyền & nút cuộn lên đầu trang */}
+        <div className="mt-7 flex flex-col gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-white/45">
+            &copy; {new Date().getFullYear()} Uynflix · Phát triển bởi{' '}
+            <span className="font-medium text-white/70">hb.tungg</span>
+          </p>
+
+          <GlassButton
+            size="sm"
+            material="tinted"
+            icon={<ArrowUp />}
+            onClick={scrollToTop}
+            className="self-start bg-white/10 text-white sm:self-auto"
+          >
+            Lên đầu trang
+          </GlassButton>
+        </div>
       </div>
     </footer>
   );

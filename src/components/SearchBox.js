@@ -1,105 +1,69 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { Search } from 'lucide-react';
-import MovieArtwork from './MovieArtwork';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { Compass, Film } from 'lucide-react';
+import { GlassSearch } from '@/components/liquid-glass/glass-search';
+
+const QUICK_PAGES = [
+  { value: '/danh-sach?category=phim-bo', label: 'Phim Bộ', description: 'Danh mục phim bộ mới nhất', keywords: ['bo', 'series'] },
+  { value: '/danh-sach?category=phim-le', label: 'Phim Lẻ', description: 'Danh mục phim lẻ tuyển chọn', keywords: ['le', 'movie'] },
+  { value: '/danh-sach?category=hoat-hinh', label: 'Hoạt Hình', description: 'Anime & hoạt hình', keywords: ['anime', 'cartoon'] },
+  { value: '/history', label: 'Lịch sử xem', description: 'Tiếp tục xem các phim gần đây', keywords: ['history', 'da xem'] },
+];
 
 export default function SearchBox() {
   const router = useRouter();
-  const [keyword, setKeyword] = useState('');
-  const [open, setOpen] = useState(false);
-  const [result, setResult] = useState(null);
-  const container = useRef(null);
-  const suggestionsId = useId();
-  const query = keyword.trim();
-  const showSuggestions = open && query.length >= 2;
-  const currentResult = result?.query === query ? result : null;
 
-  useEffect(() => {
-    if (!showSuggestions || currentResult) return;
-    const controller = new AbortController();
-    const debounce = setTimeout(async () => {
-      const timeout = setTimeout(() => controller.abort('timeout'), 8000);
-      try {
-        const response = await fetch('https://phim.nguonc.com/api/films/search?keyword=' + encodeURIComponent(query), {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error('Search failed');
+  const layers = useMemo(() => [
+    {
+      value: 'movies',
+      label: 'Phim',
+      icon: <Film className="size-4" />,
+      search: async (query, signal) => {
+        const trimmed = query.trim();
+        if (trimmed.length < 2) return [];
+        const response = await fetch(
+          'https://phim.nguonc.com/api/films/search?keyword=' + encodeURIComponent(trimmed),
+          { signal }
+        );
+        if (!response.ok) return [];
         const data = await response.json();
-        if (!controller.signal.aborted) setResult({ query, items: (data.items || data.data?.items || []).slice(0, 5) });
-      } catch {
-        if (!controller.signal.aborted || controller.signal.reason === 'timeout') setResult({ query, error: true });
-      } finally {
-        clearTimeout(timeout);
-      }
-    }, 400);
-    return () => {
-      clearTimeout(debounce);
-      controller.abort();
-    };
-  }, [showSuggestions, query, currentResult]);
-
-  useEffect(() => {
-    const dismiss = event => {
-      if (!container.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, []);
+        const items = (data.items || data.data?.items || []).slice(0, 6);
+        return items.map((movie) => ({
+          value: movie.slug,
+          label: movie.name,
+          description: [movie.year, movie.quality, movie.current_episode].filter(Boolean).join(' · ') || undefined,
+        }));
+      },
+    },
+    {
+      value: 'pages',
+      label: 'Khám phá',
+      icon: <Compass className="size-4" />,
+      items: QUICK_PAGES,
+    },
+  ], []);
 
   return (
-    <form ref={container} role="search" aria-label="Tìm phim từ thanh điều hướng" className="relative flex min-w-0 items-center"
-      onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}
-      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
-      onSubmit={event => {
-        event.preventDefault();
-        if (!query) return;
-        setOpen(false);
-        router.push('/search?q=' + encodeURIComponent(query));
-      }}>
-      <GlassInput
-        size="md"
-        type="search"
-        value={keyword}
-        onValueChange={val => { setKeyword(val); setOpen(true); }}
-        placeholder="Tìm phim"
-        aria-label="Tìm kiếm phim"
-        aria-controls={showSuggestions ? suggestionsId : undefined}
-        enterKeyHint="search"
-        autoComplete="off"
-        clearLabel="Xóa từ khóa"
-        start={<Search size={16} aria-hidden="true" className="opacity-70" />}
-        className="w-44 xl:w-56"
-        onFocus={() => setOpen(true)}
-      />
-      {showSuggestions && (
-        <GlassCard id={suggestionsId} className="absolute top-full right-0 z-50 mt-2 w-72 max-w-[90vw] rounded-2xl p-2">
-          {!currentResult || currentResult.error || !currentResult.items.length ? (
-            <p role="status" className="p-3 text-sm text-on-surface-variant">
-              {!currentResult ? 'Đang tìm phim…' : currentResult.error ? 'Không tải được gợi ý. Nhấn Enter để thử nguồn khác.' : 'Không tìm thấy gợi ý.'}
-            </p>
-          ) : (
-            <ul aria-label="Phim gợi ý">
-              {currentResult.items.map(movie => (
-                <li key={movie.slug}>
-                  <Link href={'/movie/' + movie.slug} prefetch={false} onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center gap-3 rounded-lg p-2 text-sm hover:bg-white/10">
-                    <MovieArtwork movie={movie} decorative sizes="32px" className="h-11 w-8 shrink-0 rounded object-cover" />
-                    <span className="min-w-0">
-                      <span className="block line-clamp-2">{movie.name}</span>
-                      {movie.year && <span className="text-xs text-on-surface-variant">{movie.year}</span>}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </GlassCard>
-      )}
-    </form>
+    <GlassSearch
+      label="Tìm kiếm phim"
+      placeholder="Tìm phim..."
+      layers={layers}
+      tint={0.14}
+      blur={1.5}
+      optics={{
+        tintColor: '#ffffff',
+        dark: { tintColor: '#ffffff', tint: 0.14 },
+      }}
+      className="w-56 xl:w-64 [&_[data-glass-host]]:!text-white"
+      onAction={(item, layer) => {
+        if (layer.value === 'movies') {
+          router.push('/movie/' + item.value);
+        } else {
+          router.push(item.value);
+        }
+      }}
+    />
   );
 }

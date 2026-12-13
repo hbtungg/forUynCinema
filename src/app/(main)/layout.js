@@ -33,7 +33,9 @@ export default function MainLayout({ children }) {
         </main>
 
         {/* 🚀 2. ĐÃ THÊM VỊ TRÍ MỚI: Footer chốt chặn dưới cùng, trải rộng 100% bên phải Sidebar */}
-        <Footer />
+        <div className="app-footer-offset">
+          <Footer />
+        </div>
       </div>
 
     </div>

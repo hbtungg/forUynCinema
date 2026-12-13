@@ -299,11 +299,12 @@ export default function WatchClient({ slug }) {
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
     <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased pb-24" style={{ fontFamily: "var(--font-main)" }}>
 
-      {/* NÚT QUAY LẠI LIQUID GLASS */}
-      <div className="max-w-[1720px] mx-auto pt-2 pb-4">
+      {/* NÚT QUAY LẠI & TIÊU ĐỀ PHIM (NẰM TRÊN GRID 2 CỘT ĐỂ PLAYER & ASIDE THẲNG ĐỈNH) */}
+      <div className="max-w-[1720px] mx-auto pt-2 pb-4 space-y-3">
         <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />}>
           <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết phim</Link>
         </GlassButton>
+        <h1 className="break-words text-xl font-semibold md:text-2xl">{movie.name}</h1>
       </div>
 
       {/* KHUNG KHỐI CHÍNH TĂNG ĐỘ RỘNG CHUẨN ĐIỆN ẢNH (2 CỘT TỪ TABLET NGANG 1024px) */}
@@ -311,7 +312,6 @@ export default function WatchClient({ slug }) {
 
         {/* KHỐI TRÁI: PLAYER CHÍNH VÀ METADATA TẬP PHIM */}
         <div className="min-w-0 w-full space-y-5">
-          <h1 className="break-words text-xl font-semibold md:text-2xl">{movie.name}</h1>
           <div ref={playerRef}>
             <WatchPlayer
               movie={movie}
@@ -355,8 +355,8 @@ export default function WatchClient({ slug }) {
           </details>
         </div>
 
-        {/* KHỐI PHẢI: ASIDE PANEL TẦNG 4 */}
-        <aside className="watch-episode-controls w-full space-y-5 min-w-0 cinema-panel p-4 rounded-2xl">
+        {/* KHỐI PHẢI: ASIDE PANEL MATTE DARK (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}
+        <aside className="watch-episode-controls w-full space-y-5 min-w-0 cinema-panel p-4 rounded-2xl lg:sticky lg:top-[calc(var(--header-clearance)+16px)]">
           <div className="hidden lg:block">
             <WatchRightEpList
               currentEpisodes={currentEpisodes}

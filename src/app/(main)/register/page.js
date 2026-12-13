@@ -4,7 +4,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { authHref, getAuthReturnPath } from "@/lib/authNavigation";
-import { GlassButton, GlassInput, toast } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { toast } from "@/components/liquid-glass/glass-toast";
 
 function RegisterForm() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
@@ -48,7 +50,7 @@ function RegisterForm() {
 
   return (
     /* 🚀 ĐÃ SỬA: Sử dụng bg-transparent để lộ Shader chạy ngầm lộng lẫy dưới gầm trang */
-    <div className="min-h-[65svh] bg-transparent flex items-center justify-center py-6 font-sans relative overflow-hidden select-none" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="min-h-[65svh] bg-transparent flex items-center justify-center py-6 font-sans relative overflow-x-clip" style={{ fontFamily: "var(--font-main)" }}>
       
       {/* Hào quang Moonlight Gold mờ sương vuốt nhẹ góc trên */}
       
@@ -73,7 +75,7 @@ function RegisterForm() {
 
         {/* THÔNG BÁO LỖI KÍNH MỜ */}
         {error && (
-          <div role="alert" className="bg-neutral-700/10 border border-neutral-600/20 text-neutral-300 text-[10px] font-bold uppercase p-4 rounded-xl mb-6 text-center tracking-wider backdrop-blur-md">
+          <div role="alert" className="bg-[#141416] border border-white/15 text-neutral-300 text-[10px] font-bold uppercase p-4 rounded-xl mb-6 text-center tracking-wider">
             {error}
           </div>
         )}

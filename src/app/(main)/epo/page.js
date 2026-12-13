@@ -5,6 +5,9 @@ import EpoSort from '@/components/EpoSort';
 import EpoCategoryMenu from '@/components/EpoCategoryMenu';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Search } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
 
 export default async function EpoPage({ searchParams }) {
   const sParams = await searchParams;
@@ -45,21 +48,28 @@ export default async function EpoPage({ searchParams }) {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center gap-4">
+          <div className="flex flex-col md:flex-row items-center gap-3">
             <EpoSort currentOrder={order} query={category} />
 
-            <form action={handleSearch} className="relative w-full md:w-80 group">
-              <input 
-                name="q" 
-                type="text" 
-                placeholder="Tìm kiếm bí mật..." 
-                className="w-full bg-zinc-900/30 border border-zinc-800 rounded-2xl py-4 px-6 text-[11px] focus:outline-none focus:border-neutral-600/50 transition-all font-semibold tracking-widest placeholder:text-zinc-800" 
+            <form action={handleSearch} className="flex items-center gap-2 w-full md:w-80">
+              <GlassInput
+                name="q"
+                size="md"
+                type="search"
+                aria-label="Tìm kiếm bí mật"
+                placeholder="Tìm kiếm bí mật..."
+                clearLabel="Xóa"
+                start={<Search className="size-4 opacity-70" />}
+                className="flex-1 min-w-0"
               />
-              <button type="submit" className="absolute right-5 top-1/2 -translate-y-1/2 text-zinc-600 group-hover:text-neutral-300 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
-                </svg>
-              </button>
+              <GlassButton
+                type="submit"
+                size="md"
+                material="tinted"
+                className="bg-white/10 text-white shrink-0"
+              >
+                Tìm
+              </GlassButton>
             </form>
           </div>
         </div>
