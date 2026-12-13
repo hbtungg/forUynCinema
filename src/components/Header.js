@@ -52,7 +52,7 @@ function Header() {
       <GlassCard
         aria-hidden="true"
         data-glass-skip=""
-        live
+        live={isMd === true}
         tint={0.08}
         blur={3.5}
         optics={HEADER_GLASS_OPTICS}

@@ -1282,6 +1282,8 @@ export function GlassLayer({
     // scrolls under the glass is read as the page behind still glass is, and one that scrolls
     // elsewhere on the page is nothing to the glass: it draws nothing. (What the rim mirrors of a
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
+    const mobileMedia = window.matchMedia('(max-width: 767px), ((pointer: coarse) and (hover: none))')
+    let scrollEndTimer = 0
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
       if (!box) page.scrolled = true
@@ -1290,6 +1292,16 @@ export function GlassLayer({
         const a = box.getBoundingClientRect()
         const b = canvas.getBoundingClientRect()
         if (!(a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom)) return
+      }
+      if (mobileMedia.matches) {
+        clearTimeout(scrollEndTimer)
+        scrollEndTimer = window.setTimeout(() => {
+          scrollEndTimer = 0
+          page.stale = true
+          view.repaint = true
+          engine.wake()
+        }, 150)
+        return
       }
       view.repaint = true
       engine.wake()
@@ -1300,6 +1312,7 @@ export function GlassLayer({
     return () => {
       engine.remove(view)
       clearTimeout(page.timer)
+      clearTimeout(scrollEndTimer)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()

@@ -257,7 +257,6 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
         <GlassCard
           aria-hidden="true"
           data-glass-skip=""
-          live
           tint={0.08}
           blur={3.5}
           optics={SIDEBAR_GLASS_OPTICS}

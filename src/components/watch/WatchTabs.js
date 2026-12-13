@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send } from 'lucide-react';
 import MovieArtwork from '../MovieArtwork';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   GlassButton,
   GlassButtonGroup,
@@ -132,6 +133,7 @@ function WatchTabs({
 }) {
   const episodeRailRef = useRef(null);
   const activeEpisodeRef = useRef(null);
+  const isMd = useMediaQuery('(min-width: 768px)');
   const [activeTab, setActiveTab] = useState('episodes');
   const [comments, setComments] = useState(MOCK_COMMENTS);
 
@@ -272,7 +274,7 @@ function WatchTabs({
             )}
 
             {/* Nút cuộn ngang cho chuột Desktop */}
-            {displayEpisodes.length > 3 && (
+            {isMd === true && displayEpisodes.length > 3 && (
               <div className="ml-auto hidden md:flex">
                 <GlassButtonGroup size="md" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách tập">
                   <GlassButtonGroupItem aria-label="Cuộn trái danh sách tập" onClick={() => scrollEpisodeRail(-1)}>

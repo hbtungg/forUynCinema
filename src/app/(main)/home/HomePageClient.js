@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieSection from '@/components/MovieSection';
 import ContinueWatching from '@/components/ContinueWatching';
 import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/clientMovies';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
 
 const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), {
@@ -81,6 +82,7 @@ function HomeRow({ config, onLoad }) {
 export default function HomePageClient() {
   const [featured, setFeatured] = useState(undefined);
   const genreRailRef = useRef(null);
+  const isMd = useMediaQuery('(min-width: 768px)');
   const scrollGenres = (dir) => {
     genreRailRef.current?.scrollBy({ left: dir * 280, behavior: 'smooth' });
   };
@@ -106,16 +108,18 @@ export default function HomePageClient() {
             </Link>
           ))}
         </nav>
-        <div className="hidden md:flex shrink-0">
-          <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách thể loại">
-            <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
-              <ChevronLeft />
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label="Cuộn phải thể loại" onClick={() => scrollGenres(1)}>
-              <ChevronRight />
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
-        </div>
+        {isMd === true && (
+          <div className="hidden md:flex shrink-0">
+            <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách thể loại">
+              <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
+                <ChevronLeft />
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem aria-label="Cuộn phải thể loại" onClick={() => scrollGenres(1)}>
+                <ChevronRight />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+          </div>
+        )}
       </div>
 
       <ContinueWatching />

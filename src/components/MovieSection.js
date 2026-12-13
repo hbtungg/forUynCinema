@@ -4,12 +4,14 @@ import { useId, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 
 export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
   const titleId = useId();
   const rail = useRef(null);
+  const isMd = useMediaQuery('(min-width: 768px)');
   const scroll = direction => rail.current?.scrollBy({ left: direction * rail.current.clientWidth });
 
   return (
@@ -20,7 +22,7 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
           <Link href={viewAllLink} prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-sm text-on-surface-variant hover:text-white">
             Xem tất cả <ChevronRight aria-hidden="true" size={16} />
           </Link>
-          {!!movies?.length && (
+          {isMd === true && !!movies?.length && (
             <div className="ml-2 hidden md:flex">
               <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label={'Cuộn danh sách ' + title}>
                 <GlassButtonGroupItem aria-label={'Cuộn trái — ' + title} onClick={() => scroll(-1)}>
