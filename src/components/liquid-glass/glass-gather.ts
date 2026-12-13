@@ -337,7 +337,7 @@ function play(
   const w = right - left
   const h = bottom - top
   if (w < 8 || h < 8) return null
-  const dpr = window.matchMedia('(max-width: 767px), ((pointer: coarse) and (hover: none))').matches ? 1 : Math.min(2, devicePixelRatio || 1)
+  const dpr = Math.min(2, devicePixelRatio || 1)
 
   // The page takes over from where the last gather had it.
   const from = running?.gather ?? 0

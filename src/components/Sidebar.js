@@ -250,17 +250,14 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
       )}
 
       {/* ========================================================================= */}
-      {/* VỊ TRÍ 2: THANH BOTTOM NAVIGATION BAR MOBILE (LIQUID GLASS WEBGL2)        */}
+      {/* VỊ TRÍ 2: THANH BOTTOM NAVIGATION BAR MOBILE (NATIVE CSS FROSTED GLASS)   */}
       {/* ========================================================================= */}
       {isDesktop === false && (
       <nav aria-label="Điều hướng trên điện thoại" className="floating-navigation fixed bottom-0 left-0 right-0 h-16 flex items-center justify-around gap-1 p-1.5 md:hidden z-40">
-        <GlassCard
+        <div
           aria-hidden="true"
           data-glass-skip=""
-          tint={0.08}
-          blur={3.5}
-          optics={SIDEBAR_GLASS_OPTICS}
-          className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
+          className="mobile-liquid-glass pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
         />
         <div data-glass-skip="" className="relative z-10 flex h-full w-full items-center justify-around gap-1">
         {MOBILE_NAV_ITEMS.map((item) => {

@@ -1465,21 +1465,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     // (When it is the page that scrolls, the glass and what is behind it go by together.)
-    const mobileMedia = window.matchMedia('(max-width: 767px), ((pointer: coarse) and (hover: none))')
-    let scrollEndTimer = 0
     const onScroll = (ev: Event) => {
       if (!(ev.target instanceof Element)) for (const p of [...pages, panelPage]) if (p) p.scrolled = true
-      if (mobileMedia.matches) {
-        clearTimeout(scrollEndTimer)
-        scrollEndTimer = window.setTimeout(() => {
-          scrollEndTimer = 0
-          for (const p of [...pages, panelPage]) if (p) p.stale = true
-          if (triggerView) triggerView.repaint = true
-          if (panelView) panelView.repaint = true
-          e.wake()
-        }, 150)
-        return
-      }
       if (triggerView) triggerView.repaint = true
       if (panelView) panelView.repaint = true
       e.wake()
@@ -1507,7 +1494,6 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       io.disconnect()
       ro.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
-      clearTimeout(scrollEndTimer)
       for (const p of pages) clearTimeout(p.timer)
       delete el.dataset.glassReady
       delete el.dataset.glassTone

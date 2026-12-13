@@ -2099,7 +2099,6 @@ function createEngine(): GlassEngine | null {
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const mobileMedia = window.matchMedia('(max-width: 767px), ((pointer: coarse) and (hover: none))')
   let dead = false
 
   // Colour resolving: paint any CSS colour into a 1×1 canvas and read it back.
@@ -2660,7 +2659,7 @@ function createEngine(): GlassEngine | null {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = mobileMedia.matches ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {

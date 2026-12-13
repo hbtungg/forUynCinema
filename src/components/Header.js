@@ -49,15 +49,23 @@ function Header() {
 
   return (
     <header className="app-header fixed z-40 flex items-center" style={{ fontFamily: "var(--font-main)" }}>
-      <GlassCard
-        aria-hidden="true"
-        data-glass-skip=""
-        live={isMd === true}
-        tint={0.08}
-        blur={3.5}
-        optics={HEADER_GLASS_OPTICS}
-        className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
-      />
+      {isMd === true ? (
+        <GlassCard
+          aria-hidden="true"
+          data-glass-skip=""
+          live
+          tint={0.08}
+          blur={3.5}
+          optics={HEADER_GLASS_OPTICS}
+          className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          data-glass-skip=""
+          className="mobile-liquid-glass pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+        />
+      )}
       <div data-glass-skip="" className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3">
 
         <div className="flex min-w-0 items-center gap-6 xl:gap-10">
