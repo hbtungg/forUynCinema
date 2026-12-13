@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Hourglass, ArrowRight } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export default function NotFound() {
   return (

@@ -1,6 +1,10 @@
 const NGUONC_API = "https://phim.nguonc.com/api";
 const KKPHIM_API = "https://phimapi.com";
 const FETCH_TIMEOUT = 8000;
+const NGUONC_TIMEOUT = 4000;
+const NGUONC_COOLDOWN_MS = 60 * 1000;
+
+let nguoncBlockedUntil = 0;
 
 const COUNTRY_SLUGS = new Set([
   "han-quoc",
@@ -228,7 +232,14 @@ function normalizeDetailResponse(data, provider = "nguonc") {
 }
 
 async function fetchNguonc(path, params = {}, options) {
-  const data = await safeFetchJson(buildNguoncUrl(path, params), options);
+  if (Date.now() < nguoncBlockedUntil) return null;
+  const data = await safeFetchJson(buildNguoncUrl(path, params), {
+    timeout: NGUONC_TIMEOUT,
+    ...options,
+  });
+  if (!data || data._proxyError) {
+    nguoncBlockedUntil = Date.now() + NGUONC_COOLDOWN_MS;
+  }
   return data;
 }
 

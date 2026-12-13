@@ -8,7 +8,8 @@ import 'swiper/css/effect-fade';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { getArtworkProps, getMovieArtwork } from '@/lib/movieArtwork';
-import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribe(listener) {
@@ -56,7 +57,25 @@ export default function HeroSlider({ movies }) {
   const reduceMotion = useSyncExternalStore(subscribe, () => window.matchMedia(motionQuery).matches, () => true);
   const slider = useRef(null);
   const [paused, setPaused] = useState(false);
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
   const slides = movies.slice(0, 5);
+
+  const handleSlideChange = (instance) => {
+    refreshGlassChrome();
+    const active = instance.activeIndex ?? 0;
+    const total = slides.length;
+    if (total <= 1) return;
+    const next = (active + 1) % total;
+    const prev = (active - 1 + total) % total;
+    setLoadedSlides((current) => {
+      if (current.has(active) && current.has(next) && current.has(prev)) return current;
+      const updated = new Set(current);
+      updated.add(active);
+      updated.add(next);
+      updated.add(prev);
+      return updated;
+    });
+  };
 
   useEffect(() => {
     const autoplay = slider.current?.autoplay;
@@ -72,7 +91,7 @@ export default function HeroSlider({ movies }) {
         rewind watchSlidesProgress
         a11y={{ prevSlideMessage: 'Phim trước', nextSlideMessage: 'Phim tiếp theo' }}
         onSwiper={instance => { slider.current = instance; requestAnimationFrame(refreshGlassChrome); }}
-        onSlideChange={refreshGlassChrome}
+        onSlideChange={handleSlideChange}
         onSlideChangeTransitionEnd={refreshGlassChrome}
         speed={reduceMotion ? 0 : 350}
         autoplay={slides.length > 1 && { delay: 6500, disableOnInteraction: false, pauseOnMouseEnter: true }}>
@@ -80,7 +99,7 @@ export default function HeroSlider({ movies }) {
           <SwiperSlide key={movie.canonicalKey || movie.slug}>
             {({ isActive }) => (
               <div className="cinema-hero-copy relative flex h-full items-end md:items-center" inert={!isActive}>
-                <HeroArtwork movie={movie} priority={index === 0} />
+                {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
                 <div className="cinema-hero-scrim absolute inset-0" aria-hidden="true" />
                 <div className="relative w-full max-w-xl space-y-2 md:space-y-4">
                   <p className="text-xs font-semibold tracking-[.15em] text-on-surface-variant uppercase">Phim nổi bật</p>

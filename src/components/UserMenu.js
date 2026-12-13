@@ -3,7 +3,7 @@ import { useSession, signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Clock, ShieldAlert, LogOut, ArrowRight } from "lucide-react";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 
 const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
   ssr: false,

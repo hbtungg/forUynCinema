@@ -73,32 +73,40 @@ export async function POST(req) {
     const client = await getMongoClient();
     const db = client.db("ForUynDB");
 
-    // 🚀 CẢI TIẾN ĐẮT GIÁ: Đọc nhanh bản ghi cũ để kiểm tra xem có thực sự cần ghi đè DB không
-    const existingUser = await db.collection("users").findOne(
-      { email: userEmail },
-      { projection: { isOnline: 1, lastSeenAt: 1 } }
-    );
+    if (isOnline) {
+      const throttleCutoff = new Date(now.getTime() - 40000);
+      const result = await db.collection("users").updateOne(
+        {
+          email: userEmail,
+          $or: [
+            { isOnline: { $ne: true } },
+            { lastSeenAt: { $exists: false } },
+            { lastSeenAt: { $lt: throttleCutoff } },
+          ],
+        },
+        {
+          $set: {
+            isOnline: true,
+            lastSeenAt: now,
+          },
+        }
+      );
 
-    if (existingUser) {
-      const lastDiff = now.getTime() - (existingUser.lastSeenAt ? new Date(existingUser.lastSeenAt).getTime() : 0);
-      
-      // Nếu trạng thái cũ đang là Online và khoảng cách giữa 2 lần ping nhỏ hơn 40 giây -> BỎ QUA KHÔNG GHI ĐÈ, giảm tải 90% cho DB!
-      if (isOnline && existingUser.isOnline && lastDiff < 40000) {
+      if (result.matchedCount === 0) {
         return NextResponse.json({ success: true, throttled: true });
       }
+    } else {
+      await db.collection("users").updateOne(
+        { email: userEmail },
+        {
+          $set: {
+            isOnline: false,
+            lastSeenAt: now,
+            wentOfflineAt: now,
+          },
+        }
+      );
     }
-
-    // Thực hiện cập nhật nếu có sự thay đổi trạng thái hoặc hết lượt throttle
-    await db.collection("users").updateOne(
-      { email: userEmail },
-      {
-        $set: {
-          isOnline,
-          lastSeenAt: now,
-          ...(isOnline ? {} : { wentOfflineAt: now }),
-        },
-      }
-    );
 
     return NextResponse.json({ success: true, isOnline, lastSeenAt: now });
   } catch (error) {

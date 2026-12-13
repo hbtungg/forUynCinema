@@ -3,7 +3,7 @@ import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import RelatedMovies from '@/components/RelatedMovies'; // QUAN TRỌNG: Phải import cái này!
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export default function EpoWatchPage({ params }) {
   const decodedParams = use(params);

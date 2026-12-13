@@ -4,12 +4,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send } from 'lucide-react';
 import MovieArtwork from '../MovieArtwork';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import {
-  GlassButton,
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassTabs,
-} from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import {
   GlassDropdownMenu,
   GlassDropdownMenuContent,

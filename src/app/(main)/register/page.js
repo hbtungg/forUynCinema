@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { authHref, getAuthReturnPath } from "@/lib/authNavigation";
-import { GlassButton } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { toast } from "@/components/liquid-glass/glass-toast";
 

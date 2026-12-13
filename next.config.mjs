@@ -1,8 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    optimizePackageImports: ['lucide-react', '@ui-sdk/react', '@ui-sdk/core'],
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
-    minimumCacheTTL: 3600,
+    minimumCacheTTL: 86400,
     remotePatterns: [
       { protocol: 'https', hostname: 'phim.nguonc.com', port: '', pathname: '/**', search: '' },
       { protocol: 'https', hostname: 'img.phimapi.com', port: '', pathname: '/**', search: '' },

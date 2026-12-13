@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Radio, ShieldAlert, Terminal, Send, Loader2 } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export default function ContactPage() {
   const [loading, setLoading] = useState(false);

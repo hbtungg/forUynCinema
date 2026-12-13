@@ -9,7 +9,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 // Import MovieCard và hàm fetch API gốc của dự án anh
 import MovieCard from '@/components/MovieCard';
 import { getMovieList } from '@/lib/clientMovies';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
 
 // Hệ thống danh mục chuẩn của hệ thống

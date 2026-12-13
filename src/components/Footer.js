@@ -3,7 +3,7 @@
 import { memo, useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowUp } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const EXPLORE_LINKS = [
   { label: 'Trang chủ', href: '/home' },

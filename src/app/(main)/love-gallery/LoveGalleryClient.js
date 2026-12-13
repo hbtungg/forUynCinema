@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import LoveGallery from '@/components/LoveGallery';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export default function LoveGalleryClient() {
   const [password, setPassword] = useState('');

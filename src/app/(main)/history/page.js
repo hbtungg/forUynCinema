@@ -8,7 +8,7 @@ import { watchHref } from '@/lib/watchNavigation';
 import { getMovieDetail } from '@/lib/clientMovies';
 import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from '@/components/MovieArtwork';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { toast } from '@/components/liquid-glass/glass-toast';
 
 const EPISODE_UPDATE_CACHE_TTL_MS = 5 * 60 * 1000;

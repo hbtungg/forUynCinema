@@ -6,7 +6,7 @@ import EpoCategoryMenu from '@/components/EpoCategoryMenu';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 
 export default async function EpoPage({ searchParams }) {

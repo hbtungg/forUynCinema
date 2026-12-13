@@ -18,39 +18,26 @@ export async function POST(req) {
       return NextResponse.json({ error: "Thiếu canonicalKey" }, { status: 400 });
     }
 
-    const existingHistory = await db.collection("history").findOne({
-      userEmail: userEmail,
-      $or: [
-        { "movie.canonicalKey": movie.canonicalKey },
-        { "movie.slug": movie.slug }
-      ]
-    });
-
-    if (existingHistory) {
-      await db.collection("history").updateOne(
-        { _id: existingHistory._id },
-        {
-          $set: {
-            movie: movie,
-            updatedAt: new Date(),
-          }
-        }
-      );
-    } else {
-      await db.collection("history").updateOne(
-        { userEmail: userEmail, "movie.canonicalKey": movie.canonicalKey },
-        {
-          $set: {
-            movie: movie,
-            updatedAt: new Date(),
-          },
-          $setOnInsert: {
-            createdAt: new Date(),
-          },
+    const now = new Date();
+    await db.collection("history").updateOne(
+      {
+        userEmail: userEmail,
+        $or: [
+          { "movie.canonicalKey": movie.canonicalKey },
+          { "movie.slug": movie.slug }
+        ]
+      },
+      {
+        $set: {
+          movie: movie,
+          updatedAt: now,
         },
-        { upsert: true }
-      );
-    }
+        $setOnInsert: {
+          createdAt: now,
+        },
+      },
+      { upsert: true }
+    );
     return NextResponse.json({ message: "Đã ghi nhớ ❤️" });
   } catch (error) {
     return apiError(error);

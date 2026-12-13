@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useState } from 'react';
 import { Star, Calendar } from 'lucide-react';
-import { GlassActionButton } from '@/components/liquid-glass';
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { toast } from '@/components/liquid-glass/glass-toast';
 
 function WatchMetadata({ 

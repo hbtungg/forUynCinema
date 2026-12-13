@@ -23,6 +23,7 @@ export async function GET(request) {
     // Gọi sang NguồnC từ tầng Server ẩn danh của Vercel
     const res = await fetch(upstreamUrl.toString(), {
       method: 'GET',
+      signal: AbortSignal.timeout(4500),
       headers: {
         'Accept': 'application/json',
         // Giả lập như một trình duyệt độc lập

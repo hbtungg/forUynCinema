@@ -6,16 +6,13 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieSection from '@/components/MovieSection';
 import ContinueWatching from '@/components/ContinueWatching';
+import HeroSlider from '@/components/HeroSlider';
 import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/clientMovies';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 
 const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), {
   ssr: false,
-});
-
-const HeroSlider = dynamic(() => import('@/components/HeroSlider'), {
-  loading: () => <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />,
 });
 
 const TTL = 5 * 60 * 1000;
@@ -54,12 +51,18 @@ function loadList(key, fetchList) {
   return pending.get(key);
 }
 
-function HomeRow({ config, onLoad }) {
+function HomeRow({ config, initialItems, onLoad }) {
   const [key, title, href, fetchList] = config;
   const [attempt, setAttempt] = useState(0);
-  const [items, setItems] = useState(undefined);
+  const [items, setItems] = useState(initialItems);
 
   useEffect(() => {
+    if (attempt === 0 && initialItems?.length) {
+      try {
+        sessionStorage.setItem('uynflix.home.v2.' + key, JSON.stringify({ time: Date.now(), items: initialItems }));
+      } catch {}
+      return;
+    }
     let active = true;
     const apply = result => {
       if (!active) return;
@@ -68,7 +71,7 @@ function HomeRow({ config, onLoad }) {
     };
     loadList(key, fetchList).then(apply, () => apply(null));
     return () => { active = false; };
-  }, [key, fetchList, attempt, onLoad]);
+  }, [key, fetchList, attempt, initialItems, onLoad]);
 
   return (
     <MovieSection title={title} movies={items} viewAllLink={href} onRetry={() => {
@@ -79,8 +82,8 @@ function HomeRow({ config, onLoad }) {
   );
 }
 
-export default function HomePageClient() {
-  const [featured, setFeatured] = useState(undefined);
+export default function HomePageClient({ initialLists = {} }) {
+  const [featured, setFeatured] = useState(initialLists.latest);
   const genreRailRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
   const scrollGenres = (dir) => {
@@ -124,7 +127,12 @@ export default function HomePageClient() {
 
       <ContinueWatching />
       {lists.map(config => (
-        <HomeRow key={config[0]} config={config} onLoad={config[0] === 'latest' ? setFeatured : undefined} />
+        <HomeRow
+          key={config[0]}
+          config={config}
+          initialItems={initialLists[config[0]]}
+          onLoad={config[0] === 'latest' ? setFeatured : undefined}
+        />
       ))}
       <IOSInstallPrompt />
       </div>

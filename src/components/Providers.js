@@ -1,11 +1,16 @@
 'use client';
+import dynamic from "next/dynamic";
 import { SessionProvider } from "next-auth/react";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
-import { GlassToaster } from "@/components/liquid-glass/glass-toast";
+
+const GlassToaster = dynamic(
+  () => import("@/components/liquid-glass/glass-toast").then((mod) => mod.GlassToaster),
+  { ssr: false }
+);
 
 export default function Providers({ children }) {
   return (
-    <SessionProvider>
+    <SessionProvider refetchOnWindowFocus={false}>
       <PresenceHeartbeat />
       {children}
       <GlassToaster

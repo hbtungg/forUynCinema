@@ -1,15 +1,16 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Heart, User } from 'lucide-react';
 import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButton, GlassCard } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import {
   GlassDropdownMenu,
   GlassDropdownMenuContent,
@@ -44,16 +45,29 @@ const HEADER_GLASS_OPTICS = {
 function Header() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
+  const headerRef = useRef(null);
   const isSm = useMediaQuery('(min-width: 640px)');
   const isMd = useMediaQuery('(min-width: 768px)');
 
+  useEffect(() => {
+    if (isMd !== true) return;
+    const measure = () => {
+      headerRef.current?.querySelectorAll('[data-glass-host]').forEach((el) => {
+        el.dispatchEvent(new Event('glass-measure'));
+      });
+    };
+    measure();
+    const timer = window.setTimeout(measure, 180);
+    return () => window.clearTimeout(timer);
+  }, [pathname, isMd]);
+
   return (
-    <header className="app-header fixed z-40 flex items-center" style={{ fontFamily: "var(--font-main)" }}>
+    <header ref={headerRef} className="app-header fixed z-40 flex items-center" style={{ fontFamily: "var(--font-main)" }}>
       {isMd === true ? (
         <GlassCard
           aria-hidden="true"
           data-glass-skip=""
-          live
           tint={0.08}
           blur={3.5}
           optics={HEADER_GLASS_OPTICS}

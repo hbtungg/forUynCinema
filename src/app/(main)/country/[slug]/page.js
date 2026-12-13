@@ -2,7 +2,7 @@ import { getMoviesByCountry } from '@/lib/movies';
 import Link from 'next/link';
 import MovieCard from '@/components/MovieCard';
 import { ArrowLeft } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 // 1. BẢNG TRA CỨU TÊN QUỐC GIA CÓ DẤU CHUẨN ĐIỆN ẢNH
 import { countryLabels } from "@/lib/countryLabels";

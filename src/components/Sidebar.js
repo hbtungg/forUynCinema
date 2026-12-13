@@ -18,7 +18,8 @@ import {
   LogIn        // Login
 } from 'lucide-react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButton, GlassCard } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 
 const SIDEBAR_GLASS_OPTICS = {
   borderAlpha: 0.26,
@@ -124,7 +125,6 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
         <GlassCard
           aria-hidden="true"
           data-glass-skip=""
-          live
           tint={0.08}
           blur={3.5}
           optics={SIDEBAR_GLASS_OPTICS}
