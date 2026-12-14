@@ -15,7 +15,7 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
   const scroll = direction => rail.current?.scrollBy({ left: direction * rail.current.clientWidth });
 
   return (
-    <section aria-labelledby={titleId} className="min-w-0 space-y-2">
+    <section data-glass-lite="" aria-labelledby={titleId} className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 id={titleId} className="text-lg font-semibold tracking-tight md:text-2xl">{title}</h2>
         <div className="flex items-center gap-1">

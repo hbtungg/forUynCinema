@@ -3577,9 +3577,31 @@ function createEngine(): GlassEngine | null {
 
 let engine: GlassEngine | null | undefined
 
+/**
+ * Mobile (< 768px) or touch-primary compact devices skip WebGL2 and use native CSS frosted glass
+ * for smooth 60fps scrolling, lower battery drain, and zero WebGL2 memory pressure.
+ */
+function shouldSkipWebGLGlass(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true
+  if (window.matchMedia('(max-width: 767px)').matches) return true
+  if (
+    window.matchMedia('(pointer: coarse)').matches &&
+    window.matchMedia('(max-width: 1024px)').matches
+  ) {
+    return true
+  }
+  return false
+}
+
+/** True when an element lives inside a `[data-glass-lite]` subtree (CSS frosted glass only). */
+export function isGlassLite(el?: Element | null): boolean {
+  return Boolean(el?.closest?.('[data-glass-lite]'))
+}
+
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
+  if (shouldSkipWebGLGlass()) return null
   if (engine === undefined) engine = createEngine()
   return engine
 }

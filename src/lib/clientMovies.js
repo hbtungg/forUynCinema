@@ -8,8 +8,11 @@ import {
   getProviderMoviesByYear,
   getProviderList,
   getProviderRelatedMovies,
+  primeMovieDetailCache,
   searchProviderMovies,
 } from "./movieProvider";
+
+export { primeMovieDetailCache };
 
 export async function getMovieDetail(slug, preferredProvider = null) {
   return getProviderMovieDetail(slug, preferredProvider);

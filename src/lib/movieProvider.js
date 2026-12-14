@@ -3,8 +3,71 @@ const KKPHIM_API = "https://phimapi.com";
 const FETCH_TIMEOUT = 8000;
 const NGUONC_TIMEOUT = 4000;
 const NGUONC_COOLDOWN_MS = 60 * 1000;
+const HEDGE_DELAY_MS = 450;
+const CLIENT_CACHE_TTL_MS = 3 * 60 * 1000;
+const CLIENT_CACHE_MAX_ENTRIES = 60;
 
 let nguoncBlockedUntil = 0;
+
+const clientMemoryCache = new Map();
+const clientInFlight = new Map();
+
+function isBrowser() {
+  return typeof window !== "undefined";
+}
+
+function readClientCache(key) {
+  if (!isBrowser()) return null;
+  const entry = clientMemoryCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.time > CLIENT_CACHE_TTL_MS) {
+    clientMemoryCache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeClientCache(key, value) {
+  if (!isBrowser() || !value) return;
+  if (clientMemoryCache.has(key)) {
+    clientMemoryCache.delete(key);
+  } else if (clientMemoryCache.size >= CLIENT_CACHE_MAX_ENTRIES) {
+    const oldestKey = clientMemoryCache.keys().next().value;
+    if (oldestKey !== undefined) clientMemoryCache.delete(oldestKey);
+  }
+  clientMemoryCache.set(key, { time: Date.now(), value });
+}
+
+export function primeMovieDetailCache(slug, data) {
+  if (!isBrowser() || !slug || !data?.movie) return;
+  writeClientCache(`detail:auto:${slug}`, data);
+  const provider = data.movie.provider || data.source;
+  if (provider === "nguonc" || provider === "kkphim") {
+    writeClientCache(`detail:${provider}:${slug}`, data);
+  }
+}
+
+async function withClientCache(key, loader, { skipCache = false } = {}) {
+  if (!isBrowser() || skipCache) return loader();
+  const cached = readClientCache(key);
+  if (cached) return cached;
+  if (clientInFlight.has(key)) return clientInFlight.get(key);
+
+  const promise = Promise.resolve()
+    .then(loader)
+    .then((result) => {
+      if (hasProviderData(result)) {
+        writeClientCache(key, result);
+      }
+      return result;
+    })
+    .finally(() => {
+      clientInFlight.delete(key);
+    });
+
+  clientInFlight.set(key, promise);
+  return promise;
+}
 
 const COUNTRY_SLUGS = new Set([
   "han-quoc",
@@ -248,67 +311,158 @@ async function fetchKkphim(path, params = {}, options) {
   return data;
 }
 
-async function withFallback({ nguonc, kkphim, normalize, empty, signal, distinguishUnavailable }) {
-  const primary = await nguonc();
-  logNguoncProxyError(primary, { provider: "nguonc" });
-  const primaryResult = primary ? normalize(primary, "nguonc") : null;
-  if (hasProviderData(primaryResult)) {
-    logProviderInfo("Đang dùng API NguonC.", {
-      provider: "nguonc",
-      items: primaryResult.items?.length,
-      movie: Boolean(primaryResult.movie),
-    });
-    return primaryResult;
+async function runProviderCall(provider, fn, normalize) {
+  const raw = await fn();
+  if (provider === "nguonc") {
+    logNguoncProxyError(raw, { provider });
   }
+  const normalized = raw ? normalize(raw, provider) : null;
+  return { provider, raw, normalized, valid: hasProviderData(normalized) };
+}
 
-  signal?.throwIfAborted();
-  const secondary = await kkphim();
-  signal?.throwIfAborted();
-  const secondaryResult = secondary ? normalize(secondary, "kkphim") : null;
-  if (hasProviderData(secondaryResult)) {
-    logProviderInfo("Đang dùng API KKPhim.", {
-      provider: "kkphim",
-      reason: primary ? "NguonC không có dữ liệu hợp lệ." : "NguonC không phản hồi.",
-      items: secondaryResult.items?.length,
-      movie: Boolean(secondaryResult.movie),
+async function withHedgedFallback({ firstProvider, secondProvider, loaders, normalize, empty, signal, distinguishUnavailable }) {
+  const firstPromise = runProviderCall(firstProvider, loaders[firstProvider], normalize);
+
+  // On server or when distinguishUnavailable needs both raw payloads cleanly, keep deterministic sequential fallback
+  // (on server, KKPhim is already tried first so there is no Cloudflare 4s stall).
+  if (!isBrowser() || distinguishUnavailable) {
+    const first = await firstPromise;
+    if (first.valid) {
+      logProviderInfo(`Đang dùng API ${firstProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
+        provider: firstProvider,
+        items: first.normalized.items?.length,
+        movie: Boolean(first.normalized.movie),
+      });
+      return first.normalized;
+    }
+
+    signal?.throwIfAborted();
+    const second = await runProviderCall(secondProvider, loaders[secondProvider], normalize);
+    signal?.throwIfAborted();
+    if (second.valid) {
+      logProviderInfo(`Đang dùng API ${secondProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
+        provider: secondProvider,
+        items: second.normalized.items?.length,
+        movie: Boolean(second.normalized.movie),
+      });
+      return second.normalized;
+    }
+
+    if (distinguishUnavailable) {
+      const validList = [first.raw, second.raw].some(
+        (data) => !data?._proxyError && Array.isArray(data?.data?.items || data?.items)
+      );
+      if (!validList) throw new Error("Movie search providers unavailable");
+      return empty;
+    }
+
+    logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
+      tried: [firstProvider, secondProvider],
     });
-    return secondaryResult;
-  }
-
-  if (distinguishUnavailable) {
-    const validList = [primary, secondary].some(data => !data?._proxyError && Array.isArray(data?.data?.items || data?.items));
-    if (!validList) throw new Error("Movie search providers unavailable");
     return empty;
   }
 
+  // Client-side hedged fallback: if primary doesn't return valid data within HEDGE_DELAY_MS,
+  // start secondary in parallel and return whichever succeeds first.
+  const hedge = await new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve({ timedOut: true });
+      }
+    }, HEDGE_DELAY_MS);
+
+    firstPromise.then((res) => {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        resolve({ timedOut: false, first: res });
+      }
+    });
+  });
+
+  if (!hedge.timedOut && hedge.first?.valid) {
+    return hedge.first.normalized;
+  }
+
+  signal?.throwIfAborted();
+  const secondPromise = runProviderCall(secondProvider, loaders[secondProvider], normalize);
+
+  if (!hedge.timedOut) {
+    // Primary already finished and had no valid data; just await secondary.
+    const second = await secondPromise;
+    signal?.throwIfAborted();
+    if (second.valid) return second.normalized;
+    logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
+      tried: [firstProvider, secondProvider],
+    });
+    return empty;
+  }
+
+  // Both are now in flight: resolve as soon as either returns valid data.
+  const winner = await new Promise((resolve) => {
+    let pendingCount = 2;
+    let resolved = false;
+    const onSettled = (res) => {
+      if (resolved) return;
+      if (res.valid) {
+        resolved = true;
+        resolve(res.normalized);
+        return;
+      }
+      pendingCount -= 1;
+      if (pendingCount === 0) {
+        resolved = true;
+        resolve(null);
+      }
+    };
+    firstPromise.then(onSettled);
+    secondPromise.then(onSettled);
+  });
+
+  signal?.throwIfAborted();
+  if (winner) return winner;
+
   logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
-    tried: ["nguonc", "kkphim"],
+    tried: [firstProvider, secondProvider],
   });
   return empty;
 }
 
+async function withFallback({ nguonc, kkphim, normalize, empty, signal, distinguishUnavailable }) {
+  // On server (Vercel/Node), phim.nguonc.com is frequently Cloudflare-blocked; prefer KKPhim first.
+  const firstProvider = isBrowser() ? "nguonc" : "kkphim";
+  const secondProvider = firstProvider === "nguonc" ? "kkphim" : "nguonc";
+  return withHedgedFallback({
+    firstProvider,
+    secondProvider,
+    loaders: { nguonc, kkphim },
+    normalize,
+    empty,
+    signal,
+    distinguishUnavailable,
+  });
+}
+
 async function withPreferredFallback({ preferredProvider, nguonc, kkphim, normalize, empty }) {
+  if (!preferredProvider) {
+    return withFallback({ nguonc, kkphim, normalize, empty });
+  }
+
   const providerOrder = preferredProvider === "kkphim"
     ? ["kkphim", "nguonc"]
-    : preferredProvider === "nguonc"
-      ? ["nguonc", "kkphim"]
-      : ["nguonc", "kkphim"];
+    : ["nguonc", "kkphim"];
 
   for (const provider of providerOrder) {
-    const result = provider === "nguonc"
-      ? (await nguonc())
-      : (await kkphim());
-    if (provider === "nguonc") {
-      logNguoncProxyError(result, { provider });
-    }
-    const normalized = result ? normalize(result, provider) : null;
-    if (hasProviderData(normalized)) {
+    const res = await runProviderCall(provider, provider === "nguonc" ? nguonc : kkphim, normalize);
+    if (res.valid) {
       logProviderInfo(`Đang dùng API ${provider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
         provider,
-        items: normalized.items?.length,
-        movie: Boolean(normalized.movie),
+        items: res.normalized.items?.length,
+        movie: Boolean(res.normalized.movie),
       });
-      return normalized;
+      return res.normalized;
     }
   }
 
@@ -319,22 +473,31 @@ async function withPreferredFallback({ preferredProvider, nguonc, kkphim, normal
 }
 
 export async function getProviderMovies(page = 1) {
-  return withFallback({
-    nguonc: () => fetchNguonc("films/phim-moi-cap-nhat", { page }),
-    kkphim: () => fetchKkphim("danh-sach/phim-moi-cap-nhat", { page }),
-    normalize: normalizeListResponse,
-    empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
-  });
+  return withClientCache(`movies:${page}`, () =>
+    withFallback({
+      nguonc: () => fetchNguonc("films/phim-moi-cap-nhat", { page }),
+      kkphim: () => fetchKkphim("danh-sach/phim-moi-cap-nhat", { page }),
+      normalize: normalizeListResponse,
+      empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
+    })
+  );
 }
 
 export async function getProviderMovieDetail(slug, preferredProvider = null) {
-  return withPreferredFallback({
-    preferredProvider,
-    nguonc: () => fetchNguonc(`film/${slug}`),
-    kkphim: () => fetchKkphim(`phim/${slug}`),
-    normalize: normalizeDetailResponse,
-    empty: { movie: null, episodes: [], source: "empty" },
-  });
+  const cacheKey = `detail:${preferredProvider || "auto"}:${slug}`;
+  const result = await withClientCache(cacheKey, () =>
+    withPreferredFallback({
+      preferredProvider,
+      nguonc: () => fetchNguonc(`film/${slug}`),
+      kkphim: () => fetchKkphim(`phim/${slug}`),
+      normalize: normalizeDetailResponse,
+      empty: { movie: null, episodes: [], source: "empty" },
+    })
+  );
+  if (isBrowser() && result?.movie) {
+    primeMovieDetailCache(slug, result);
+  }
+  return result;
 }
 
 export async function searchProviderMovies(keyword, page = 1, options) {
@@ -349,43 +512,54 @@ export async function searchProviderMovies(keyword, page = 1, options) {
 }
 
 export async function getProviderMoviesByCategory(slug, page = 1, type = "", options) {
-  return withFallback({
-    nguonc: () => fetchNguonc(`films/the-loai/${slug}`, { page, ...(type && { type }) }, options),
-    kkphim: () => fetchKkphim(`v1/api/the-loai/${slug}`, { page, limit: 24 }, options),
-    signal: options?.signal,
-    normalize: normalizeListResponse,
-    empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
-  });
+  return withClientCache(
+    `category:${slug}:${page}:${type}`,
+    () =>
+      withFallback({
+        nguonc: () => fetchNguonc(`films/the-loai/${slug}`, { page, ...(type && { type }) }, options),
+        kkphim: () => fetchKkphim(`v1/api/the-loai/${slug}`, { page, limit: 24 }, options),
+        signal: options?.signal,
+        normalize: normalizeListResponse,
+        empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
+      }),
+    { skipCache: Boolean(options?.signal) }
+  );
 }
 
 export async function getProviderMoviesByCountry(slug, page = 1, type = "") {
-  return withFallback({
-    nguonc: () => fetchNguonc(`films/quoc-gia/${slug}`, { page, ...(type && { type }) }),
-    kkphim: () => fetchKkphim(`v1/api/quoc-gia/${slug}`, { page, limit: 24 }),
-    normalize: normalizeListResponse,
-    empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
-  });
+  return withClientCache(`country:${slug}:${page}:${type}`, () =>
+    withFallback({
+      nguonc: () => fetchNguonc(`films/quoc-gia/${slug}`, { page, ...(type && { type }) }),
+      kkphim: () => fetchKkphim(`v1/api/quoc-gia/${slug}`, { page, limit: 24 }),
+      normalize: normalizeListResponse,
+      empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
+    })
+  );
 }
 
 export async function getProviderMoviesByYear(slug, page = 1) {
-  return withFallback({
-    nguonc: () => fetchNguonc(`films/nam-phat-hanh/${slug}`, { page }),
-    kkphim: () => fetchKkphim(`v1/api/nam/${slug}`, { page, limit: 24 }),
-    normalize: normalizeListResponse,
-    empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
-  });
+  return withClientCache(`year:${slug}:${page}`, () =>
+    withFallback({
+      nguonc: () => fetchNguonc(`films/nam-phat-hanh/${slug}`, { page }),
+      kkphim: () => fetchKkphim(`v1/api/nam/${slug}`, { page, limit: 24 }),
+      normalize: normalizeListResponse,
+      empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
+    })
+  );
 }
 
 export async function getProviderList(typeList, page = 1) {
   if (typeList === "phim-moi-cap-nhat") return getProviderMovies(page);
   if (COUNTRY_SLUGS.has(typeList)) return getProviderMoviesByCountry(typeList, page);
   if (LIST_TYPES.has(typeList)) {
-    return withFallback({
-      nguonc: () => fetchNguonc(`films/danh-sach/${typeList}`, { page }),
-      kkphim: () => fetchKkphim(`v1/api/danh-sach/${typeList}`, { page, limit: 24 }),
-      normalize: normalizeListResponse,
-      empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
-    });
+    return withClientCache(`list:${typeList}:${page}`, () =>
+      withFallback({
+        nguonc: () => fetchNguonc(`films/danh-sach/${typeList}`, { page }),
+        kkphim: () => fetchKkphim(`v1/api/danh-sach/${typeList}`, { page, limit: 24 }),
+        normalize: normalizeListResponse,
+        empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
+      })
+    );
   }
   return getProviderMoviesByCategory(typeList, page);
 }

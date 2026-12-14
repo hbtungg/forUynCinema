@@ -6,7 +6,7 @@ import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useRouter } from 'next/navigation';
 import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, Layers } from 'lucide-react';
-import { getMovieDetail, getRelatedMovies } from '@/lib/clientMovies';
+import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/clientMovies';
 import MovieCard from '@/components/MovieCard';
 import MovieArtwork from '@/components/MovieArtwork';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -153,10 +153,10 @@ const MovieEpisodeBrowser = memo(function MovieEpisodeBrowser({
   );
 });
 
-export default function MovieDetailClient({ movieSlug }) {
+export default function MovieDetailClient({ movieSlug, initialMovieData = null }) {
   const router = useRouter();
   const isMd = useMediaQuery('(min-width: 768px)');
-  const [movieData, setMovieData] = useState(null);
+  const [movieData, setMovieData] = useState(() => (initialMovieData?.movie ? initialMovieData : null));
   const [relatedMovies, setRelatedMovies] = useState([]);
   const [attempt, setAttempt] = useState(0);
   const isLoading = movieData === null;
@@ -166,21 +166,30 @@ export default function MovieDetailClient({ movieSlug }) {
 
   useEffect(() => {
     let active = true;
-    getMovieDetail(movieSlug).then(data => {
+
+    const handleLoaded = (data) => {
       if (!active) return;
       if (!data?.movie) {
         setMovieData(false);
         return;
       }
+      primeMovieDetailCache(movieSlug, data);
       setMovieData(data);
       document.title = data.movie.name + ' - Uynflix';
-      const genre = data.movie.category?.['2']?.list?.[0]?.slug;
+      const genre = data.movie.category?.['2']?.list?.[0]?.slug || data.movie.category?.['3']?.list?.[0]?.slug;
       if (genre) getRelatedMovies(genre, 4).then(items => {
         if (active) setRelatedMovies(items || []);
       }).catch(() => {});
-    }).catch(() => { if (active) setMovieData(false); });
+    };
+
+    if (attempt === 0 && initialMovieData?.movie) {
+      handleLoaded(initialMovieData);
+      return () => { active = false; };
+    }
+
+    getMovieDetail(movieSlug).then(handleLoaded).catch(() => { if (active) setMovieData(false); });
     return () => { active = false; };
-  }, [movieSlug, attempt]);
+  }, [movieSlug, attempt, initialMovieData]);
 
   const currentServer = movieData?.episodes?.[activeServerIdx];
   const allEpisodes = useMemo(
@@ -244,7 +253,7 @@ export default function MovieDetailClient({ movieSlug }) {
     : 'N/A';
 
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] pb-24 font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-screen bg-transparent text-[#ffffff] pb-4 md:pb-6 font-sans" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* ── 1. CINEMATIC BACKDROP DEEP SPACE ── */}
       {isMd === true && (

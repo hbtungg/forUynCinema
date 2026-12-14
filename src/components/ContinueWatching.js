@@ -98,7 +98,7 @@ export default function ContinueWatching() {
   };
 
   return (
-    <section className="space-y-3">
+    <section data-glass-lite="" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold tracking-tight md:text-2xl">Phim đang xem</h2>
         {isMd === true && (

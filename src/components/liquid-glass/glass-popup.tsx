@@ -61,7 +61,7 @@
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, isGlassLite, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
@@ -1062,10 +1062,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     }
   }
 
+  let liteTrigger = false
   const setTrigger = (canvas: HTMLCanvasElement | null) => {
     const el = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    engine = getGlassEngine()
+    liteTrigger = isGlassLite(el)
+    engine = liteTrigger ? null : getGlassEngine()
     if (!canvas || !el || !ctx || !engine) return () => {}
     const e = engine
     host = el
@@ -1507,7 +1509,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const el = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
     if (!canvas || !el || !ctx) return () => {}
-    const e = getGlassEngine()
+    const e = liteTrigger || isGlassLite(el) || isGlassLite(host) ? null : getGlassEngine()
     if (!e) {
       el.dataset.glassOff = ''
       return () => {}

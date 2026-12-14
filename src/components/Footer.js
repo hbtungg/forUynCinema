@@ -28,10 +28,11 @@ function Footer() {
 
   return (
     <footer
-      className="w-full px-[var(--cinema-gutter)] pt-10 pb-6 md:pb-8 select-none"
+      data-glass-lite=""
+      className="w-full pt-8 pb-6 md:pb-8 select-none"
       style={{ fontFamily: 'var(--font-main)' }}
     >
-      <div className="mx-auto max-w-[1600px] rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.045] to-white/[0.015] px-6 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_48px_rgba(0,0,0,0.35)] sm:px-8 sm:py-8 lg:px-10">
+      <div className="w-full rounded-[17px] border border-white/10 bg-gradient-to-b from-white/[0.045] to-white/[0.015] px-6 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_48px_rgba(0,0,0,0.35)] sm:px-8 sm:py-8 lg:px-10">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.5fr_1fr_1fr] lg:gap-12">
           {/* Cột 1 — Thương hiệu */}
           <div className="space-y-3">

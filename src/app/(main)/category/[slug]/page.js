@@ -4,6 +4,8 @@ import MovieCard from '@/components/MovieCard';
 import { ArrowLeft } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 
+export const revalidate = 300;
+
 // 1. BẢNG TRA CỨU TÊN THỂ LOẠI CÓ DẤU CHUẨN ĐIỆN ẢNH
 const categoryMap = {
   'hanh-dong': 'Hành Động',
@@ -96,7 +98,7 @@ export default async function CategoryPage({ params, searchParams }) {
 
   return (
     /* 🚀 FIX CHÍ MẠNG: Đổi sang bg-transparent lộ Shader, gạt bỏ hoàn toàn Header/Footer thừa nội bộ */
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div data-glass-lite="" className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
       <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
         

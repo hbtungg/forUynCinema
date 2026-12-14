@@ -90,7 +90,7 @@ select option { background: #0b0b0b; color: #fff; }
   --app-header-height: 64px;
   --header-top: max(8px, env(safe-area-inset-top, 0px));
   --header-clearance: calc(var(--app-header-height) + var(--header-top));
-  --app-dock-clearance: calc(96px + env(safe-area-inset-bottom, 0px));
+  --app-dock-clearance: calc(104px + env(safe-area-inset-bottom, 0px));
   --cinema-gutter: clamp(12px, 2.5vw, 32px);
 }
 html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px); }
@@ -98,6 +98,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 .app-main {
   min-width: 0;
   padding: calc(var(--header-clearance) + var(--main-top)) var(--hero-edge-right) 24px calc(var(--rail-offset) + var(--hero-edge-left));
+  transition: padding-left 200ms var(--ease-refined);
 }
 .floating-navigation {
   left: max(8px, env(safe-area-inset-left, 0px));
@@ -113,22 +114,23 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   :root { --app-header-height: 48px; }
 }
 .cinema-hero {
-  height: calc(clamp(280px, 92vw, 410px) + var(--hero-top-bleed));
-  margin: calc(-1 * var(--hero-top-bleed)) calc(-1 * var(--hero-edge-right)) 0 calc(-1 * (var(--rail-offset) + var(--hero-edge-left)));
-  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  height: clamp(320px, 88vw, 430px);
+  width: 100%;
+  margin: 0;
+  border-radius: 17px;
 }
 .cinema-hero-scrim {
   background: linear-gradient(0deg, #080808 0%, rgb(5 5 5 / .78) 21%, rgb(5 5 5 / .12) 53%, transparent 76%);
 }
 .hero-controls {
-  right: calc(var(--hero-edge-right) + 4px);
+  right: 16px;
 }
 @media (min-width: 768px) {
-  .cinema-hero { height: calc(clamp(340px, 40vw, 550px) + var(--hero-top-bleed)); }
+  .cinema-hero { height: clamp(360px, 40vw, 540px); }
   .cinema-hero-scrim {
     background:
       linear-gradient(0deg, #080808, transparent 34%),
-      linear-gradient(90deg, rgb(5 5 5 / .12) 0%, rgb(5 5 5 / .68) 18%, rgb(5 5 5 / .42) 46%, transparent 82%);
+      linear-gradient(90deg, rgb(5 5 5 / .78) 0%, rgb(5 5 5 / .52) 42%, transparent 82%);
   }
 }
 .film-rail, .film-genre-rail {
@@ -191,16 +193,20 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 /* The hero is part of the page, so its artwork is the backdrop for the fixed chrome. */
 .app-shell {
   --rail-offset: 0px;
-  --main-top: 22px;
+  --main-top: 12px;
   --hero-top-bleed: calc(var(--header-clearance) + var(--main-top));
-  --hero-edge-left: max(var(--cinema-gutter), env(safe-area-inset-left, 0px));
-  --hero-edge-right: max(var(--cinema-gutter), env(safe-area-inset-right, 0px));
+  --hero-edge-left: max(8px, env(safe-area-inset-left, 0px));
+  --hero-edge-right: max(8px, env(safe-area-inset-right, 0px));
   background:
     radial-gradient(ellipse 65% 440px at 0% 260px, rgb(255 255 255 / .085), transparent),
     linear-gradient(100deg, #121212 0%, #090909 36%, #080808 78%);
 }
-.app-content { padding: 0; }
-.app-footer-offset { padding-left: var(--rail-offset); }
+.app-content { padding-inline: 0; padding-top: 0; }
+.app-footer-offset {
+  padding-left: calc(var(--rail-offset) + var(--hero-edge-left));
+  padding-right: var(--hero-edge-right);
+  transition: padding-left 200ms var(--ease-refined);
+}
 .app-header {
   top: var(--header-top);
   left: max(8px, env(safe-area-inset-left, 0px));
@@ -235,27 +241,51 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
     inset 0 -1px 0 rgb(255 255 255 / .05),
     0 12px 32px rgb(0 0 0 / .32);
 }
+/* Crisp CSS frosted glass polish for lite subtrees (watch, admin, secondary controls) and mobile fallback. */
+[data-glass-lite] [data-glass-host]:not([data-glass-ready]) {
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14);
+  transition: transform 160ms var(--ease-refined), background-color 160ms var(--ease-refined), border-color 160ms var(--ease-refined);
+}
+[data-glass-lite] [data-glass-host]:not([data-glass-ready]):active {
+  transform: scale(0.97);
+}
+@media (max-width: 767px) {
+  [data-glass-host]:not([data-glass-ready]) {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .14);
+    transition: transform 150ms var(--ease-refined), background-color 150ms var(--ease-refined);
+  }
+  [data-glass-host]:not([data-glass-ready]):active {
+    transform: scale(0.97);
+  }
+}
 @media (min-width: 768px) {
   :root {
     --header-top: max(12px, env(safe-area-inset-top, 0px));
     --header-clearance: calc(var(--app-header-height) + var(--header-top));
   }
-  .app-shell { --rail-offset: 84px; }
+  .app-shell {
+    --main-top: 14px;
+    --rail-offset: calc(74px + max(12px, env(safe-area-inset-left, 0px)));
+    --hero-edge-left: 0px;
+    --hero-edge-right: max(12px, env(safe-area-inset-right, 0px));
+  }
   .app-header {
     left: max(12px, env(safe-area-inset-left, 0px));
     right: max(12px, env(safe-area-inset-right, 0px));
   }
 }
 @media (min-width: 1280px) {
-  .app-shell[data-rail-expanded="true"] { --rail-offset: 270px; }
+  .app-shell[data-rail-expanded="true"] {
+    --rail-offset: calc(254px + max(12px, env(safe-area-inset-left, 0px)));
+  }
 }
 .cinema-hero-copy {
-  padding: var(--header-clearance) clamp(16px, 4vw, 54px) 70px;
-  padding-left: calc(var(--rail-offset) + var(--hero-edge-left) + clamp(16px, 4vw, 54px));
-  padding-right: calc(var(--hero-edge-right) + clamp(16px, 4vw, 54px));
+  padding: clamp(20px, 3vw, 44px) clamp(16px, 4vw, 48px) 72px;
 }
 @media (min-width: 768px) {
-  .cinema-hero-copy { padding-bottom: 42px; }
+  .cinema-hero-copy { padding-bottom: 44px; }
 }
 
 /* Poster overlays — Header and Sidebar use real WebGL2 Liquid Glass surfaces. */
@@ -277,5 +307,5 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 html { scroll-padding-bottom: var(--app-dock-clearance); }
 @media (min-width: 768px) { html { scroll-padding-bottom: 12px; } }
 @media (max-width: 639px) {
-  .cinema-hero { height: calc(clamp(270px, 84vw, 380px) + var(--hero-top-bleed)); }
+  .cinema-hero { height: clamp(270px, 84vw, 380px); }
 }

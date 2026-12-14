@@ -1,10 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { A11y, Autoplay, EffectFade } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/effect-fade';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { getArtworkProps, getMovieArtwork } from '@/lib/movieArtwork';
@@ -55,80 +51,110 @@ function HeroArtwork({ movie, priority }) {
 
 export default function HeroSlider({ movies }) {
   const reduceMotion = useSyncExternalStore(subscribe, () => window.matchMedia(motionQuery).matches, () => true);
-  const slider = useRef(null);
-  const [paused, setPaused] = useState(false);
-  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
   const slides = movies.slice(0, 5);
+  const total = slides.length;
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
+  const touchStartX = useRef(null);
 
-  const handleSlideChange = (instance) => {
-    refreshGlassChrome();
-    const active = instance.activeIndex ?? 0;
-    const total = slides.length;
+  const safeActive = total > 0 ? activeIndex % total : 0;
+
+  const goTo = useCallback((nextIndex) => {
     if (total <= 1) return;
-    const next = (active + 1) % total;
-    const prev = (active - 1 + total) % total;
+    const normalized = ((nextIndex % total) + total) % total;
+    setActiveIndex(normalized);
+    const next = (normalized + 1) % total;
+    const prev = (normalized - 1 + total) % total;
     setLoadedSlides((current) => {
-      if (current.has(active) && current.has(next) && current.has(prev)) return current;
+      if (current.has(normalized) && current.has(next) && current.has(prev)) return current;
       const updated = new Set(current);
-      updated.add(active);
+      updated.add(normalized);
       updated.add(next);
       updated.add(prev);
       return updated;
     });
-  };
+    refreshGlassChrome();
+  }, [total]);
+
+  const slidePrev = useCallback(() => goTo(safeActive - 1), [goTo, safeActive]);
+  const slideNext = useCallback(() => goTo(safeActive + 1), [goTo, safeActive]);
 
   useEffect(() => {
-    const autoplay = slider.current?.autoplay;
-    if (!autoplay || slides.length < 2) return;
-    if (reduceMotion || paused) autoplay.stop();
-    else if (!autoplay.running) autoplay.start();
-  }, [reduceMotion, paused, slides.length]);
+    refreshGlassChrome();
+  }, []);
+
+  useEffect(() => {
+    if (total < 2 || reduceMotion || paused || hovered) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        goTo(safeActive + 1);
+      }
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [total, reduceMotion, paused, hovered, safeActive, goTo]);
 
   return (
-    <section className="cinema-hero relative overflow-hidden bg-surface-container" aria-label="Phim nổi bật">
-      <Swiper modules={[A11y, Autoplay, EffectFade]} className="h-full w-full"
-        effect="fade" fadeEffect={{ crossFade: true }}
-        rewind watchSlidesProgress
-        a11y={{ prevSlideMessage: 'Phim trước', nextSlideMessage: 'Phim tiếp theo' }}
-        onSwiper={instance => { slider.current = instance; requestAnimationFrame(refreshGlassChrome); }}
-        onSlideChange={handleSlideChange}
-        onSlideChangeTransitionEnd={refreshGlassChrome}
-        speed={reduceMotion ? 0 : 350}
-        autoplay={slides.length > 1 && { delay: 6500, disableOnInteraction: false, pauseOnMouseEnter: true }}>
-        {slides.map((movie, index) => (
-          <SwiperSlide key={movie.canonicalKey || movie.slug}>
-            {({ isActive }) => (
-              <div className="cinema-hero-copy relative flex h-full items-end md:items-center" inert={!isActive}>
-                {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
-                <div className="cinema-hero-scrim absolute inset-0" aria-hidden="true" />
-                <div className="relative w-full max-w-xl space-y-2 md:space-y-4">
-                  <p className="text-xs font-semibold tracking-[.15em] text-on-surface-variant uppercase">Phim nổi bật</p>
-                  <h2 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-4xl xl:text-5xl">{movie.name}</h2>
-                  <p className="text-sm text-on-surface-variant">{[movie.year, movie.time, movie.quality].filter(Boolean).join(' · ')}</p>
-                  {(movie.description || movie.content) && (
-                    <p className="hidden text-sm leading-relaxed text-on-surface-variant md:line-clamp-2">
-                      {(movie.description || movie.content).replace(/<[^>]*>/g, '')}
-                    </p>
+    <section
+      className="cinema-hero relative overflow-hidden bg-surface-container"
+      aria-label="Phim nổi bật"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        if (touchStartX.current === null || total < 2) return;
+        const deltaX = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+        touchStartX.current = null;
+        if (Math.abs(deltaX) > 48) {
+          if (deltaX < 0) slideNext();
+          else slidePrev();
+        }
+      }}
+    >
+      <div className="relative h-full w-full">
+        {slides.map((movie, index) => {
+          const isActive = index === safeActive;
+          return (
+            <div
+              key={movie.canonicalKey || movie.slug}
+              aria-hidden={!isActive}
+              inert={!isActive}
+              className={`cinema-hero-copy absolute inset-0 flex h-full items-end md:items-center ${
+                reduceMotion ? '' : 'transition-opacity duration-350 ease-out'
+              } ${isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'}`}
+            >
+              {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
+              <div className="cinema-hero-scrim absolute inset-0" aria-hidden="true" />
+              <div className="relative w-full max-w-xl space-y-2 md:space-y-4">
+                <p className="text-xs font-semibold tracking-[.15em] text-on-surface-variant uppercase">Phim nổi bật</p>
+                <h2 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-4xl xl:text-5xl">{movie.name}</h2>
+                <p className="text-sm text-on-surface-variant">{[movie.year, movie.time, movie.quality].filter(Boolean).join(' · ')}</p>
+                {(movie.description || movie.content) && (
+                  <p className="hidden text-sm leading-relaxed text-on-surface-variant md:line-clamp-2">
+                    {(movie.description || movie.content).replace(/<[^>]*>/g, '')}
+                  </p>
+                )}
+                <div className="flex min-h-12 flex-wrap items-center gap-3 pt-1">
+                  {isActive && (
+                    <>
+                      <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
+                        <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
+                      </GlassButton>
+                      <GlassButton asChild size="lg" material="clear">
+                        <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
+                      </GlassButton>
+                    </>
                   )}
-                  <div className="flex min-h-12 flex-wrap items-center gap-3 pt-1">
-                    {isActive && (
-                      <>
-                        <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
-                          <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
-                        </GlassButton>
-                        <GlassButton asChild size="lg" material="clear">
-                          <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
-                        </GlassButton>
-                      </>
-                    )}
-                  </div>
                 </div>
               </div>
-            )}
-          </SwiperSlide>
-        ))}
-      </Swiper>
-      {slides.length > 1 && (
+            </div>
+          );
+        })}
+      </div>
+      {total > 1 && (
         <div className="hero-controls absolute bottom-3.5 z-10 flex items-center gap-2">
           {!reduceMotion && (
             <GlassButton
@@ -149,13 +175,13 @@ export default function HeroSlider({ movies }) {
           >
             <GlassButtonGroupItem
               aria-label="Phim trước"
-              onClick={() => slider.current?.slidePrev()}
+              onClick={slidePrev}
             >
               <ChevronLeft />
             </GlassButtonGroupItem>
             <GlassButtonGroupItem
               aria-label="Phim tiếp theo"
-              onClick={() => slider.current?.slideNext()}
+              onClick={slideNext}
             >
               <ChevronRight />
             </GlassButtonGroupItem>

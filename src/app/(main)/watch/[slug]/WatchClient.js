@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import RelatedMovies from "@/components/RelatedMovies";
-import { getMovieDetail, getRelatedMovies } from "@/lib/clientMovies";
+import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from "@/lib/clientMovies";
 import WatchPlayer from "@/components/watch/WatchPlayer";
 import WatchMetadata from "@/components/watch/WatchMetadata";
 import WatchTabs from "@/components/watch/WatchTabs";
@@ -66,22 +66,36 @@ function WatchSkeleton() {
   );
 }
 
-export default function WatchClient({ slug }) {
+function mapMovieServers(rawMovie) {
+  const rawEps = rawMovie?.episodes || [];
+  return rawEps.map(srv => ({
+    server_name: srv.server_name || "Thuyết Minh",
+    items: srv.server_data || srv.items || [],
+  }));
+}
+
+export default function WatchClient({ slug, initialDetail = null }) {
   const { data: session } = useSession();
   const searchParams = useSearchParams();
   const router = useRouter();
-
-  const [movie, setMovie] = useState(null);
-  const [servers, setServers] = useState([]);
-  const [isFetching, setIsFetching] = useState(true);
-  const [relatedMovies, setRelatedMovies] = useState(null);
-  const isLg = useMediaQuery("(min-width: 1024px)");
 
   const epFromUrl = searchParams.get("ep");
   const [selectedProvider, setSelectedProvider] = useState(() => {
     const provider = searchParams.get('provider');
     return ['nguonc', 'kkphim'].includes(provider) ? provider : 'auto';
   });
+
+  const canUseInitial = Boolean(
+    initialDetail?.movie &&
+    (selectedProvider === 'auto' || selectedProvider === initialDetail.movie.provider)
+  );
+
+  const [movie, setMovie] = useState(() => (canUseInitial ? initialDetail.movie : null));
+  const [servers, setServers] = useState(() => (canUseInitial ? mapMovieServers(initialDetail.movie) : []));
+  const [isFetching, setIsFetching] = useState(() => !canUseInitial);
+  const [relatedMovies, setRelatedMovies] = useState(null);
+  const isLg = useMediaQuery("(min-width: 1024px)");
+
   const [selectedServer, setSelectedServer] = useState(0);
   const [selectedEpisode, setSelectedEpisode] = useState(0);
   const [activeChunk, setActiveChunk] = useState(0);
@@ -134,29 +148,36 @@ export default function WatchClient({ slug }) {
     async function fetchAll() {
       const { previousServerIndex, previousEpisodeIndex, previousEpisodeName, requestedEpisode, requestedServer, requestedServerName, requestedProvider } = getPreviousSelection();
 
-      setIsFetching(true);
-      setMovie(null);
-      setServers([]);
-      setSelectedServer(0);
-      setSelectedEpisode(0);
-      setActiveChunk(0);
-      setRelatedMovies(null);
+      const useInitialNow = Boolean(
+        retry === 0 &&
+        initialDetail?.movie &&
+        (selectedProvider === "auto" || selectedProvider === initialDetail.movie.provider)
+      );
+
+      if (!useInitialNow) {
+        setIsFetching(true);
+        setMovie(null);
+        setServers([]);
+        setSelectedServer(0);
+        setSelectedEpisode(0);
+        setActiveChunk(0);
+        setRelatedMovies(null);
+      }
       try {
-        const resDetail = await getMovieDetail(slug, selectedProvider === "auto" ? null : selectedProvider);
+        const resDetail = useInitialNow
+          ? initialDetail
+          : await getMovieDetail(slug, selectedProvider === "auto" ? null : selectedProvider);
         if (!active) return;
 
         if (resDetail?.movie) {
+          primeMovieDetailCache(slug, resDetail);
           setMovie(resDetail.movie);
           document.title = `${resDetail.movie.name} - Uynflix`;
 
-          const rawEps = resDetail.movie.episodes || [];
-          const mappedServers = rawEps.map(srv => ({
-            server_name: srv.server_name || "Thuyết Minh",
-            items: srv.server_data || srv.items || [],
-          }));
+          const mappedServers = mapMovieServers(resDetail.movie);
           setServers(mappedServers);
 
-          const categorySlug = resDetail.movie.category?.["2"]?.list?.[0]?.slug || "hanh-dong";
+          const categorySlug = resDetail.movie.category?.["2"]?.list?.[0]?.slug || resDetail.movie.category?.["3"]?.list?.[0]?.slug || "hanh-dong";
           getRelatedMovies(categorySlug, 6)
             .then(items => { if (active) setRelatedMovies(items || []); })
             .catch(() => { if (active) setRelatedMovies([]); });
@@ -210,7 +231,7 @@ export default function WatchClient({ slug }) {
 
     fetchAll();
     return () => { active = false; };
-  }, [slug, selectedProvider, retry]);
+  }, [slug, selectedProvider, retry, initialDetail]);
 
   useEffect(() => {
     if (!movie || !currentEp) return;
@@ -346,7 +367,7 @@ export default function WatchClient({ slug }) {
 
   return (
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased pb-24" style={{ fontFamily: "var(--font-main)" }}>
+    <div data-glass-lite="" className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased pb-4 md:pb-6" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* NÚT QUAY LẠI & TIÊU ĐỀ PHIM (NẰM TRÊN GRID 2 CỘT ĐỂ PLAYER & ASIDE THẲNG ĐỈNH) */}
       <div className="max-w-[1720px] mx-auto pt-2 pb-4 space-y-3">

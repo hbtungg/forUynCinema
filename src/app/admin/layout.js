@@ -36,7 +36,7 @@ export default function AdminLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#070709] text-zinc-100 flex flex-col lg:flex-row font-sans select-none overflow-hidden">
+    <div data-glass-lite="" className="min-h-screen bg-[#070709] text-zinc-100 flex flex-col lg:flex-row font-sans select-none overflow-hidden">
       
       {/* ── 🚀 SIDEBAR TRÊN PC: Đã sửa ĐỨNG IM CỐ ĐỊNH (h-screen sticky) & Ẩn trên Mobile ── */}
       <aside className="hidden lg:flex w-64 h-screen sticky top-0 border-r border-zinc-900 bg-[#0c0c0e] flex-col p-5 space-y-6 flex-shrink-0 z-30 justify-between">

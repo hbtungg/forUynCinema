@@ -49,6 +49,11 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="vi" className="dark" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://phimapi.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://img.phimapi.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://phim.nguonc.com" />
+      </head>
       <body
         className={`text-on-surface antialiased`}
         suppressHydrationWarning
