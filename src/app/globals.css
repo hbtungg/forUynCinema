@@ -295,7 +295,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   }
 }
 .cinema-hero-copy {
-  padding: clamp(20px, 3vw, 44px) clamp(16px, 4vw, 48px) 72px;
+  padding: clamp(20px, 3vw, 44px) clamp(16px, 4vw, 48px) 34px;
 }
 @media (min-width: 768px) {
   .cinema-hero-copy { padding-bottom: 44px; }

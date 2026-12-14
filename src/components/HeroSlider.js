@@ -142,13 +142,24 @@ export default function HeroSlider({ movies }) {
                     {(movie.description || movie.content).replace(/<[^>]*>/g, '')}
                   </p>
                 )}
-                <div className="flex min-h-12 flex-wrap items-center gap-3 pt-1">
+                <div className="flex min-h-11 flex-wrap items-center gap-2.5 pt-1 md:min-h-12 md:gap-3">
                   {isActive && (
                     <>
-                      <GlassButton asChild size="lg" material="tinted" className="bg-white text-black" icon={<Play />}>
+                      <GlassButton
+                        asChild
+                        size="lg"
+                        material="tinted"
+                        className="!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black"
+                        icon={<Play />}
+                      >
                         <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
                       </GlassButton>
-                      <GlassButton asChild size="lg" material="clear">
+                      <GlassButton
+                        asChild
+                        size="lg"
+                        material="clear"
+                        className="!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px]"
+                      >
                         <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
                       </GlassButton>
                     </>
@@ -160,40 +171,70 @@ export default function HeroSlider({ movies }) {
         })}
       </div>
       {total > 1 && (
-        <div className="hero-controls absolute bottom-3.5 z-10 flex items-center gap-2">
-          {!reduceMotion && (
-            <GlassButton
+        <>
+          {/* Mobile (< 768px): Dải chấm chỉ báo tinh gọn — chuyển slide bằng thao tác vuốt ngang */}
+          <div
+            className="absolute inset-x-0 bottom-2.5 z-10 flex items-center justify-center gap-1.5 md:hidden"
+            role="tablist"
+            aria-label="Chọn phim nổi bật"
+          >
+            {slides.map((movie, index) => {
+              const active = index === safeActive;
+              return (
+                <button
+                  key={movie.canonicalKey || movie.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
+                  onClick={() => goTo(index)}
+                  className="inline-flex h-5 items-center justify-center px-1 cursor-pointer"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-1 rounded-full transition-all duration-300 ${
+                      active ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tablet / Desktop (>= 768px): Cụm nút điều khiển Liquid Glass */}
+          <div className="hero-controls absolute bottom-3.5 z-10 hidden md:flex items-center gap-2">
+            {!reduceMotion && (
+              <GlassButton
+                size="md"
+                material="clear"
+                aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
+                icon={paused ? <Play /> : <Pause />}
+                className="!w-auto !px-4"
+                onClick={() => setPaused(value => !value)}
+              >
+                <span>{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
+              </GlassButton>
+            )}
+            <GlassButtonGroup
               size="md"
               material="clear"
-              aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
-              icon={paused ? <Play /> : <Pause />}
-              className="min-h-11 !w-11 !px-0 sm:min-h-10 sm:!w-auto sm:!px-4"
-              onClick={() => setPaused(value => !value)}
+              aria-label="Chuyển phim nổi bật"
             >
-              <span className="hidden sm:inline">{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
-            </GlassButton>
-          )}
-          <GlassButtonGroup
-            size="md"
-            material="clear"
-            aria-label="Chuyển phim nổi bật"
-          >
-            <GlassButtonGroupItem
-              aria-label="Phim trước"
-              className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
-              onClick={slidePrev}
-            >
-              <ChevronLeft />
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem
-              aria-label="Phim tiếp theo"
-              className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
-              onClick={slideNext}
-            >
-              <ChevronRight />
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
-        </div>
+              <GlassButtonGroupItem
+                aria-label="Phim trước"
+                onClick={slidePrev}
+              >
+                <ChevronLeft />
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
+                aria-label="Phim tiếp theo"
+                onClick={slideNext}
+              >
+                <ChevronRight />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+          </div>
+        </>
       )}
     </section>
   );
