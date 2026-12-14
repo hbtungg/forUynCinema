@@ -141,7 +141,7 @@ export default function UserMenu() {
             </button>
           )}
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           {themes.map((item) => {
             const active = theme === item.id;
             return (

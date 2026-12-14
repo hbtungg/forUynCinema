@@ -221,9 +221,10 @@
   transform: scale(0.97);
 }
 
-/* Netflix & Retro 80s: zero backdrop-filter on mobile chrome & flat/crisp fallback surfaces */
+/* Netflix, Retro 80s & Wap 9x: zero backdrop-filter on mobile chrome & flat/crisp fallback surfaces */
 :root[data-theme="netflix"] .mobile-liquid-glass,
-:root[data-theme="retro-80s"] .mobile-liquid-glass {
+:root[data-theme="retro-80s"] .mobile-liquid-glass,
+:root[data-theme="wap-9x"] .mobile-liquid-glass {
   background: var(--theme-chrome-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -233,14 +234,17 @@
 
 :root[data-theme="netflix"] [data-glass-host],
 :root[data-theme="retro-80s"] [data-glass-host],
+:root[data-theme="wap-9x"] [data-glass-host],
 :root[data-theme="netflix"] [class*="backdrop-blur"],
-:root[data-theme="retro-80s"] [class*="backdrop-blur"] {
+:root[data-theme="retro-80s"] [class*="backdrop-blur"],
+:root[data-theme="wap-9x"] [class*="backdrop-blur"] {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
 :root[data-theme="netflix"] [data-glass-host],
-:root[data-theme="retro-80s"] [data-glass-host] {
+:root[data-theme="retro-80s"] [data-glass-host],
+:root[data-theme="wap-9x"] [data-glass-host] {
   border-radius: var(--theme-radius-control);
 }
 
@@ -288,4 +292,246 @@
 /* Guarantee video player frame is isolated and crystal clear on all themes */
 .watch-frame {
   isolation: isolate;
+}
+
+/* ========================================================================= */
+/* THEME 4: GÓC NHỎ 9x (WAP / BLOG VIỆT NAM 2005–2010)                       */
+/* ========================================================================= */
+:root[data-theme="wap-9x"] {
+  color-scheme: light;
+
+  --font-main: Tahoma, Verdana, Arial, sans-serif;
+  --font-sans: Tahoma, Verdana, Arial, sans-serif;
+
+  --theme-bg: #08245a;
+  --theme-surface: #ffffff;
+  --theme-surface-container: #edf4ff;
+  --theme-surface-elevated: #dcebff;
+  --theme-surface-hover: rgb(42 106 212 / 0.14);
+  --theme-text: #0f2447;
+  --theme-text-muted: #3a5a8c;
+
+  --theme-accent: #2463c9;
+  --theme-accent-hover: #1a4fa8;
+  --theme-on-accent: #ffffff;
+  --theme-accent-secondary: #e11d74;
+
+  --theme-border: #7aa8eb;
+  --theme-border-strong: #2b6cd4;
+  --theme-focus-ring: #2463c9;
+  --theme-selection-bg: #2a6ad4;
+  --theme-selection-text: #ffffff;
+  --theme-scrollbar: #3c7ee0;
+
+  --matte-bg: #f6faff;
+  --matte-border: #6b9ce8;
+  --theme-panel-shadow: 0 3px 14px rgb(6 26 68 / 0.28);
+
+  --theme-radius-shell: 4px;
+  --theme-radius-card: 4px;
+  --theme-radius-poster: 3px;
+  --theme-radius-control: 3px;
+  --theme-radius-btn: 3px;
+  --theme-radius-badge: 2px;
+
+  --theme-font-body: Tahoma, Verdana, Arial, sans-serif;
+  --theme-font-display: Tahoma, Verdana, Arial, sans-serif;
+  --theme-font-mono: "Courier New", Courier, monospace;
+
+  --theme-shell-bg: linear-gradient(180deg, #061c47 0%, #0a2a68 50%, #071e4b 100%);
+  --theme-hero-scrim-mobile: linear-gradient(0deg, #08204d 0%, rgb(8 32 77 / 0.82) 24%, rgb(8 32 77 / 0.16) 56%, transparent 78%);
+  --theme-hero-scrim-desktop:
+    linear-gradient(0deg, #08204d 0%, transparent 38%),
+    linear-gradient(90deg, rgb(8 32 77 / 0.9) 0%, rgb(14 48 110 / 0.54) 44%, transparent 84%);
+  --theme-welcome-scrim: linear-gradient(90deg, rgb(8 32 77 / 0.92), rgb(18 60 130 / 0.45));
+
+  --theme-chrome-bg: linear-gradient(180deg, #63a4fb 0%, #2c6fd6 52%, #1b52b0 100%);
+  --theme-chrome-border: #9ec7ff;
+  --theme-chrome-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 4px 14px rgb(3 15 45 / 0.45);
+  --theme-nav-active-bg: linear-gradient(180deg, #ff5d9e 0%, #d91c68 100%);
+  --theme-nav-active-text: #ffffff;
+
+  --theme-poster-tag-bg: linear-gradient(180deg, #ff4757 0%, #c81d25 100%);
+  --theme-poster-tag-border: #ffd166;
+  --theme-poster-tag-text: #ffffff;
+  --theme-progress-track: #cbdcf7;
+  --theme-progress-fill: #e11d48;
+}
+
+/* Starry night blue sky + falling snowflakes wallpaper behind the portal frame */
+@keyframes wap-snowfall {
+  0% {
+    background-position: 0 0, 40px 20px, 15px 60px;
+  }
+  100% {
+    background-position: 0 240px, 40px 260px, 15px 180px;
+  }
+}
+
+@keyframes wap-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes wap-hot-blink {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 6px rgb(255 71 87 / 0.7);
+  }
+  50% {
+    opacity: 0.78;
+    box-shadow: 0 0 2px rgb(255 209 102 / 0.5);
+  }
+}
+
+:root[data-theme="wap-9x"] .app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(2px 2px at 24px 36px, rgb(255 255 255 / 0.85) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 96px 88px, rgb(186 225 255 / 0.75) 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 168px 142px, rgb(255 255 255 / 0.7) 50%, transparent 51%);
+  background-size: 200px 240px, 180px 240px, 220px 180px;
+  animation: wap-snowfall 16s linear infinite;
+}
+
+:root[data-theme="wap-9x"] .wap-marquee-track {
+  animation: wap-marquee-scroll 26s linear infinite;
+}
+:root[data-theme="wap-9x"] .wap-marquee:hover .wap-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Framed white portal container over the starry blue background */
+:root[data-theme="wap-9x"] .wap-portal-frame {
+  position: relative;
+  z-index: 1;
+  background: #f7faff;
+  color: #0f2447;
+  border: 2px solid #84b6ff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #1d51a6, 0 10px 28px rgb(3 15 45 / 0.5);
+  padding: 12px;
+}
+
+@media (min-width: 768px) {
+  :root[data-theme="wap-9x"] .wap-portal-frame {
+    padding: 16px;
+  }
+}
+
+/* Classic glossy 3D blue title bars for home/category sections */
+:root[data-theme="wap-9x"] .wap-portal-frame section > div > h2,
+:root[data-theme="wap-9x"] .wap-portal-frame section > h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, #5e9ff9 0%, #2a6ad4 52%, #1b50ab 100%);
+  color: #ffffff !important;
+  border: 1px solid #8cbdff;
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 0.875rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+
+:root[data-theme="wap-9x"] .wap-portal-frame section > div > h2::before,
+:root[data-theme="wap-9x"] .wap-portal-frame section > h2::before {
+  content: "»";
+  color: #ffe600;
+  font-weight: 800;
+}
+
+/* Blinking HOT/NEW micro-badge feel on poster tags */
+:root[data-theme="wap-9x"] .poster-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  animation: wap-hot-blink 1.8s ease-in-out infinite;
+}
+
+/* High-contrast portal text on light white/ice-blue surfaces (while keeping dark scrims/headers white) */
+:root[data-theme="wap-9x"] .wap-portal-frame .text-white,
+:root[data-theme="wap-9x"] .wap-portal-frame [class*="text-[#fff"],
+:root[data-theme="wap-9x"] .wap-portal-frame [class*="text-[#FAFAFA]"],
+:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-100,
+:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-200,
+:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-300,
+:root[data-theme="wap-9x"] .cinema-panel .text-white,
+:root[data-theme="wap-9x"] .cinema-panel .text-zinc-200,
+:root[data-theme="wap-9x"] .cinema-panel .text-zinc-300 {
+  color: #0f2447;
+}
+
+:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-400,
+:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-500,
+:root[data-theme="wap-9x"] .wap-portal-frame .text-on-surface-variant,
+:root[data-theme="wap-9x"] .cinema-panel .text-zinc-400 {
+  color: #3a5a8c;
+}
+
+:root[data-theme="wap-9x"] .wap-portal-frame a:hover h3 {
+  color: #d91c68;
+  text-decoration: underline;
+}
+
+/* Keep white text crisp inside dark overlays, hero banners, video frames, and glossy blue bars */
+:root[data-theme="wap-9x"] .cinema-hero,
+:root[data-theme="wap-9x"] .cinema-hero *,
+:root[data-theme="wap-9x"] .watch-frame,
+:root[data-theme="wap-9x"] .watch-frame *,
+:root[data-theme="wap-9x"] .continue-card-scrim,
+:root[data-theme="wap-9x"] .continue-card-scrim *,
+:root[data-theme="wap-9x"] .poster-tag,
+:root[data-theme="wap-9x"] .app-header .text-white,
+:root[data-theme="wap-9x"] .app-sidebar,
+:root[data-theme="wap-9x"] .floating-navigation {
+  color: #ffffff;
+}
+
+:root[data-theme="wap-9x"] .cinema-hero {
+  border: 2px solid #5c93e6;
+  box-shadow: 0 4px 16px rgb(8 36 90 / 0.25);
+}
+
+:root[data-theme="wap-9x"] .wap-portal-frame .bg-white\/\[0\.04\],
+:root[data-theme="wap-9x"] .wap-portal-frame .bg-white\/5,
+:root[data-theme="wap-9x"] .wap-portal-frame .bg-white\/10 {
+  background-color: #eaf2ff;
+  border-color: #8cbdff;
+}
+
+:root[data-theme="wap-9x"] .wap-portal-frame .border-white\/10,
+:root[data-theme="wap-9x"] .wap-portal-frame .border-white\/5,
+:root[data-theme="wap-9x"] .wap-portal-frame .border-white\/15 {
+  border-color: #9dc2f5;
+}
+
+:root[data-theme="wap-9x"] .app-footer-offset footer {
+  background: #f5f9ff;
+  color: #163a70;
+  border: 2px solid #84b6ff;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+:root[data-theme="wap-9x"] .app-footer-offset footer .text-white,
+:root[data-theme="wap-9x"] .app-footer-offset footer .text-zinc-300 {
+  color: #0f2447;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="wap-9x"] .app-shell::before,
+  :root[data-theme="wap-9x"] .wap-marquee-track,
+  :root[data-theme="wap-9x"] .poster-tag {
+    animation: none !important;
+  }
 }

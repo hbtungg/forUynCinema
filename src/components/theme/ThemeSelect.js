@@ -58,7 +58,9 @@ export function ThemeSelect({
       ? 'border border-white/15 bg-[#1f1f1f] text-white hover:bg-[#2a2a2a]'
       : theme === 'retro-80s'
         ? 'border-[1.5px] border-[#00f0ff]/60 bg-[#130926] text-[#f7f2ff] hover:border-[#ff2a85]'
-        : 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/16';
+        : theme === 'wap-9x'
+          ? 'border border-[#6b9ce8] bg-white text-[#0f2447] hover:border-[#2463c9]'
+          : 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/16';
 
   return (
     <Select

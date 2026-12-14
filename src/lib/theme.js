@@ -43,6 +43,19 @@ export const THEME_LIST = [
       border: '#00f0ff',
     },
   },
+  {
+    id: 'wap-9x',
+    label: 'Góc Nhỏ 9x',
+    shortLabel: 'Wap 9x',
+    description: 'Web/WAP 8x-9x Việt Nam 2005: khung xanh bóng, tuyết rơi & chữ chạy vàng',
+    themeColor: '#08245a',
+    preview: {
+      bg: '#08245a',
+      surface: '#f5f9ff',
+      accent: '#2a6ad4',
+      border: '#7ab3ff',
+    },
+  },
 ];
 
 export const THEME_IDS = THEME_LIST.map((item) => item.id);

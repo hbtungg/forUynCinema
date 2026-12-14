@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer'; // 🚀 1. ĐÃ THÊM: Import Footer vào Layout tổng
 import AchievementToast from '@/components/AchievementToast';
+import Wap9xBanner from '@/components/theme/Wap9xBanner';
 
 export default function MainLayout({ children }) {
   // Quản lý trạng thái thu gọn Sidebar tập trung (w-16 thu nhỏ = true)
@@ -36,7 +37,10 @@ export default function MainLayout({ children }) {
       >
         {/* Ruột nội dung chính chứa các khay phim */}
         <main className="app-main flex-grow relative">
-          {children}
+          <div className="wap-portal-frame">
+            <Wap9xBanner />
+            {children}
+          </div>
         </main>
 
         {/* 🚀 2. ĐÃ THÊM VỊ TRÍ MỚI: Footer chốt chặn dưới cùng, trải rộng 100% bên phải Sidebar */}

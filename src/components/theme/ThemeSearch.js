@@ -118,7 +118,9 @@ export function ThemeSearch({
       ? 'border border-white/15 bg-[#181818] focus-within:border-[#e50914]'
       : theme === 'retro-80s'
         ? 'border-[1.5px] border-[#00f0ff]/60 bg-[#130926] focus-within:border-[#ff2a85] focus-within:shadow-[0_0_12px_rgba(255,42,133,0.3)]'
-        : 'border border-white/15 bg-white/10 backdrop-blur-md focus-within:border-white/35';
+        : theme === 'wap-9x'
+          ? 'border border-[#9ec7ff] bg-white !text-[#0f2447] focus-within:border-[#ffe600]'
+          : 'border border-white/15 bg-white/10 backdrop-blur-md focus-within:border-white/35';
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
