@@ -273,6 +273,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const loadedRoomSlugRef = useRef(initialMovieDetail?.movie ? (initialRoomMeta?.movieSlug || '') : '');
   const syncedHostProviderRef = useRef('');
   const danmakuEnabledRef = useRef(danmakuEnabled);
+  const roomPlaybackRef = useRef(room?.playback || null);
+  const wpHistoryRef = useRef({ lastSig: '', lastPos: null, accSec: 0 });
+
+  useEffect(() => {
+    roomPlaybackRef.current = room?.playback || null;
+  }, [room?.playback]);
 
   useEffect(() => {
     danmakuEnabledRef.current = danmakuEnabled;
@@ -297,7 +303,154 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const episodeChunks = useMemo(() => chunkEpisodes(currentEpisodes, 20), [currentEpisodes]);
   const currentEp = useMemo(() => currentEpisodes[selectedEpisode] || null, [currentEpisodes, selectedEpisode]);
   const epName = currentEp?.name || room?.episodeSlug || '';
+  const accountEmail = session?.user?.email || '';
   const loginHref = useMemo(() => authHref('/login', `/watch-party/${encodeURIComponent(roomCode)}`), [roomCode]);
+
+  // Persist watch history & accumulate XP/achievements for all logged-in users in the room
+  useEffect(() => {
+    if (!accountEmail || roomStatus !== 'active' || !movie || !currentEp) return undefined;
+
+    const movieSlug = movie.slug || room?.movieSlug || '';
+    if (!movieSlug) return undefined;
+
+    const serverName = servers[selectedServer]?.server_name || room?.serverName || '';
+    const epNameValue = currentEp.name || room?.episodeSlug || '1';
+    wpHistoryRef.current = { lastSig: '', lastPos: null, accSec: 0 };
+
+    let saveInFlight = false;
+
+    const getPlaybackSnapshot = () => {
+      const video = videoElRef.current;
+      if (playerMode === 'hls' && video && Number.isFinite(video.currentTime)) {
+        const positionSeconds = Math.max(0, Math.floor(video.currentTime));
+        const durationSeconds = Number.isFinite(video.duration) && video.duration > 0
+          ? Math.floor(video.duration)
+          : undefined;
+        return { positionSeconds, durationSeconds };
+      }
+      const remote = roomPlaybackRef.current;
+      if (remote && Number.isFinite(Number(remote.currentTime))) {
+        return {
+          positionSeconds: Math.max(0, Math.floor(Number(remote.currentTime))),
+          durationSeconds: undefined,
+        };
+      }
+      return { positionSeconds: 0, durationSeconds: undefined };
+    };
+
+    const sampleProgress = () => {
+      if (document.visibilityState !== 'visible') return;
+      const track = wpHistoryRef.current;
+      if (playerMode === 'hls') {
+        const video = videoElRef.current;
+        if (video && !video.paused && !video.ended && Number.isFinite(video.currentTime)) {
+          const pos = video.currentTime;
+          if (track.lastPos !== null) {
+            const diff = pos - track.lastPos;
+            if (diff > 0 && diff <= 5) {
+              track.accSec += diff;
+            }
+          }
+          track.lastPos = pos;
+        } else if (video && Number.isFinite(video.currentTime)) {
+          track.lastPos = video.currentTime;
+        }
+      } else if (roomPlaybackRef.current?.isPlaying) {
+        track.accSec += 1;
+      }
+    };
+
+    const persistProgress = (useKeepalive = false) => {
+      if (!useKeepalive && saveInFlight) return;
+      const track = wpHistoryRef.current;
+      const snap = getPlaybackSnapshot();
+      const deltaSeconds = Math.floor(track.accSec);
+      const signature = `${movieSlug}|${epNameValue}|${selectedServer}|${snap.positionSeconds}`;
+
+      if (signature === track.lastSig && deltaSeconds <= 0) return;
+      track.lastSig = signature;
+      if (deltaSeconds > 0) {
+        track.accSec = Math.max(0, track.accSec - deltaSeconds);
+      }
+
+      const item = {
+        slug: movieSlug,
+        provider: movie.provider || 'nguonc',
+        providerSlug: movie.providerSlug || movieSlug,
+        canonicalKey: movie.canonicalKey || `${movie.origin_name || movie.name || movieSlug}-${movie.year || ''}`,
+        name: movie.name || room?.movieName || movieSlug,
+        origin_name: movie.origin_name || movie.original_name || '',
+        year: movie.year || '',
+        thumb_url: movie.thumb_url || movie.poster_url || '',
+        poster_url: movie.poster_url || movie.thumb_url || '',
+        time: new Date().toLocaleDateString('vi-VN'),
+        episode: epNameValue,
+        episodeIndex: selectedEpisode,
+        serverIndex: selectedServer,
+        serverName,
+        positionSeconds: snap.positionSeconds,
+        ...(snap.durationSeconds !== undefined ? { durationSeconds: snap.durationSeconds } : {}),
+      };
+
+      saveInFlight = true;
+      const controller = useKeepalive ? null : new AbortController();
+      const timeoutId = controller ? window.setTimeout(() => controller.abort(), 8000) : null;
+
+      fetch('/api/history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ movie: item, watchedDeltaSeconds: deltaSeconds }),
+        keepalive: useKeepalive,
+        ...(controller ? { signal: controller.signal } : {}),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            window.dispatchEvent(new Event('historyUpdated'));
+            if (!useKeepalive) {
+              try {
+                const payload = await res.json();
+                const unlocked = payload?.gamification?.newlyUnlocked;
+                if (Array.isArray(unlocked) && unlocked.length > 0) {
+                  window.dispatchEvent(new CustomEvent('uyn:achievement-unlocked', { detail: unlocked }));
+                }
+              } catch {}
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (timeoutId) window.clearTimeout(timeoutId);
+          saveInFlight = false;
+        });
+    };
+
+    const flushProgress = () => {
+      const snap = getPlaybackSnapshot();
+      if (snap.positionSeconds > 0 || wpHistoryRef.current.accSec >= 5 || wpHistoryRef.current.lastSig !== '') {
+        persistProgress(true);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushProgress();
+    };
+
+    const sampleTimer = window.setInterval(sampleProgress, 1000);
+    const saveTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') persistProgress(false);
+    }, 30000);
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', flushProgress);
+
+    return () => {
+      window.clearInterval(sampleTimer);
+      window.clearInterval(saveTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', flushProgress);
+      flushProgress();
+    };
+  }, [accountEmail, roomStatus, movie, currentEp, servers, selectedServer, selectedEpisode, playerMode, room?.movieSlug, room?.movieName, room?.serverName, room?.episodeSlug]);
 
   const enqueueDanmaku = useCallback((incomingMessages) => {
     if (!danmakuEnabledRef.current || !incomingMessages.length) return;
