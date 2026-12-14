@@ -134,11 +134,13 @@ async function loadRouteModule(relativePath) {
   const fileUrl = new URL(relativePath, import.meta.url);
   const raw = await readFile(fileUrl, 'utf8');
   const watchPartyUrl = new URL('../src/lib/watchParty.js', import.meta.url).href;
+  const rateLimitUrl = new URL('../src/lib/rateLimit.js', import.meta.url).href;
   const transformed = raw
     .replace("import { NextResponse } from 'next/server';", 'const NextResponse = { json: (data, init = {}) => new Response(JSON.stringify(data), { status: init.status || 200, headers: { "Content-Type": "application/json", ...(init.headers || {}) } }) };')
     .replace("import { getDb } from '@/lib/mongodb';", 'const getDb = () => globalThis.__wpDb;')
     .replace("import { apiError, requireUserSession, validMovieKey } from '@/lib/userApi';", 'const { apiError, requireUserSession, validMovieKey } = globalThis.__wpUserApi;')
     .replace("import { apiError, requireUserSession } from '@/lib/userApi';", 'const { apiError, requireUserSession } = globalThis.__wpUserApi;')
+    .replace("from '@/lib/rateLimit'", `from '${rateLimitUrl}'`)
     .replace("from '@/lib/watchParty'", `from '${watchPartyUrl}'`);
 
   return import('data:text/javascript;base64,' + Buffer.from(transformed).toString('base64'));

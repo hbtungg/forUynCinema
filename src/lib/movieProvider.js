@@ -5,11 +5,13 @@ const SERVER_FETCH_TIMEOUT = 3500;
 const CLIENT_NGUONC_TIMEOUT = 4000;
 const SERVER_NGUONC_TIMEOUT = 2500;
 const NGUONC_COOLDOWN_MS = 60 * 1000;
+const KKPHIM_COOLDOWN_MS = 45 * 1000;
 const HEDGE_DELAY_MS = 450;
 const CLIENT_CACHE_TTL_MS = 3 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 60;
 
 let nguoncBlockedUntil = 0;
+let kkphimBlockedUntil = 0;
 
 const clientMemoryCache = new Map();
 const clientInFlight = new Map();
@@ -49,11 +51,11 @@ export function primeMovieDetailCache(slug, data) {
   }
 }
 
-async function withClientCache(key, loader, { skipCache = false } = {}) {
+async function withClientCache(key, loader, { skipCache = false, skipInFlight = false } = {}) {
   if (!isBrowser() || skipCache) return loader();
   const cached = readClientCache(key);
   if (cached) return cached;
-  if (clientInFlight.has(key)) return clientInFlight.get(key);
+  if (!skipInFlight && clientInFlight.has(key)) return clientInFlight.get(key);
 
   const promise = Promise.resolve()
     .then(loader)
@@ -64,10 +66,10 @@ async function withClientCache(key, loader, { skipCache = false } = {}) {
       return result;
     })
     .finally(() => {
-      clientInFlight.delete(key);
+      if (!skipInFlight) clientInFlight.delete(key);
     });
 
-  clientInFlight.set(key, promise);
+  if (!skipInFlight) clientInFlight.set(key, promise);
   return promise;
 }
 
@@ -119,24 +121,46 @@ function withTimeout(ms) {
   return { controller, timeout };
 }
 
+function parseRetryAfterMs(headerValue, fallbackMs) {
+  if (!headerValue) return fallbackMs;
+  const seconds = Number(headerValue);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.min(120 * 1000, Math.max(15 * 1000, Math.round(seconds * 1000)));
+  }
+  return fallbackMs;
+}
+
 async function safeFetchJson(url, options = {}) {
+  const { timeout: customTimeout, signal: externalSignal, provider, ...fetchOptions } = options;
   const defaultTimeout = isBrowser() ? CLIENT_FETCH_TIMEOUT : SERVER_FETCH_TIMEOUT;
-  const { controller, timeout } = withTimeout(options.timeout || defaultTimeout);
-  const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
+  const { controller, timeout } = withTimeout(customTimeout || defaultTimeout);
+  const signal = externalSignal ? AbortSignal.any([externalSignal, controller.signal]) : controller.signal;
   const serverCacheOptions =
-    typeof window === "undefined" && !options.cache
-      ? { next: options.next ?? { revalidate: 300 } }
+    typeof window === "undefined" && !fetchOptions.cache
+      ? { next: fetchOptions.next ?? { revalidate: 300 } }
       : {};
   try {
     const res = await fetch(url, {
       ...serverCacheOptions,
-      ...options,
+      ...fetchOptions,
       signal,
       headers: {
         Accept: "application/json",
-        ...options.headers,
+        ...fetchOptions.headers,
       },
     });
+    if (res.status === 429) {
+      const retryMs = parseRetryAfterMs(
+        res.headers.get("retry-after"),
+        provider === "kkphim" ? KKPHIM_COOLDOWN_MS : NGUONC_COOLDOWN_MS
+      );
+      if (provider === "kkphim") {
+        kkphimBlockedUntil = Date.now() + retryMs;
+      } else if (provider === "nguonc") {
+        nguoncBlockedUntil = Date.now() + retryMs;
+      }
+      return null;
+    }
     if (!res.ok) return null;
     const contentType = res.headers.get("content-type") || "";
     if (!contentType.includes("application/json")) return null;
@@ -339,6 +363,7 @@ function normalizeDetailResponse(data, provider = "nguonc") {
 async function fetchNguonc(path, params = {}, options) {
   if (Date.now() < nguoncBlockedUntil) return null;
   const data = await safeFetchJson(buildNguoncUrl(path, params), {
+    provider: "nguonc",
     timeout: isBrowser() ? CLIENT_NGUONC_TIMEOUT : SERVER_NGUONC_TIMEOUT,
     ...options,
   });
@@ -349,7 +374,11 @@ async function fetchNguonc(path, params = {}, options) {
 }
 
 async function fetchKkphim(path, params = {}, options) {
-  const data = await safeFetchJson(buildUrl(KKPHIM_API, path, params), options);
+  if (Date.now() < kkphimBlockedUntil) return null;
+  const data = await safeFetchJson(buildUrl(KKPHIM_API, path, params), {
+    provider: "kkphim",
+    ...options,
+  });
   return data;
 }
 
@@ -473,9 +502,10 @@ async function withHedgedFallback({ firstProvider, secondProvider, loaders, norm
 }
 
 async function withFallback({ nguonc, kkphim, normalize, empty, signal, distinguishUnavailable }) {
-  // On server (Vercel/Node), phim.nguonc.com is frequently Cloudflare-blocked; prefer KKPhim first.
-  const firstProvider = isBrowser() ? "nguonc" : "kkphim";
-  const secondProvider = firstProvider === "nguonc" ? "kkphim" : "nguonc";
+  // Prefer KKPhim first on both Server (avoids Cloudflare blocks on phim.nguonc.com)
+  // and Browser (direct User IP fetch to phimapi.com instead of routing every user through Vercel /api/movies).
+  const firstProvider = "kkphim";
+  const secondProvider = "nguonc";
   return withHedgedFallback({
     firstProvider,
     secondProvider,
@@ -542,48 +572,56 @@ function normalizedMovieHasM3u8(detail) {
   });
 }
 
-export async function getProviderMovieDetailWithHls(slug, movieName = "", preferredProvider = null) {
+export async function getProviderMovieDetailWithHls(slug, movieName = "", preferredProvider = null, options = {}) {
   const cacheKey = `detail-hls:${preferredProvider || "auto"}:${slug}`;
-  const result = await withClientCache(cacheKey, async () => {
-    // 1. Always try KKPhim direct slug first unless user explicitly forced nguonc
-    if (preferredProvider !== "nguonc") {
-      const kkDirect = await runProviderCall("kkphim", () => fetchKkphim(`phim/${slug}`), normalizeDetailResponse);
-      if (kkDirect.valid && normalizedMovieHasM3u8(kkDirect.normalized)) {
-        return kkDirect.normalized;
-      }
+  const result = await withClientCache(
+    cacheKey,
+    async () => {
+      // 1. Always try KKPhim direct slug first unless user explicitly forced nguonc
+      if (preferredProvider !== "nguonc") {
+        const kkDirect = await runProviderCall("kkphim", () => fetchKkphim(`phim/${slug}`, {}, options), normalizeDetailResponse);
+        if (kkDirect.valid && normalizedMovieHasM3u8(kkDirect.normalized)) {
+          return kkDirect.normalized;
+        }
 
-      // 2. If KKPhim missed due to slug mismatch between NguonC & KKPhim, search KKPhim by title
-      const cleanName = String(movieName || "").trim();
-      if (cleanName && cleanName.toLowerCase() !== String(slug || "").toLowerCase()) {
-        const searchRaw = await fetchKkphim("v1/api/tim-kiem", { keyword: cleanName, page: 1, limit: 6 });
-        const searchNorm = searchRaw ? normalizeListResponse(searchRaw, "kkphim") : null;
-        const candidates = searchNorm?.items || [];
-        const targetNorm = normalizeTitleForMatch(cleanName);
-        const match = candidates.find((item) => {
-          const n1 = normalizeTitleForMatch(item.name);
-          const n2 = normalizeTitleForMatch(item.origin_name);
-          return (n1 && n1 === targetNorm) || (n2 && n2 === targetNorm);
-        }) || candidates.find((item) => {
-          const n1 = normalizeTitleForMatch(item.name);
-          return n1 && targetNorm && (n1.includes(targetNorm) || targetNorm.includes(n1));
-        });
+        // 2. If KKPhim missed due to slug mismatch between NguonC & KKPhim, search KKPhim by title
+        const cleanName = String(movieName || "").trim();
+        if (!options?.signal?.aborted && cleanName && cleanName.toLowerCase() !== String(slug || "").toLowerCase()) {
+          const searchRaw = await fetchKkphim("v1/api/tim-kiem", { keyword: cleanName, page: 1, limit: 6 }, options);
+          const searchNorm = searchRaw ? normalizeListResponse(searchRaw, "kkphim") : null;
+          const candidates = searchNorm?.items || [];
+          const targetNorm = normalizeTitleForMatch(cleanName);
+          const match = candidates.find((item) => {
+            const n1 = normalizeTitleForMatch(item.name);
+            const n2 = normalizeTitleForMatch(item.origin_name);
+            return (n1 && n1 === targetNorm) || (n2 && n2 === targetNorm);
+          }) || candidates.find((item) => {
+            const n1 = normalizeTitleForMatch(item.name);
+            return n1 && targetNorm && (n1.includes(targetNorm) || targetNorm.includes(n1));
+          });
 
-        if (match?.slug && match.slug !== slug) {
-          const kkByTitle = await runProviderCall("kkphim", () => fetchKkphim(`phim/${match.slug}`), normalizeDetailResponse);
-          if (kkByTitle.valid && normalizedMovieHasM3u8(kkByTitle.normalized)) {
-            return kkByTitle.normalized;
+          if (!options?.signal?.aborted && match?.slug && match.slug !== slug) {
+            const kkByTitle = await runProviderCall("kkphim", () => fetchKkphim(`phim/${match.slug}`, {}, options), normalizeDetailResponse);
+            if (kkByTitle.valid && normalizedMovieHasM3u8(kkByTitle.normalized)) {
+              return kkByTitle.normalized;
+            }
           }
+        }
+
+        if (kkDirect.valid) {
+          return kkDirect.normalized;
         }
       }
 
-      if (kkDirect.valid) {
-        return kkDirect.normalized;
+      if (options?.signal?.aborted) {
+        return { movie: null, episodes: [], source: "empty" };
       }
-    }
 
-    // 3. Fallback to standard preferred provider lookup
-    return getProviderMovieDetail(slug, preferredProvider);
-  });
+      // 3. Fallback to standard preferred provider lookup
+      return getProviderMovieDetail(slug, preferredProvider, options);
+    },
+    { skipInFlight: Boolean(options?.signal) }
+  );
 
   if (isBrowser() && result?.movie) {
     primeMovieDetailCache(slug, result);
@@ -591,16 +629,19 @@ export async function getProviderMovieDetailWithHls(slug, movieName = "", prefer
   return result;
 }
 
-export async function getProviderMovieDetail(slug, preferredProvider = null) {
+export async function getProviderMovieDetail(slug, preferredProvider = null, options = {}) {
   const cacheKey = `detail:${preferredProvider || "auto"}:${slug}`;
-  const result = await withClientCache(cacheKey, () =>
-    withPreferredFallback({
-      preferredProvider,
-      nguonc: () => fetchNguonc(`film/${slug}`),
-      kkphim: () => fetchKkphim(`phim/${slug}`),
-      normalize: normalizeDetailResponse,
-      empty: { movie: null, episodes: [], source: "empty" },
-    })
+  const result = await withClientCache(
+    cacheKey,
+    () =>
+      withPreferredFallback({
+        preferredProvider,
+        nguonc: () => fetchNguonc(`film/${slug}`, {}, options),
+        kkphim: () => fetchKkphim(`phim/${slug}`, {}, options),
+        normalize: normalizeDetailResponse,
+        empty: { movie: null, episodes: [], source: "empty" },
+      }),
+    { skipInFlight: Boolean(options?.signal) }
   );
   if (isBrowser() && result?.movie) {
     primeMovieDetailCache(slug, result);
@@ -609,14 +650,20 @@ export async function getProviderMovieDetail(slug, preferredProvider = null) {
 }
 
 export async function searchProviderMovies(keyword, page = 1, options) {
-  return withFallback({
-    nguonc: () => fetchNguonc("films/search", { keyword, page }, options),
-    kkphim: () => fetchKkphim("v1/api/tim-kiem", { keyword, page, limit: 24 }, options),
-    signal: options?.signal,
-    distinguishUnavailable: options?.distinguishUnavailable,
-    normalize: normalizeListResponse,
-    empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
-  });
+  const cacheKey = `search:${String(keyword || "").trim().toLowerCase()}:${page}`;
+  return withClientCache(
+    cacheKey,
+    () =>
+      withFallback({
+        nguonc: () => fetchNguonc("films/search", { keyword, page }, options),
+        kkphim: () => fetchKkphim("v1/api/tim-kiem", { keyword, page, limit: 24 }, options),
+        signal: options?.signal,
+        distinguishUnavailable: options?.distinguishUnavailable,
+        normalize: normalizeListResponse,
+        empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
+      }),
+    { skipInFlight: Boolean(options?.signal) }
+  );
 }
 
 export async function getProviderMoviesByCategory(slug, page = 1, type = "", options) {
@@ -630,7 +677,7 @@ export async function getProviderMoviesByCategory(slug, page = 1, type = "", opt
         normalize: normalizeListResponse,
         empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
       }),
-    { skipCache: Boolean(options?.signal) }
+    { skipInFlight: Boolean(options?.signal) }
   );
 }
 
@@ -673,31 +720,19 @@ export async function getProviderList(typeList, page = 1) {
 }
 
 export async function getProviderCategories() {
-  if (!isBrowser()) {
-    const primary = await fetchKkphim("the-loai");
-    if (Array.isArray(primary) && primary.length) return primary;
-    const secondary = await fetchNguonc("the-loai");
-    return secondary?.items || [];
-  }
-  const primary = await fetchNguonc("the-loai");
-  const primaryItems = primary?.items || [];
-  if (primaryItems.length) return primaryItems;
-  const secondary = await fetchKkphim("the-loai");
-  return secondary || [];
+  const cacheOpts = { next: { revalidate: 86400 } };
+  const primary = await fetchKkphim("the-loai", {}, cacheOpts);
+  if (Array.isArray(primary) && primary.length) return primary;
+  const secondary = await fetchNguonc("the-loai", {}, cacheOpts);
+  return secondary?.items || [];
 }
 
 export async function getProviderCountries() {
-  if (!isBrowser()) {
-    const primary = await fetchKkphim("quoc-gia");
-    if (Array.isArray(primary) && primary.length) return primary;
-    const secondary = await fetchNguonc("quoc-gia");
-    return secondary?.items || [];
-  }
-  const primary = await fetchNguonc("quoc-gia");
-  const primaryItems = primary?.items || [];
-  if (primaryItems.length) return primaryItems;
-  const secondary = await fetchKkphim("quoc-gia");
-  return secondary || [];
+  const cacheOpts = { next: { revalidate: 86400 } };
+  const primary = await fetchKkphim("quoc-gia", {}, cacheOpts);
+  if (Array.isArray(primary) && primary.length) return primary;
+  const secondary = await fetchNguonc("quoc-gia", {}, cacheOpts);
+  return secondary?.items || [];
 }
 
 export async function getProviderRelatedMovies(categorySlug, limit = 8) {

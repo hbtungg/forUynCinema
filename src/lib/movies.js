@@ -19,12 +19,12 @@ export async function getMovies(page = 1) {
   return getProviderMovies(page);
 }
 
-export async function getMovieDetail(slug, preferredProvider = null) {
-  return getProviderMovieDetail(slug, preferredProvider);
+export async function getMovieDetail(slug, preferredProvider = null, options) {
+  return getProviderMovieDetail(slug, preferredProvider, options);
 }
 
-export async function getMovieDetailWithHls(slug, movieName = "", preferredProvider = null) {
-  return getProviderMovieDetailWithHls(slug, movieName, preferredProvider);
+export async function getMovieDetailWithHls(slug, movieName = "", preferredProvider = null, options) {
+  return getProviderMovieDetailWithHls(slug, movieName, preferredProvider, options);
 }
 
 export async function getMovieList(typeList, page = 1) {

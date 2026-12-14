@@ -1,11 +1,15 @@
 import { getDb } from "@/lib/mongodb";
 import { isBootstrapAdminEmail } from "@/lib/auth";
+import { checkDbRateLimit, getClientIp } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
 export const maxDuration = 10;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REGISTER_RATE_LIMIT = 5;
+const REGISTER_RATE_WINDOW_MS = 15 * 60 * 1000;
+const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(req) {
   try {
@@ -46,6 +50,24 @@ export async function POST(req) {
     }
 
     const db = await getDb();
+    const clientIp = getClientIp(req);
+    const rate = await checkDbRateLimit(db, {
+      key: `register:${clientIp}`,
+      limit: REGISTER_RATE_LIMIT,
+      windowMs: REGISTER_RATE_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút." },
+        {
+          status: 429,
+          headers: {
+            ...NO_STORE,
+            "Retry-After": String(rate.retryAfterSec),
+          },
+        }
+      );
+    }
 
     // Kiểm tra trùng lặp email trước khi hash mật khẩu
     const existingUser = await db.collection("users").findOne({ email });

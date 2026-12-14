@@ -99,6 +99,13 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
     getMovieList(currentCategory, currentPage)
       .then((providerData) => {
         if (!active) return;
+        if (!providerData || providerData.source === 'empty') {
+          setErrorState({
+            key: requestKey,
+            message: 'Nguồn phim đang bận hoặc không phản hồi. Vui lòng thử lại sau giây lát.',
+          });
+          return;
+        }
         const nextState = extractListState(providerData, currentPage);
         setErrorState(null);
         setFetched({ key: requestKey, ...nextState });

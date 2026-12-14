@@ -11,8 +11,34 @@ import MovieArtwork from '@/components/MovieArtwork';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { toast } from '@/components/liquid-glass/glass-toast';
 
-const EPISODE_UPDATE_CACHE_TTL_MS = 5 * 60 * 1000;
+const EPISODE_UPDATE_CACHE_TTL_MS = 10 * 60 * 1000;
+const EPISODE_UPDATE_STORAGE_PREFIX = 'uynflix.ep-update.v1.';
+const EPISODE_UPDATE_CONCURRENCY = 2;
 const episodeUpdateCache = new Map();
+
+function readEpisodeUpdateCache(cacheKey) {
+  const mem = episodeUpdateCache.get(cacheKey);
+  if (mem && Date.now() - mem.checkedAt < EPISODE_UPDATE_CACHE_TTL_MS) {
+    return mem;
+  }
+  try {
+    const raw = sessionStorage.getItem(EPISODE_UPDATE_STORAGE_PREFIX + cacheKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Date.now() - parsed.checkedAt < EPISODE_UPDATE_CACHE_TTL_MS) {
+      episodeUpdateCache.set(cacheKey, parsed);
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeEpisodeUpdateCache(cacheKey, value) {
+  episodeUpdateCache.set(cacheKey, value);
+  try {
+    sessionStorage.setItem(EPISODE_UPDATE_STORAGE_PREFIX + cacheKey, JSON.stringify(value));
+  } catch {}
+}
 
 function getEpisodeNumber(value) {
   const matches = String(value || '').match(/\d+/g);
@@ -93,59 +119,71 @@ export default function HistoryPage() {
     if (!history.length) return;
 
     let isMounted = true;
+    const controller = new AbortController();
 
     async function checkEpisodeUpdates() {
+      const candidates = history.filter((item) => getEpisodeNumber(item.episode) > 0);
+      if (!candidates.length) return;
+
       setIsCheckingUpdates(true);
 
       try {
-        const results = await Promise.allSettled(
-          history.map(async (item) => {
+        const nextUpdates = {};
+        let cursor = 0;
+
+        const worker = async () => {
+          while (cursor < candidates.length && !controller.signal.aborted) {
+            const item = candidates[cursor++];
+            const watchedNumber = getEpisodeNumber(item.episode);
+            if (!watchedNumber) continue;
+
             const detailSlug = item.providerSlug || item.slug;
             const preferredProvider = item.provider === 'auto' ? null : item.provider;
             const cacheKey = `${detailSlug}|${preferredProvider || 'auto'}`;
-            const cached = episodeUpdateCache.get(cacheKey);
-            let latestInfo = null;
+            let latestInfo = readEpisodeUpdateCache(cacheKey);
 
-            if (cached && Date.now() - cached.checkedAt < EPISODE_UPDATE_CACHE_TTL_MS) {
-              latestInfo = cached;
-            } else {
-              const detail = await getMovieDetail(detailSlug, preferredProvider);
-              const latest = findLatestEpisode(detail?.movie?.episodes || detail?.episodes || []);
-              latestInfo = {
-                latestEpisodeName: latest ? (latest.episode?.name || latest.episode?.title || `Tập ${latest.number}`) : null,
-                latestEpisodeNumber: latest ? latest.number : 0,
-                checkedAt: Date.now(),
+            if (!latestInfo) {
+              try {
+                const detail = await getMovieDetail(detailSlug, preferredProvider, {
+                  signal: controller.signal,
+                });
+                if (controller.signal.aborted) return;
+                const latest = findLatestEpisode(detail?.movie?.episodes || detail?.episodes || []);
+                latestInfo = {
+                  latestEpisodeName: latest ? (latest.episode?.name || latest.episode?.title || `Tập ${latest.number}`) : null,
+                  latestEpisodeNumber: latest ? latest.number : 0,
+                  checkedAt: Date.now(),
+                };
+                writeEpisodeUpdateCache(cacheKey, latestInfo);
+              } catch {
+                continue;
+              }
+            }
+
+            if (latestInfo.latestEpisodeNumber > watchedNumber) {
+              nextUpdates[item.slug] = {
+                slug: item.slug,
+                latestEpisodeName: latestInfo.latestEpisodeName,
+                latestEpisodeNumber: latestInfo.latestEpisodeNumber,
+                watchedEpisodeNumber: watchedNumber,
               };
-              episodeUpdateCache.set(cacheKey, latestInfo);
             }
+          }
+        };
 
-            const watchedNumber = getEpisodeNumber(item.episode);
-
-            if (!latestInfo.latestEpisodeNumber || !watchedNumber || latestInfo.latestEpisodeNumber <= watchedNumber) {
-              return null;
-            }
-
-            return {
-              slug: item.slug,
-              latestEpisodeName: latestInfo.latestEpisodeName,
-              latestEpisodeNumber: latestInfo.latestEpisodeNumber,
-              watchedEpisodeNumber: watchedNumber,
-            };
-          })
+        await Promise.all(
+          Array.from(
+            { length: Math.min(EPISODE_UPDATE_CONCURRENCY, candidates.length) },
+            () => worker()
+          )
         );
 
-        if (!isMounted) return;
-
-        const nextUpdates = {};
-        results.forEach((result) => {
-          if (result.status === 'fulfilled' && result.value) {
-            nextUpdates[result.value.slug] = result.value;
-          }
-        });
-
+        if (!isMounted || controller.signal.aborted) return;
         setEpisodeUpdates(nextUpdates);
       } catch (error) {
-        console.error('Lỗi kiểm tra tập mới:', error);
+        if (!controller.signal.aborted) {
+          console.error('Lỗi kiểm tra tập mới:', error);
+        }
       } finally {
         if (isMounted) setIsCheckingUpdates(false);
       }
@@ -155,6 +193,7 @@ export default function HistoryPage() {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [history]);
 

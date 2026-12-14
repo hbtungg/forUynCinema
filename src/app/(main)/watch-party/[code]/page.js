@@ -55,7 +55,9 @@ const loadRoomSnapshot = cache(async (rawCode) => {
     const preferred = room.provider === 'nguonc'
       ? 'auto'
       : (['kkphim', 'auto'].includes(room.provider) ? room.provider : 'auto');
-    const detail = await getMovieDetailWithHls(room.movieSlug, room.movieName || '', preferred);
+    const detail = await getMovieDetailWithHls(room.movieSlug, room.movieName || '', preferred, {
+      signal: AbortSignal.timeout(5500),
+    });
     if (detail?.movie) initialMovieDetail = detail;
   } catch {
     initialMovieDetail = null;

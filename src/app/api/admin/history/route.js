@@ -60,14 +60,17 @@ export async function GET(request) {
       ]);
       const total = hasFilter ? filteredTotal : totalAll;
 
-      return NextResponse.json({
-        success: true,
-        data,
-        total,
-        totalAll,
-        page,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-      }, { status: 200 });
+      return NextResponse.json(
+        {
+          success: true,
+          data,
+          total,
+          totalAll,
+          page,
+          totalPages: Math.max(1, Math.ceil(total / limit)),
+        },
+        { status: 200, headers: { 'Cache-Control': 'private, no-store' } }
+      );
     }
 
     const limit = Math.max(1, Math.min(200, parseInt(searchParams.get('limit') || '100', 10) || 100));
@@ -82,7 +85,10 @@ export async function GET(request) {
         .toArray(),
     ]);
 
-    return NextResponse.json({ success: true, data, total }, { status: 200 });
+    return NextResponse.json(
+      { success: true, data, total },
+      { status: 200, headers: { 'Cache-Control': 'private, no-store' } }
+    );
   } catch (error) {
     return apiError(error);
   }

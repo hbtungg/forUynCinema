@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession, validMovieKey } from '@/lib/userApi';
+import { checkDbRateLimit } from '@/lib/rateLimit';
 import {
   WATCH_ROOMS_COLLECTION,
   generateRoomCode,
@@ -14,6 +15,8 @@ export const maxDuration = 10;
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_CODE_ATTEMPTS = 5;
+const CREATE_ROOM_RATE_LIMIT = 8;
+const CREATE_ROOM_WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(req) {
   try {
@@ -39,6 +42,18 @@ export async function POST(req) {
     const currentTime = sanitizePlaybackTime(body?.currentTime);
 
     const db = await getDb();
+    const rate = await checkDbRateLimit(db, {
+      key: `watch-party-create:${user.id}`,
+      limit: CREATE_ROOM_RATE_LIMIT,
+      windowMs: CREATE_ROOM_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn tạo phòng quá nhanh, vui lòng thử lại sau ít phút' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
+
     const rooms = db.collection(WATCH_ROOMS_COLLECTION);
     const now = new Date();
 

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 export const maxDuration = 10;
 
 const HISTORY_MOVIE_PROJECTION = { _id: 0, movie: 1 };
+const PRIVATE_NO_STORE = { "Cache-Control": "private, no-store" };
 
 function cleanString(value, maxLen = 300) {
   if (typeof value !== "string") return "";
@@ -130,7 +131,7 @@ export async function GET(req) {
         { projection: HISTORY_MOVIE_PROJECTION }
       );
 
-      return NextResponse.json({ movie: item?.movie || null });
+      return NextResponse.json({ movie: item?.movie || null }, { headers: PRIVATE_NO_STORE });
     }
 
     // TRƯỜNG HỢP 1: Trang /history gọi (có truyền tham số page) -> Trả về Object phân trang
@@ -149,10 +150,13 @@ export async function GET(req) {
           .toArray(),
       ]);
 
-      return NextResponse.json({
-        movies: historyData.map(item => item.movie).filter(Boolean),
-        total,
-      });
+      return NextResponse.json(
+        {
+          movies: historyData.map(item => item.movie).filter(Boolean),
+          total,
+        },
+        { headers: PRIVATE_NO_STORE }
+      );
     }
 
     // TRƯỜNG HỢP 2: Trang chủ gọi (không truyền page) -> Trả về mảng phẳng 10 phim
@@ -162,7 +166,7 @@ export async function GET(req) {
       .limit(10)
       .toArray();
 
-    return NextResponse.json(history.map(item => item.movie).filter(Boolean));
+    return NextResponse.json(history.map(item => item.movie).filter(Boolean), { headers: PRIVATE_NO_STORE });
   } catch (error) {
     return apiError(error);
   }

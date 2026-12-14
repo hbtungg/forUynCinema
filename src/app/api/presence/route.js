@@ -30,13 +30,16 @@ export async function GET(req) {
       .limit(12)
       .toArray();
 
-    return NextResponse.json({
-      users: users.map((user) => ({
-        email: user.email,
-        name: user.name,
-        lastSeenAt: user.lastSeenAt || null,
-      })),
-    });
+    return NextResponse.json(
+      {
+        users: users.map((user) => ({
+          email: user.email,
+          name: user.name,
+          lastSeenAt: user.lastSeenAt || null,
+        })),
+      },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     return apiError(error);
   }

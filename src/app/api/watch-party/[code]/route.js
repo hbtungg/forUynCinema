@@ -17,6 +17,7 @@ import {
 export const maxDuration = 10;
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
+const PARTICIPANT_HEARTBEAT_INTERVAL_MS = 15 * 1000;
 const ROOM_PROJECTION = {
   _id: 0,
   roomCode: 1,
@@ -77,20 +78,9 @@ export async function GET(req, { params }) {
           .limit(WATCH_PARTY_MAX_HISTORY)
           .toArray();
 
+    const roomsCollection = db.collection(WATCH_ROOMS_COLLECTION);
     const [room, rawMessages] = await Promise.all([
-      db.collection(WATCH_ROOMS_COLLECTION).findOneAndUpdate(
-        { roomCode },
-        {
-          $set: {
-            [`participants.${participantKey}`]: {
-              id: user.id,
-              name: user.name,
-              lastSeenAt: now,
-            },
-          },
-        },
-        { returnDocument: 'after', projection: ROOM_PROJECTION }
-      ),
+      roomsCollection.findOne({ roomCode }, { projection: ROOM_PROJECTION }),
       messagesPromise,
     ]);
 
@@ -98,6 +88,35 @@ export async function GET(req, { params }) {
       return NextResponse.json(
         { status: 'closed', error: 'Phòng không tồn tại hoặc đã kết thúc' },
         { status: 404, headers: NO_STORE }
+      );
+    }
+
+    const existingParticipant = room.participants?.[participantKey];
+    const lastSeenMs = existingParticipant?.lastSeenAt
+      ? new Date(existingParticipant.lastSeenAt).getTime()
+      : 0;
+    const needsHeartbeatWrite =
+      !existingParticipant ||
+      !Number.isFinite(lastSeenMs) ||
+      now.getTime() - lastSeenMs >= PARTICIPANT_HEARTBEAT_INTERVAL_MS;
+
+    if (needsHeartbeatWrite) {
+      const updatedParticipant = {
+        id: user.id,
+        name: user.name,
+        lastSeenAt: now,
+      };
+      room.participants = {
+        ...(room.participants || {}),
+        [participantKey]: updatedParticipant,
+      };
+      await roomsCollection.updateOne(
+        { roomCode },
+        {
+          $set: {
+            [`participants.${participantKey}`]: updatedParticipant,
+          },
+        }
       );
     }
 

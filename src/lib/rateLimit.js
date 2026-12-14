@@ -1,0 +1,107 @@
+const MAX_MEMORY_ENTRIES = 2000;
+const memoryBuckets = new Map();
+
+export function getClientIp(req) {
+  if (!req?.headers?.get) return 'unknown';
+  const candidates = [
+    req.headers.get('x-vercel-forwarded-for'),
+    req.headers.get('x-forwarded-for'),
+    req.headers.get('x-real-ip'),
+    req.headers.get('cf-connecting-ip'),
+  ];
+
+  for (const raw of candidates) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const first = raw.split(',')[0].trim();
+    if (first && first.length <= 64) {
+      return first;
+    }
+  }
+  return 'unknown';
+}
+
+function pruneMemoryBuckets(now) {
+  if (memoryBuckets.size < MAX_MEMORY_ENTRIES) return;
+  for (const [key, entry] of memoryBuckets.entries()) {
+    if (entry.resetAt <= now) {
+      memoryBuckets.delete(key);
+    }
+  }
+  while (memoryBuckets.size >= MAX_MEMORY_ENTRIES) {
+    const oldestKey = memoryBuckets.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryBuckets.delete(oldestKey);
+  }
+}
+
+export function checkMemoryRateLimit({ key, limit, windowMs }) {
+  const now = Date.now();
+  const existing = memoryBuckets.get(key);
+
+  if (!existing || existing.resetAt <= now) {
+    pruneMemoryBuckets(now);
+    const resetAt = now + windowMs;
+    memoryBuckets.set(key, { count: 1, resetAt });
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - 1),
+      resetAt,
+      retryAfterSec: Math.ceil(windowMs / 1000),
+    };
+  }
+
+  existing.count += 1;
+  const remaining = Math.max(0, limit - existing.count);
+  const retryAfterSec = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+  return {
+    allowed: existing.count <= limit,
+    remaining,
+    resetAt: existing.resetAt,
+    retryAfterSec,
+  };
+}
+
+export async function checkDbRateLimit(db, { key, limit, windowMs }) {
+  if (!db) {
+    return checkMemoryRateLimit({ key, limit, windowMs });
+  }
+
+  const nowMs = Date.now();
+  const now = new Date(nowMs);
+  const expiresAt = new Date(nowMs + windowMs);
+
+  try {
+    const col = db.collection('rate_limits');
+    const updated = await col.findOneAndUpdate(
+      { _id: key, expiresAt: { $gt: now } },
+      { $inc: { count: 1 } },
+      { returnDocument: 'after' }
+    );
+
+    if (updated) {
+      const resetAt = new Date(updated.expiresAt).getTime();
+      const retryAfterSec = Math.max(1, Math.ceil((resetAt - nowMs) / 1000));
+      return {
+        allowed: updated.count <= limit,
+        remaining: Math.max(0, limit - updated.count),
+        resetAt,
+        retryAfterSec,
+      };
+    }
+
+    await col.replaceOne(
+      { _id: key },
+      { _id: key, count: 1, expiresAt },
+      { upsert: true }
+    );
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - 1),
+      resetAt: expiresAt.getTime(),
+      retryAfterSec: Math.ceil(windowMs / 1000),
+    };
+  } catch {
+    return checkMemoryRateLimit({ key, limit, windowMs });
+  }
+}

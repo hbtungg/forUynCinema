@@ -81,14 +81,17 @@ export async function GET(request) {
       ]);
       const total = hasFilter ? filteredTotal : totalUsers;
 
-      return NextResponse.json({
-        users: usersFromDb.map(user => formatUser(user, now)),
-        total,
-        totalUsers,
-        onlineCount,
-        page,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-      });
+      return NextResponse.json(
+        {
+          users: usersFromDb.map(user => formatUser(user, now)),
+          total,
+          totalUsers,
+          onlineCount,
+          page,
+          totalPages: Math.max(1, Math.ceil(total / limit)),
+        },
+        { headers: { 'Cache-Control': 'private, no-store' } }
+      );
     }
 
     // Chế độ tổng quan (dashboard)
@@ -99,7 +102,9 @@ export async function GET(request) {
       .limit(200)
       .toArray();
 
-    return NextResponse.json(usersFromDb.map(user => formatUser(user, now)));
+    return NextResponse.json(usersFromDb.map(user => formatUser(user, now)), {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   } catch (error) {
     return apiError(error);
   }
