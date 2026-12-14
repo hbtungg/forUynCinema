@@ -20,6 +20,7 @@ import { authHref } from '@/lib/authNavigation';
 import { ThemeButton as GlassButton } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import CinemaPassportCard from '@/components/CinemaPassportCard';
 import { AVATAR_FRAMES, RARITY_META, TITLES, formatWatchDuration } from '@/lib/gamification';
 
 const CATEGORY_TABS = [
@@ -266,6 +267,19 @@ export default function AccountPage() {
           <p className="text-xs font-medium text-emerald-300">{feedback}</p>
         )}
       </section>
+
+      {/* 1B. HỘ CHIẾU ĐIỆN ẢNH (MONTHLY RECAP) */}
+      {profile?.monthlyRecap && (
+        <CinemaPassportCard
+          userName={session.user?.name || 'Thành viên'}
+          isAdmin={isAdmin}
+          equippedTitleId={equippedTitleId}
+          equippedFrameId={equippedFrameId}
+          levelInfo={levelInfo}
+          stats={stats}
+          monthlyRecap={profile.monthlyRecap}
+        />
+      )}
 
       {/* 2. KHO DANH HIỆU (TITLES SHOWCASE) */}
       <section className="rounded-2xl cinema-panel p-5 sm:p-7 space-y-4">

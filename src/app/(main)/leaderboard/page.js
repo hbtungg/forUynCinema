@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Clock, Crown, Flame, Medal, Sparkles, Trophy, User } from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import UserProfileModal from '@/components/UserProfileModal';
 import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
 import { formatWatchDuration } from '@/lib/gamification';
 
@@ -37,6 +38,7 @@ export default function LeaderboardPage() {
   const [metric, setMetric] = useState('watchSeconds');
   const [data, setData] = useState(null);
   const [loadedKey, setLoadedKey] = useState('');
+  const [profileTarget, setProfileTarget] = useState(null);
   const requestKey = `${period}:${metric}`;
   const loading = loadedKey !== requestKey;
 
@@ -242,7 +244,16 @@ export default function LeaderboardPage() {
               return (
                 <div
                   key={`${entry.rank}-${entry.name}`}
-                  className={`relative rounded-[var(--theme-radius-card)] border p-5 flex flex-col items-center text-center gap-3 transition-transform duration-200 hover:-translate-y-1 ${cardTheme} ${
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setProfileTarget({ name: entry.name })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setProfileTarget({ name: entry.name });
+                    }
+                  }}
+                  className={`relative rounded-[var(--theme-radius-card)] border p-5 flex flex-col items-center text-center gap-3 transition-transform duration-200 hover:-translate-y-1 cursor-pointer ${cardTheme} ${
                     entry.isMe ? 'ring-2 ring-amber-300/75' : ''
                   } ${isFirst ? 'order-first sm:order-none' : ''}`}
                 >
@@ -296,7 +307,16 @@ export default function LeaderboardPage() {
                 return (
                   <div
                     key={`${entry.rank}-${entry.name}`}
-                    className={`flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-colors ${
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setProfileTarget({ name: entry.name })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setProfileTarget({ name: entry.name });
+                      }
+                    }}
+                    className={`flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-colors cursor-pointer ${
                       entry.isMe ? 'bg-amber-400/[0.09]' : 'hover:bg-white/[0.03]'
                     }`}
                   >
@@ -338,6 +358,8 @@ export default function LeaderboardPage() {
           )}
         </>
       )}
+
+      <UserProfileModal target={profileTarget} onClose={() => setProfileTarget(null)} />
     </div>
   );
 }

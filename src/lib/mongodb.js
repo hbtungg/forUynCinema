@@ -47,6 +47,8 @@ export async function ensureIndexes(db) {
       db.collection('watch_room_messages').createIndex({ createdAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_room_messages_ttl_createdAt' }),
       db.collection('rate_limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'rate_limits_ttl_expiresAt' }),
       db.collection('user_notifications').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'user_notifications_email_createdAt' }),
+      db.collection('movie_comments').createIndex({ movieSlug: 1, createdAt: -1 }, { name: 'movie_comments_slug_createdAt' }),
+      db.collection('movie_reactions').createIndex({ movieSlug: 1, userEmail: 1 }, { unique: true, name: 'movie_reactions_slug_user_unique' }),
     ]);
   };
 

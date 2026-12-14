@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, Layers } from 'lucide-react';
 import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
+import MovieCommunity from '@/components/MovieCommunity';
 import MovieArtwork from '@/components/MovieArtwork';
 import {
   ThemeButton as GlassButton,
@@ -434,6 +435,12 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
         </div>
 
       </section>
+
+      {movie?.slug && (
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-8 mt-6">
+          <MovieCommunity movieSlug={movie.slug} />
+        </div>
+      )}
 
     </div>
   );

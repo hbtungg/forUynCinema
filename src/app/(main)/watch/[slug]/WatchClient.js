@@ -13,6 +13,7 @@ import { authHref } from "@/lib/authNavigation";
 import { watchHref } from "@/lib/watchNavigation";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
+import MovieCommunity from "@/components/MovieCommunity";
 import { Loader2, ArrowLeft, Users } from "lucide-react";
 import { ThemeButton as GlassButton, toast } from "@/components/theme";
 
@@ -536,6 +537,8 @@ export default function WatchClient({ slug, initialDetail = null }) {
             <summary className="cursor-pointer font-medium">Trợ giúp phát phim</summary>
             <p className="mt-2 text-on-surface-variant">Nếu video không tải, kiểm tra kết nối rồi thử lại. Anh có thể chọn máy chủ khác trong Tập phim. Nếu máy chủ mới thiếu tập đang xem, danh sách sẽ mở tập đầu tiên của máy chủ đó.</p>
           </details>
+
+          {movie?.slug && <MovieCommunity movieSlug={movie.slug} />}
         </div>
 
         {/* KHỐI PHẢI: ASIDE PANEL MATTE DARK (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}

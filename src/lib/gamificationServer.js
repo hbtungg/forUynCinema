@@ -487,12 +487,27 @@ export async function getUserEquippedTitle(db, userEmail) {
 
 export async function getUserGamificationProfile(db, userEmail) {
   const email = String(userEmail || '').trim().toLowerCase();
-  const [userDoc, weeklyKingEmail] = await Promise.all([
+  const now = new Date();
+  const monthKey = getVietnamMonthKey(now);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
+
+  const [userDoc, weeklyKingEmail, monthBucket, recentHistoryDocs] = await Promise.all([
     db.collection('users').findOne(
       { email },
       { projection: { name: 1, email: 1, role: 1, createdAt: 1, gamification: 1 } }
     ),
-    getWeeklyKingEmail(db),
+    getWeeklyKingEmail(db, now),
+    db.collection(LEADERBOARD_BUCKETS_COLLECTION).findOne(
+      { periodKey: monthKey, userEmail: email },
+      { projection: { watchSeconds: 1, xp: 1, completedCount: 1 } }
+    ),
+    db
+      .collection('history')
+      .find(
+        { userEmail: email, updatedAt: { $gte: thirtyDaysAgo } },
+        { sort: { updatedAt: -1 }, limit: 4, projection: { 'movie.name': 1, 'movie.slug': 1, 'movie.episode': 1 } }
+      )
+      .toArray(),
   ]);
 
   if (!userDoc) return null;
@@ -556,6 +571,37 @@ export async function getUserGamificationProfile(db, userEmail) {
     };
   });
 
+  const monthWatchSec = Number(monthBucket?.watchSeconds) || 0;
+  const monthXp = Number(monthBucket?.xp) || 0;
+  const monthCompleted = Number(monthBucket?.completedCount) || 0;
+  const monthLabel = monthKey.replace('month:', '').split('-').reverse().join('/');
+  const personaTitle =
+    monthWatchSec >= 20 * 3600
+      ? 'Chiến Thần Cày Đêm'
+      : g.nightOwlCount > 0
+        ? 'Cú Đêm Điện Ảnh'
+        : activeStreak >= 7
+          ? 'Tín Đồ Không Ngủ Nghỉ'
+          : monthCompleted >= 3
+            ? 'Nhà Sưu Tầm Tinh Tế'
+            : 'Khán Giả Tận Tâm';
+
+  const monthlyRecap = {
+    monthLabel,
+    watchSeconds: monthWatchSec,
+    xp: monthXp,
+    completedCount: monthCompleted,
+    personaTitle,
+    recentMovies: recentHistoryDocs
+      .filter((d) => d?.movie?.name && d?.movie?.slug)
+      .slice(0, 3)
+      .map((d) => ({
+        name: d.movie.name,
+        slug: d.movie.slug,
+        episode: d.movie.episode || null,
+      })),
+  };
+
   return {
     user: {
       name: userDoc.name || email.split('@')[0],
@@ -580,6 +626,7 @@ export async function getUserGamificationProfile(db, userEmail) {
     unlockedTitleIds,
     equippedFrameId,
     unlockedFrameIds,
+    monthlyRecap,
     hideFromLeaderboard: Boolean(g.hideFromLeaderboard),
     achievements,
   };

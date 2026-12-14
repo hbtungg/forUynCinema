@@ -16,6 +16,7 @@ import {
 import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import UserProfileModal from '@/components/UserProfileModal';
 import { DANMAKU_COLOR_PRESETS, DEFAULT_DANMAKU_STYLE } from '@/lib/watchParty';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😱', '👏', '😭'];
@@ -77,6 +78,7 @@ function WatchPartyChat({
   const prevCountRef = useRef(messages.length);
   const [pendingUnread, setPendingUnread] = useState(0);
   const [showDanmakuPanel, setShowDanmakuPanel] = useState(false);
+  const [profileTarget, setProfileTarget] = useState(null);
 
   const prefs = {
     color: danmakuPrefs?.color || DEFAULT_DANMAKU_STYLE.color,
@@ -191,9 +193,12 @@ function WatchPartyChat({
       {participants.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {participants.map((member) => (
-            <span
+            <button
               key={member.id}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0 border transition-colors ${
+              type="button"
+              onClick={() => setProfileTarget({ id: member.id, name: member.name })}
+              title={`Xem hồ sơ ${member.name}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0 border transition-colors cursor-pointer hover:brightness-125 ${
                 member.isHost
                   ? 'border-amber-300/35 bg-amber-400/12 text-amber-100'
                   : member.id === currentUserId
@@ -204,7 +209,7 @@ function WatchPartyChat({
               <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               {member.isHost && <Crown className="size-3 text-amber-300" aria-hidden="true" />}
               <span className="max-w-[110px] truncate">{member.name}</span>
-            </span>
+            </button>
           ))}
         </div>
       )}
@@ -398,14 +403,20 @@ function WatchPartyChat({
                   key={msg.id}
                   className={`flex items-start gap-2 ${isSelf ? 'flex-row-reverse' : 'flex-row'}`}
                 >
-                  {/* Avatar tròn (hỗ trợ khung avatar) */}
-                  <UserAvatar
-                    name={msg.userName}
-                    frameId={msg.userFrameId || null}
-                    size="xs"
-                    isAdmin={msg.isAdmin}
-                    className="mt-0.5"
-                  />
+                  {/* Avatar tròn (bấm để xem hồ sơ thành viên) */}
+                  <button
+                    type="button"
+                    onClick={() => setProfileTarget({ id: msg.userId, name: msg.userName })}
+                    title={`Xem hồ sơ ${msg.userName}`}
+                    className="mt-0.5 shrink-0 cursor-pointer transition-transform hover:scale-105"
+                  >
+                    <UserAvatar
+                      name={msg.userName}
+                      frameId={msg.userFrameId || null}
+                      size="xs"
+                      isAdmin={msg.isAdmin}
+                    />
+                  </button>
 
                   {/* Bong bóng tin nhắn */}
                   <div
@@ -544,6 +555,7 @@ function WatchPartyChat({
           </span>
         </div>
       </form>
+      <UserProfileModal target={profileTarget} onClose={() => setProfileTarget(null)} />
     </section>
   );
 }
