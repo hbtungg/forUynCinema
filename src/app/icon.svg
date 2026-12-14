@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Ambient inner glow on dark obsidian squircle -->
+    <radialGradient id="ic-bg-glow" cx="50%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0B0B0B" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="ic-glass-body" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="30%" stop-color="#E4E4E7" stop-opacity="0.76"/>
+      <stop offset="58%" stop-color="#71717A" stop-opacity="0.62"/>
+      <stop offset="85%" stop-color="#D4D4D8" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.94"/>
+    </linearGradient>
+
+    <linearGradient id="ic-glass-refract" x1="8" y1="26" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="48%" stop-color="#27272A" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.58"/>
+    </linearGradient>
+
+    <linearGradient id="ic-glass-rim" x1="8" y1="9" x2="56" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="42%" stop-color="#E4E4E7" stop-opacity="0.52"/>
+      <stop offset="72%" stop-color="#A1A1AA" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <clipPath id="ic-mark-clip">
+      <path fill-rule="evenodd" d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Dark squircle tile for high contrast in both Light Mode & Dark Mode browser tabs -->
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="#0B0B0B" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#ic-bg-glow)"/>
+
+  <!-- Centered Liquid Glass U Play Mark -->
+  <g transform="translate(8.3, 7.6) scale(0.74)">
+    <path fill-rule="evenodd" clip-rule="evenodd"
+      d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"
+      fill="url(#ic-glass-body)"/>
+    <g clip-path="url(#ic-mark-clip)">
+      <path d="M 6 38 C 16 46 46 46 58 35 V 58 H 6 Z" fill="url(#ic-glass-refract)"/>
+      <path d="M 14 48 C 22 54 42 54 50 48" stroke="#FFFFFF" stroke-opacity="0.60" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <path fill-rule="evenodd"
+      d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"
+      stroke="url(#ic-glass-rim)" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+</svg>

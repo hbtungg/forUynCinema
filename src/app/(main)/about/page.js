@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { ArrowLeft, Film, Eye, Gem, Sparkles } from 'lucide-react';
 
+export const metadata = {
+  title: 'Giới thiệu',
+  alternates: { canonical: '/about' },
+};
+
 export default function AboutPage() {
   return (
     /* 🚀 FIX CHÍ MẠNG: Đổi sang bg-transparent lộ Shader, gạt bỏ hoàn toàn Header/Footer thừa nội bộ */

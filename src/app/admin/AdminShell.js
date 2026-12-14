@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import BrandLogo from '@/components/BrandLogo';
 
 export default function AdminShell({ user, children }) {
   const pathname = usePathname();
@@ -12,7 +13,9 @@ export default function AdminShell({ user, children }) {
       <aside className="hidden lg:flex w-64 h-screen sticky top-0 border-r border-zinc-900 bg-[#0c0c0e] flex-col p-5 space-y-6 flex-shrink-0 z-30 justify-between">
         <div className="space-y-6">
           <div className="flex items-center gap-2 px-2 py-1">
-            <img src="/logo.png" alt="Logo" className="h-6 w-auto object-contain" />
+            <Link href="/home" aria-label="Uynflix — Trang chủ" className="inline-flex items-center transition-opacity hover:opacity-90">
+              <BrandLogo variant="lockup" size="sm" />
+            </Link>
             <span className="text-[9px] font-semibold bg-neutral-700/10 border border-neutral-600/20 text-neutral-300 px-1.5 py-0.5 rounded uppercase tracking-widest ml-1">
               Admin
             </span>

@@ -80,7 +80,7 @@ export async function generateMetadata({ params }) {
   return {
     title: initialRoomMeta?.movieName
       ? `Xem chung: ${initialRoomMeta.movieName} (${roomCode})`
-      : 'Phòng xem chung - Uynflix',
+      : 'Phòng xem chung',
     robots: { index: false, follow: false },
   };
 }

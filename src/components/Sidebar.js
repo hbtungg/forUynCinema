@@ -18,6 +18,7 @@ import {
   LogIn        // Login
 } from 'lucide-react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import BrandLogo from './BrandLogo';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
 
@@ -85,11 +86,15 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [collapsed, onCloseSidebar]);
 
+  const prevPathnameRef = useRef(pathname);
   useEffect(() => {
-    if (!collapsed && typeof window !== 'undefined' && window.innerWidth < 1280) {
-      onCloseSidebar?.();
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      if (!collapsed && typeof window !== 'undefined' && window.innerWidth < 1280) {
+        onCloseSidebar?.();
+      }
     }
-  }, [pathname]);
+  }, [pathname, collapsed, onCloseSidebar]);
 
   const isLoggedIn = !!session;
   const isAdmin = session?.user?.role === 'admin';
@@ -131,12 +136,25 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
           className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
         />
         <div data-glass-skip="" className={`relative z-10 flex w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto py-2.5 ${collapsed ? 'px-1.5' : 'px-3'}`}>
-          {/* NÚT ĐÓNG/MỞ SIDEBAR HAMBURGER TRÊN ĐỈNH */}
-          <div className={`mb-3 flex w-full items-center ${collapsed ? 'justify-center' : 'justify-between px-1'}`}>
-            {!collapsed && (
-              <span className="pl-1 text-xs font-bold tracking-[0.2em] text-white/75 uppercase animate-in fade-in duration-300">
-                Navigation
-              </span>
+          {/* LOGO THƯƠNG HIỆU & NÚT ĐÓNG/MỞ SIDEBAR */}
+          <div className={`mb-3 flex w-full items-center ${collapsed ? 'flex-col justify-center gap-2' : 'justify-between px-1'}`}>
+            {collapsed ? (
+              <Link
+                href="/home"
+                aria-label="Uynflix — Trang chủ"
+                title="Uynflix"
+                className="inline-flex size-10 items-center justify-center rounded-full transition-opacity hover:opacity-90"
+              >
+                <BrandLogo variant="mark" size="md" />
+              </Link>
+            ) : (
+              <Link
+                href="/home"
+                aria-label="Uynflix — Trang chủ"
+                className="inline-flex items-center pl-0.5 transition-opacity hover:opacity-90 animate-in fade-in duration-300"
+              >
+                <BrandLogo variant="lockup" size="sm" />
+              </Link>
             )}
             <GlassButton
               size="md"

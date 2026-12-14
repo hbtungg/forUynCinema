@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import { History, LogOut } from 'lucide-react';
 import Link from 'next/link';
@@ -8,6 +9,10 @@ import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export default function AccountPage() {
   const { data: session, status } = useSession();
+
+  useEffect(() => {
+    document.title = 'Tài khoản - Uynflix';
+  }, []);
 
   return (
     <section className="mx-auto max-w-xl space-y-4 rounded-2xl cinema-panel p-5 sm:p-7">

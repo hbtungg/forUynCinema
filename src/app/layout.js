@@ -30,20 +30,22 @@ export const metadata = {
     siteName: "Uynflix",
     images: [
       {
-        url: "https://uynflix.vercel.app/opengraph-image.png",
+        url: "/opengraph-image.png",
         width: 1200,
         height: 630,
-        alt: "Uynflix Preview Banner",
+        alt: "Uynflix — Liquid Glass Cinema",
       },
     ],
     locale: "vi_VN",
     type: "website",
   },
 
-  icons: {
-    icon: "/favicon.ico",
+  twitter: {
+    card: "summary_large_image",
+    title: "Uynflix",
+    description: "Khám phá phim mới, phim lẻ và phim bộ trên Uynflix.",
+    images: ["/opengraph-image.png"],
   },
-
 };
 
 export default function RootLayout({ children }) {

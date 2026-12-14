@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, HelpCircle, Sparkles, Monitor, Cpu, History } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -33,6 +34,10 @@ const faqs = [
 
 export default function HelpPage() {
   const router = useRouter();
+
+  useEffect(() => {
+    document.title = 'Trợ giúp - Uynflix';
+  }, []);
 
   return (
     <div 

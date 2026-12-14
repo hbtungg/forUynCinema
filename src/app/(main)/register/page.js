@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { authHref, getAuthReturnPath } from "@/lib/authNavigation";
+import BrandLogo from "@/components/BrandLogo";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
 import { toast } from "@/components/liquid-glass/glass-toast";
@@ -57,26 +58,13 @@ function RegisterForm() {
   };
 
   return (
-    /* 🚀 ĐÃ SỬA: Sử dụng bg-transparent để lộ Shader chạy ngầm lộng lẫy dưới gầm trang */
     <div className="min-h-[65svh] bg-transparent flex items-center justify-center py-6 font-sans relative overflow-x-clip" style={{ fontFamily: "var(--font-main)" }}>
-      
-      {/* Hào quang Moonlight Gold mờ sương vuốt nhẹ góc trên */}
-      
-
-      {/* HỘP KÉN TRUNG TÂM TẦNG 4 */}
       <div className="w-full max-w-md cinema-panel p-5 sm:p-8 md:p-10 rounded-2xl relative z-10 animate-in fade-in zoom-in-95 duration-300">
-        
-        {/* LOGO THƯƠNG HIỆU PHÁT SÁNG CHUẨN MIDNIGHT TEXT GLOW */}
         <header className="flex flex-col items-center justify-center mb-10">
-          <Link href="/home" className="block select-none transition-transform duration-300 hover:scale-105">
-            <span 
-              className="text-3xl font-bold tracking-[0.2em] text-[#e8e8e8] font-sans"
-              style={{ textShadow: 'none' }}
-            >
-              UYNFLIX
-            </span>
+          <Link href="/home" aria-label="Uynflix — Trang chủ" className="inline-flex select-none transition-transform duration-300 hover:scale-[1.03]">
+            <BrandLogo variant="lockup" size="lg" priority />
           </Link>
-          <p className="text-[#808080] text-[9px] font-bold uppercase mt-3 tracking-[0.45em]">
+          <p className="text-[#808080] text-[10px] font-semibold uppercase mt-3 tracking-[0.35em]">
             Đăng ký
           </p>
         </header>

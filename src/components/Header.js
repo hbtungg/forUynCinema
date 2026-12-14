@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Heart, User } from 'lucide-react';
 import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
+import BrandLogo from './BrandLogo';
 import WatchPartyMenu from './watch-party/WatchPartyMenu';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -78,8 +79,8 @@ function Header() {
 
         <div className="flex min-w-0 items-center gap-6 xl:gap-10">
           <Link href="/home" aria-label="Uynflix — Trang chủ"
-            className="inline-flex min-h-11 shrink-0 items-center text-lg font-bold tracking-[.18em] text-white sm:text-xl">
-            UYNFLIX
+            className="inline-flex min-h-11 shrink-0 items-center transition-opacity hover:opacity-90">
+            <BrandLogo variant="lockup" size="md" priority />
           </Link>
         </div>
 

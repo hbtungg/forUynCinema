@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Uynflix">
+  <defs>
+    <!-- Primary Liquid Glass monochrome body gradient (dispersion: 0) -->
+    <linearGradient id="u-glass-body" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="28%" stop-color="#E4E4E7" stop-opacity="0.72"/>
+      <stop offset="58%" stop-color="#71717A" stop-opacity="0.58"/>
+      <stop offset="84%" stop-color="#D4D4D8" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <!-- Curved internal refraction meniscus -->
+    <linearGradient id="u-glass-refract" x1="8" y1="26" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="45%" stop-color="#27272A" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Specular rim light (top-left bright, bottom caustic echo) -->
+    <linearGradient id="u-glass-rim" x1="8" y1="9" x2="56" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="40%" stop-color="#E4E4E7" stop-opacity="0.48"/>
+      <stop offset="72%" stop-color="#A1A1AA" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.90"/>
+    </linearGradient>
+
+    <!-- Top-left corner specular bloom -->
+    <radialGradient id="u-glass-glint" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(15 14) rotate(35) scale(16 12)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle depth shadow for legibility over bright movie posters -->
+    <filter id="u-glass-shadow" x="-12%" y="-12%" width="124%" height="128%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.8" flood-color="#000000" flood-opacity="0.48"/>
+    </filter>
+
+    <clipPath id="u-mark-clip">
+      <path fill-rule="evenodd" d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#u-glass-shadow)">
+    <!-- Base frosted/liquid glass body -->
+    <path fill-rule="evenodd" clip-rule="evenodd"
+      d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"
+      fill="url(#u-glass-body)"/>
+
+    <!-- Internal curved refraction wave & top-left specular sheen -->
+    <g clip-path="url(#u-mark-clip)">
+      <path d="M 6 38 C 16 46 46 46 58 35 V 58 H 6 Z" fill="url(#u-glass-refract)"/>
+      <path d="M 8 36 C 17 20 35 16 56 12 V 10 H 8 Z" fill="#FFFFFF" fill-opacity="0.16"/>
+      <ellipse cx="15" cy="14" rx="14" ry="10" fill="url(#u-glass-glint)"/>
+      <!-- Bottom caustic arc -->
+      <path d="M 14 48 C 22 54 42 54 50 48" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Outer & inner Play-triangle crisp specular bevel -->
+    <path fill-rule="evenodd"
+      d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"
+      stroke="url(#u-glass-rim)" stroke-width="1.35" stroke-linejoin="round"/>
+  </g>
+</svg>

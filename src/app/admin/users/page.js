@@ -33,7 +33,7 @@ function AdminUsersContent() {
   const [userHistorySearch, setUserHistorySearch] = useState('');
 
   useEffect(() => {
-    document.title = "Hệ thống thành viên - UynCinema";
+    document.title = "Quản lý thành viên - Uynflix";
   }, []);
 
   useEffect(() => {

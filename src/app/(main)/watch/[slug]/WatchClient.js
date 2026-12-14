@@ -135,6 +135,18 @@ export default function WatchClient({ slug, initialDetail = null }) {
   }, [accountEmail, slug, movie?.canonicalKey]);
 
   useEffect(() => {
+    if (!movie?.name) return;
+    const rawEp = String(currentEp?.name || '').trim();
+    const isGenericSingle = currentEpisodes.length <= 1 && (!rawEp || /^(full|hd|vietsub|thuyết minh|thuyet minh)$/i.test(rawEp));
+    if (rawEp && !isGenericSingle) {
+      const epLabel = /^(tập|tap|ep\.?|episode)\b/i.test(rawEp) ? rawEp : `Tập ${rawEp}`;
+      document.title = `${epLabel} · ${movie.name} - Uynflix`;
+    } else {
+      document.title = `Xem phim ${movie.name} - Uynflix`;
+    }
+  }, [movie?.name, currentEp?.name, currentEpisodes.length]);
+
+  useEffect(() => {
     playbackRef.current = {};
   }, [currentEp?.name, currentEp?.m3u8, currentEp?.embed]);
 
@@ -179,7 +191,6 @@ export default function WatchClient({ slug, initialDetail = null }) {
         if (resDetail?.movie) {
           primeMovieDetailCache(slug, resDetail);
           setMovie(resDetail.movie);
-          document.title = `${resDetail.movie.name} - Uynflix`;
 
           const mappedServers = mapMovieServers(resDetail.movie);
           setServers(mappedServers);

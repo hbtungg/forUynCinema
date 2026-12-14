@@ -3,6 +3,7 @@
 import { memo, useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowUp } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const EXPLORE_LINKS = [
@@ -36,9 +37,10 @@ function Footer() {
           <div className="space-y-3">
             <Link
               href="/home"
-              className="inline-flex items-center text-lg font-bold tracking-[0.22em] text-white uppercase transition-opacity hover:opacity-85"
+              aria-label="Uynflix — Trang chủ"
+              className="inline-flex items-center transition-opacity hover:opacity-85"
             >
-              UYNFLIX
+              <BrandLogo variant="lockup" size="md" />
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-white/60">
               Không gian xem phim trực tuyến tối giản, sắc nét và mượt mà trên mọi thiết bị.

@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Play } from 'lucide-react';
+import BrandLogo from '@/components/BrandLogo';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const backdrops = [
@@ -57,8 +58,8 @@ export default function WelcomePage() {
   return (
     <WelcomeBackdropShell>
       <nav aria-label="Điều hướng Uynflix" className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 py-3">
-        <Link href="/home" aria-label="Uynflix — Trang chủ" className="inline-flex min-h-11 items-center text-lg font-bold tracking-[.18em] sm:text-xl">
-          UYNFLIX
+        <Link href="/home" aria-label="Uynflix — Trang chủ" className="inline-flex min-h-11 items-center transition-opacity hover:opacity-90">
+          <BrandLogo variant="lockup" size="md" priority />
         </Link>
         {session ? (
           <span className="max-w-[50%] truncate text-sm text-on-surface-variant">Xin chào, {session.user?.name || 'thành viên'}</span>

@@ -1,10 +1,14 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { Hourglass, ArrowRight } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 export default function NotFound() {
+  useEffect(() => {
+    document.title = 'Không tìm thấy trang - Uynflix';
+  }, []);
   return (
     /* 🚀 ĐÃ SỬA: Sử dụng bg-transparent để lộ Shader chạy ngầm lộng lẫy dưới gầm trang */
     <div className="min-h-screen w-full bg-transparent text-[#ffffff] flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans" style={{ fontFamily: "var(--font-main)" }}>

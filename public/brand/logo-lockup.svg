@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" fill="none" role="img" aria-label="Uynflix">
+  <defs>
+    <linearGradient id="lk-glass-body" x1="8" y1="6" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="30%" stop-color="#E4E4E7" stop-opacity="0.74"/>
+      <stop offset="58%" stop-color="#71717A" stop-opacity="0.60"/>
+      <stop offset="85%" stop-color="#D4D4D8" stop-opacity="0.80"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.94"/>
+    </linearGradient>
+
+    <linearGradient id="lk-glass-refract" x1="6" y1="24" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+      <stop offset="48%" stop-color="#27272A" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.58"/>
+    </linearGradient>
+
+    <linearGradient id="lk-glass-rim" x1="6" y1="8" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="42%" stop-color="#E4E4E7" stop-opacity="0.50"/>
+      <stop offset="72%" stop-color="#A1A1AA" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <radialGradient id="lk-glass-glint" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(15 14) rotate(35) scale(16 12)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.90"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Monochrome silver-white Liquid Glass wordmark fill -->
+    <linearGradient id="lk-wordmark-fill" x1="62" y1="18" x2="236" y2="43" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#F4F4F5"/>
+      <stop offset="75%" stop-color="#D4D4D8"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+
+    <!-- Subtle shadow keeps both mark & wordmark crisp over dark surfaces and bright posters -->
+    <filter id="lk-depth" x="-6%" y="-16%" width="112%" height="136%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.6" flood-color="#000000" flood-opacity="0.52"/>
+    </filter>
+
+    <clipPath id="lk-mark-clip">
+      <path fill-rule="evenodd" d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"/>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#lk-depth)">
+    <!-- Left: Liquid Glass U Play Mark (scaled cleanly to 48x48 at y=6..54) -->
+    <g transform="translate(2, 5.2) scale(0.76)">
+      <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"
+        fill="url(#lk-glass-body)"/>
+      <g clip-path="url(#lk-mark-clip)">
+        <path d="M 6 38 C 16 46 46 46 58 35 V 58 H 6 Z" fill="url(#lk-glass-refract)"/>
+        <path d="M 8 36 C 17 20 35 16 56 12 V 10 H 8 Z" fill="#FFFFFF" fill-opacity="0.16"/>
+        <ellipse cx="15" cy="14" rx="14" ry="10" fill="url(#lk-glass-glint)"/>
+        <path d="M 14 48 C 22 54 42 54 50 48" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <path fill-rule="evenodd"
+        d="M 14.5 10 H 20.5 C 23.3 10 25 11.8 25 14.6 V 19.6 C 25 21.1 25.8 22.4 27.1 23.1 L 37.1 28.8 C 38.0 29.3 39 28.7 39 27.7 V 14.6 C 39 11.8 40.7 10 43.5 10 H 49.5 C 53.3 10 56 12.7 56 16.5 V 34 C 56 47.4 46.1 55.5 32 55.5 C 17.9 55.5 8 47.4 8 34 V 16.5 C 8 12.7 10.7 10 14.5 10 Z M 24.5 25.8 V 39.2 C 24.5 41.0 26.4 42.1 28.0 41.2 L 38.6 34.5 C 40.1 33.6 40.1 31.4 38.6 30.5 L 28.0 23.8 C 26.4 22.9 24.5 24.0 24.5 25.8 Z"
+        stroke="url(#lk-glass-rim)" stroke-width="1.45" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Right: Outlined geometric vector wordmark UYNFLIX (zero system-font dependency) -->
+    <g fill="url(#lk-wordmark-fill)" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="0.35">
+      <!-- U -->
+      <path d="M 62 18.8 H 65.8 V 31.8 C 65.8 35.9 68.4 38.3 72.5 38.3 C 76.6 38.3 79.2 35.9 79.2 31.8 V 18.8 H 83 V 32.0 C 83 38.0 78.7 41.8 72.5 41.8 C 66.3 41.8 62 38.0 62 32.0 Z"/>
+      <!-- Y -->
+      <path d="M 88.2 18.8 H 92.6 L 99.5 29.1 L 106.4 18.8 H 110.8 L 101.4 32.5 V 41.2 H 97.6 V 32.5 Z"/>
+      <!-- N -->
+      <path d="M 116.5 18.8 H 120.4 L 132.7 35.2 V 18.8 H 136.4 V 41.2 H 132.7 L 120.2 24.6 V 41.2 H 116.5 Z"/>
+      <!-- F -->
+      <path d="M 144.2 18.8 H 162.4 V 22.2 H 148.0 V 28.3 H 160.2 V 31.7 H 148.0 V 41.2 H 144.2 Z"/>
+      <!-- L -->
+      <path d="M 168.8 18.8 H 172.6 V 37.8 H 186.2 V 41.2 H 168.8 Z"/>
+      <!-- I -->
+      <path d="M 193.0 18.8 H 196.9 V 41.2 H 193.0 Z"/>
+      <!-- X -->
+      <path d="M 204.2 18.8 H 208.7 L 215.7 27.6 L 222.7 18.8 H 227.2 L 218.0 29.8 L 227.6 41.2 H 223.0 L 215.7 32.1 L 208.4 41.2 H 203.8 L 213.4 29.8 Z"/>
+    </g>
+  </g>
+</svg>

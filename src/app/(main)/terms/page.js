@@ -1,6 +1,11 @@
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle, ShieldAlert, Scale, UserCheck, RefreshCw } from 'lucide-react';
 
+export const metadata = {
+  title: 'Điều khoản sử dụng',
+  alternates: { canonical: '/terms' },
+};
+
 export default function TermsPage() {
   return (
     /* 🚀 FIX CHÍ MẠNG: Đổi sang bg-transparent lộ Shader, gạt bỏ hoàn toàn Header/Footer thừa nội bộ */

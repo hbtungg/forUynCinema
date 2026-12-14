@@ -49,7 +49,7 @@ export default function HistoryPage() {
   const ITEMS_PER_PAGE = 8; 
 
   useEffect(() => {
-    document.title = "Histories - Uynflix";
+    document.title = "Lịch sử xem - Uynflix";
   }, []);
 
   const loadHistory = useCallback(async (pageToLoad = currentPage) => {
