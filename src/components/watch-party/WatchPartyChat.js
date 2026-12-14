@@ -1,11 +1,41 @@
 'use client';
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowDown, Crown, MessageSquare, RotateCcw, Send, Users, X } from 'lucide-react';
-import { ThemeButton as GlassButton } from '@/components/theme';
+import {
+  AlertCircle,
+  ArrowDown,
+  Crown,
+  MessageSquare,
+  RotateCcw,
+  Send,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react';
+import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
+import { DANMAKU_COLOR_PRESETS, DEFAULT_DANMAKU_STYLE } from '@/lib/watchParty';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😱', '👏', '😭'];
+export const NOEL_QUICK_REACTIONS = ['🎅', '🎄', '⛄', '🎁', '❄️'];
+
+const SIZE_OPTIONS = [
+  { id: 'sm', label: 'Nhỏ' },
+  { id: 'md', label: 'Vừa' },
+  { id: 'lg', label: 'Lớn' },
+];
+
+const MODE_OPTIONS = [
+  { id: 'pill', label: 'Khung tròn' },
+  { id: 'clean', label: 'Chữ nổi' },
+];
+
+const SPEED_OPTIONS = [
+  { id: 'slow', label: 'Chậm' },
+  { id: 'normal', label: 'Vừa' },
+  { id: 'fast', label: 'Nhanh' },
+];
 
 function formatTime(isoString) {
   try {
@@ -14,6 +44,11 @@ function formatTime(isoString) {
   } catch {
     return '';
   }
+}
+
+function getInitial(name = '') {
+  const clean = String(name || '').trim();
+  return clean ? clean.charAt(0).toUpperCase() : 'U';
 }
 
 function WatchPartyChat({
@@ -29,11 +64,30 @@ function WatchPartyChat({
   sendError,
   onClearError,
   onClose,
+  danmakuPrefs,
+  onDanmakuPrefsChange,
 }) {
+  const { noelEventEnabled } = useTheme();
+  const quickReactions = noelEventEnabled
+    ? [...QUICK_REACTIONS, ...NOEL_QUICK_REACTIONS]
+    : QUICK_REACTIONS;
   const listRef = useRef(null);
   const isNearBottomRef = useRef(true);
   const prevCountRef = useRef(messages.length);
   const [pendingUnread, setPendingUnread] = useState(0);
+  const [showDanmakuPanel, setShowDanmakuPanel] = useState(false);
+
+  const prefs = {
+    color: danmakuPrefs?.color || DEFAULT_DANMAKU_STYLE.color,
+    size: danmakuPrefs?.size || DEFAULT_DANMAKU_STYLE.size,
+    mode: danmakuPrefs?.mode || DEFAULT_DANMAKU_STYLE.mode,
+    speed: danmakuPrefs?.speed || 'normal',
+    opacity: typeof danmakuPrefs?.opacity === 'number' ? danmakuPrefs.opacity : 0.95,
+  };
+
+  const updatePref = (patch) => {
+    onDanmakuPrefsChange?.({ ...prefs, ...patch });
+  };
 
   const scrollToBottom = useCallback((behavior = 'auto') => {
     const el = listRef.current;
@@ -72,46 +126,77 @@ function WatchPartyChat({
   return (
     <section
       aria-label="Khung trò chuyện phòng xem chung"
-      className="wp-chat-panel cinema-panel flex flex-col overflow-hidden rounded-2xl"
+      className="wp-chat-panel cinema-panel flex flex-col overflow-hidden rounded-[var(--theme-radius-card)]"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 bg-white/[0.03]">
+      {/* HEADER KÊNH CHAT */}
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-gradient-to-r from-white/[0.06] via-white/[0.03] to-transparent px-4 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <MessageSquare className="size-4 text-white/80 shrink-0" aria-hidden="true" />
-          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/90 truncate">
-            Trò chuyện
-          </h2>
+          <span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 border border-white/15">
+            <MessageSquare className="size-3.5 text-white" aria-hidden="true" />
+            <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-emerald-400 ring-2 ring-black/60" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white truncate">
+              Phòng Chat
+            </h2>
+          </div>
           {viewerCount > 0 && (
             <span
               title={participants.map((p) => p.name).join(', ')}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-400/12 border border-emerald-400/25 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-200 shrink-0"
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200 shrink-0"
             >
               <Users className="size-3" aria-hidden="true" />
               {viewerCount}
             </span>
           )}
         </div>
-        {onClose && (
-          <GlassButton
-            size="sm"
-            material="clear"
-            aria-label="Thu gọn khung chat"
-            onClick={onClose}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] !px-0 justify-center text-white/80"
-            icon={<X className="size-4" />}
-          />
-        )}
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label="Tùy chỉnh chữ trôi Danmaku"
+            aria-expanded={showDanmakuPanel}
+            title="Tùy chỉnh màu & kiểu Danmaku"
+            onClick={() => setShowDanmakuPanel((prev) => !prev)}
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-all cursor-pointer ${
+              showDanmakuPanel
+                ? 'border-white/35 bg-white/18 text-white'
+                : 'border-white/12 bg-white/[0.05] text-white/80 hover:bg-white/12 hover:text-white'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-full border border-black/40 shrink-0"
+              style={{ backgroundColor: prefs.color }}
+            />
+            <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">Danmaku</span>
+          </button>
+
+          {onClose && (
+            <GlassButton
+              size="sm"
+              material="clear"
+              aria-label="Thu gọn khung chat"
+              onClick={onClose}
+              className="min-h-[36px] min-w-[36px] !px-0 justify-center text-white/80"
+              icon={<X className="size-4" />}
+            />
+          )}
+        </div>
       </div>
 
+      {/* THANH THÀNH VIÊN TRONG PHÒNG */}
       {participants.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {participants.map((member) => (
             <span
               key={member.id}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0 border ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium shrink-0 border transition-colors ${
                 member.isHost
-                  ? 'border-amber-300/30 bg-amber-300/10 text-amber-100'
+                  ? 'border-amber-300/35 bg-amber-400/12 text-amber-100'
                   : member.id === currentUserId
-                    ? 'border-white/25 bg-white/10 text-white'
+                    ? 'border-white/28 bg-white/12 text-white'
                     : 'border-white/10 bg-white/[0.04] text-white/75'
               }`}
             >
@@ -123,50 +208,242 @@ function WatchPartyChat({
         </div>
       )}
 
+      {/* BẢNG TÙY CHỈNH DANMAKU (MỞ/ĐÓNG GỌN) */}
+      {showDanmakuPanel && (
+        <div className="border-b border-white/10 bg-black/35 px-3.5 py-3 space-y-2.5 text-xs animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/75">
+              <Sparkles className="size-3 text-amber-300" aria-hidden="true" />
+              Tùy chỉnh Danmaku
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                updatePref({
+                  color: DEFAULT_DANMAKU_STYLE.color,
+                  size: DEFAULT_DANMAKU_STYLE.size,
+                  mode: DEFAULT_DANMAKU_STYLE.mode,
+                  speed: 'normal',
+                  opacity: 0.95,
+                })
+              }
+              className="text-[10px] font-semibold text-white/55 hover:text-white cursor-pointer"
+            >
+              Đặt lại
+            </button>
+          </div>
+
+          {/* Live Preview */}
+          <div className="flex items-center justify-center rounded-xl bg-black/55 border border-white/10 py-2 px-3 overflow-hidden">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full font-semibold transition-all ${
+                prefs.mode === 'clean'
+                  ? 'bg-transparent border-transparent px-1'
+                  : 'bg-white/15 border px-3 py-0.5'
+              } ${
+                prefs.size === 'sm' ? 'text-[11px]' : prefs.size === 'lg' ? 'text-sm' : 'text-xs'
+              }`}
+              style={{
+                opacity: prefs.opacity,
+                borderColor: prefs.mode === 'pill' && prefs.color !== '#ffffff' ? `${prefs.color}88` : 'rgba(255,255,255,0.35)',
+              }}
+            >
+              <span className="text-[10px] opacity-80 text-white">Bạn:</span>
+              <span
+                style={{
+                  color: prefs.color,
+                  textShadow: '0 1px 3px rgba(0,0,0,0.95)',
+                }}
+              >
+                Phim hay quá trời ơi! ✨
+              </span>
+            </span>
+          </div>
+
+          {/* Màu chữ */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-white/65 shrink-0">Màu chữ</span>
+            <div className="flex items-center gap-1.5">
+              {DANMAKU_COLOR_PRESETS.map((c) => {
+                const active = prefs.color.toLowerCase() === c.hex.toLowerCase();
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    title={c.label}
+                    aria-label={`Chọn màu ${c.label}`}
+                    onClick={() => updatePref({ color: c.hex })}
+                    className={`size-5 rounded-full border transition-transform cursor-pointer ${
+                      active ? 'scale-115 ring-2 ring-white ring-offset-1 ring-offset-black border-white' : 'border-white/30 hover:scale-110'
+                    }`}
+                    style={{ backgroundColor: c.hex }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Cỡ chữ & Kiểu */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <span className="text-[10px] text-white/55">Cỡ chữ</span>
+              <div className="grid grid-cols-3 gap-1">
+                {SIZE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updatePref({ size: opt.id })}
+                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                      prefs.size === opt.id
+                        ? 'bg-white text-black'
+                        : 'bg-white/[0.07] text-white/70 hover:bg-white/15'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[10px] text-white/55">Kiểu hiển thị</span>
+              <div className="grid grid-cols-2 gap-1">
+                {MODE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updatePref({ mode: opt.id })}
+                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                      prefs.mode === opt.id
+                        ? 'bg-white text-black'
+                        : 'bg-white/[0.07] text-white/70 hover:bg-white/15'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Tốc độ & Độ mờ */}
+          <div className="grid grid-cols-2 gap-2 items-center">
+            <div className="space-y-1">
+              <span className="text-[10px] text-white/55">Tốc độ trôi</span>
+              <div className="grid grid-cols-3 gap-1">
+                {SPEED_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updatePref({ speed: opt.id })}
+                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                      prefs.speed === opt.id
+                        ? 'bg-white text-black'
+                        : 'bg-white/[0.07] text-white/70 hover:bg-white/15'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[10px] text-white/55">
+                <span>Độ rõ</span>
+                <span className="font-mono">{Math.round(prefs.opacity * 100)}%</span>
+              </div>
+              <input
+                type="range"
+                min={0.4}
+                max={1}
+                step={0.05}
+                value={prefs.opacity}
+                onChange={(e) => updatePref({ opacity: Number(e.target.value) })}
+                className="w-full accent-white cursor-pointer"
+                aria-label="Độ rõ của chữ trôi Danmaku"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DANH SÁCH TIN NHẮN */}
       <div className="relative flex-1 min-h-0 flex flex-col">
         <div
           ref={listRef}
           onScroll={handleScroll}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-2.5"
         >
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-2.5 text-white/50">
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-white/[0.06] border border-white/10">
-                <MessageSquare className="size-5 opacity-75" aria-hidden="true" />
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/[0.03] border border-white/12">
+                <MessageSquare className="size-5 opacity-80" aria-hidden="true" />
               </div>
-              <p className="text-xs leading-relaxed max-w-[240px]">
-                Chưa có bình luận nào. Thả cảm xúc hoặc nhắn một câu để chạy chữ trôi trên màn hình!
+              <p className="text-xs leading-relaxed max-w-[230px]">
+                Chưa có bình luận nào. Chọn màu Danmaku hoặc thả cảm xúc để chạy chữ trôi lên màn hình!
               </p>
             </div>
           ) : (
             messages.map((msg) => {
               const isSelf = Boolean(currentUserId && msg.userId === currentUserId);
               const isHostMsg = Boolean(hostId && msg.userId === hostId);
+              const msgColor = msg.danmakuStyle?.color || '#ffffff';
+              const hasCustomColor = msgColor.toLowerCase() !== '#ffffff';
+              const isReaction = /^[\p{Emoji}\p{Extended_Pictographic}\s]{1,6}$/u.test(msg.content || '');
+
               return (
                 <div
                   key={msg.id}
-                  className={`rounded-xl px-3 py-2 text-sm border transition-colors ${
-                    isSelf
-                      ? 'bg-white/[0.10] border-white/22'
-                      : 'bg-white/[0.035] border-white/[0.08]'
-                  }`}
+                  className={`flex items-start gap-2 ${isSelf ? 'flex-row-reverse' : 'flex-row'}`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <span className="inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-white/90 min-w-0">
-                      {isHostMsg && <Crown className="size-3 text-amber-300 shrink-0" aria-hidden="true" />}
-                      <span className="truncate">{msg.userName}</span>
-                      {msg.userTitleId && <TitleBadge titleId={msg.userTitleId} size="xs" />}
-                      {isHostMsg && (
-                        <span className="rounded-full bg-amber-300/15 border border-amber-300/30 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">
-                          Host
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-[10px] text-white/45 shrink-0 tabular-nums">
-                      {formatTime(msg.createdAt)}
-                    </span>
+                  {/* Avatar tròn nhỏ */}
+                  <div
+                    aria-hidden="true"
+                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold border ${
+                      isHostMsg
+                        ? 'bg-amber-400/20 border-amber-300/45 text-amber-200'
+                        : isSelf
+                          ? 'bg-white/18 border-white/35 text-white'
+                          : 'bg-white/[0.07] border-white/15 text-white/80'
+                    }`}
+                  >
+                    {getInitial(msg.userName)}
                   </div>
-                  <p className="text-[13px] leading-snug text-white/95 break-words">{msg.content}</p>
+
+                  {/* Bong bóng tin nhắn */}
+                  <div
+                    className={`max-w-[84%] rounded-2xl px-3 py-2 border transition-colors ${
+                      isSelf
+                        ? 'rounded-tr-sm bg-white/[0.11] border-white/22'
+                        : 'rounded-tl-sm bg-white/[0.045] border-white/[0.09]'
+                    }`}
+                    style={
+                      hasCustomColor
+                        ? { borderColor: `${msgColor}44` }
+                        : undefined
+                    }
+                  >
+                    <div className={`flex items-center gap-1.5 mb-1 ${isSelf ? 'justify-end' : 'justify-between'}`}>
+                      <span className="inline-flex flex-wrap items-center gap-1 text-[11px] font-semibold text-white/90 min-w-0">
+                        {isHostMsg && <Crown className="size-3 text-amber-300 shrink-0" aria-hidden="true" />}
+                        <span className="truncate max-w-[120px]">{msg.userName}</span>
+                        {msg.userTitleId && <TitleBadge titleId={msg.userTitleId} size="xs" />}
+                      </span>
+                      <span className="text-[9px] text-white/40 shrink-0 tabular-nums">
+                        {formatTime(msg.createdAt)}
+                      </span>
+                    </div>
+
+                    <p
+                      className={`break-words leading-snug ${
+                        isReaction ? 'text-xl leading-none py-0.5' : 'text-[13px]'
+                      }`}
+                      style={hasCustomColor ? { color: msgColor } : undefined}
+                    >
+                      {msg.content}
+                    </p>
+                  </div>
                 </div>
               );
             })
@@ -177,7 +454,7 @@ function WatchPartyChat({
           <button
             type="button"
             onClick={() => scrollToBottom('smooth')}
-            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/85 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md hover:bg-black cursor-pointer"
+            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/85 px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-black cursor-pointer"
           >
             <ArrowDown className="size-3.5" aria-hidden="true" />
             <span>{pendingUnread} tin mới</span>
@@ -185,23 +462,24 @@ function WatchPartyChat({
         )}
       </div>
 
+      {/* KHUNG NHẬP TIN NHẮN & THẢ CẢM XÚC */}
       <form
         onSubmit={(event) => {
           event.preventDefault();
           onSend?.();
         }}
-        className="wp-chat-input-bar border-t border-white/10 px-3 pt-2 bg-white/[0.025] space-y-2"
+        className="wp-chat-input-bar border-t border-white/10 px-3 pt-2.5 bg-white/[0.025] space-y-2"
       >
         {onQuickReaction && (
-          <div className="flex items-center justify-between gap-1">
-            {QUICK_REACTIONS.map((emoji) => (
+          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5">
+            {quickReactions.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 disabled={isSending}
                 onClick={() => onQuickReaction(emoji)}
                 aria-label={`Thả cảm xúc ${emoji}`}
-                className="flex h-11 sm:h-8 flex-1 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.04] text-base sm:text-sm transition-transform hover:bg-white/12 active:scale-90 disabled:opacity-40 cursor-pointer"
+                className="flex h-9 min-w-[36px] flex-1 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-base transition-all hover:bg-white/14 hover:scale-105 active:scale-90 disabled:opacity-40 cursor-pointer"
               >
                 {emoji}
               </button>
@@ -230,18 +508,29 @@ function WatchPartyChat({
         )}
 
         <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={draft}
-            maxLength={200}
-            onChange={(event) => {
-              if (sendError) onClearError?.();
-              onDraftChange?.(event.target.value);
-            }}
-            placeholder="Nhập bình luận trôi…"
-            aria-label="Nhập bình luận xem chung"
-            className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
-          />
+          <div className="relative flex flex-1 min-w-0 items-center rounded-xl border border-white/15 bg-white/[0.06] focus-within:border-white/35 transition-colors">
+            <button
+              type="button"
+              title="Đổi màu chữ Danmaku"
+              aria-label="Mở bảng chọn màu chữ Danmaku"
+              onClick={() => setShowDanmakuPanel((prev) => !prev)}
+              className="ml-2.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-white/30 transition-transform hover:scale-110 cursor-pointer"
+              style={{ backgroundColor: prefs.color }}
+            />
+            <input
+              type="text"
+              value={draft}
+              maxLength={200}
+              onChange={(event) => {
+                if (sendError) onClearError?.();
+                onDraftChange?.(event.target.value);
+              }}
+              placeholder="Nhập bình luận trôi…"
+              aria-label="Nhập bình luận xem chung"
+              className="min-h-[44px] flex-1 min-w-0 bg-transparent px-2.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:outline-none"
+              style={prefs.color !== '#ffffff' ? { color: prefs.color } : undefined}
+            />
+          </div>
           <GlassButton
             type="submit"
             size="md"
@@ -253,7 +542,7 @@ function WatchPartyChat({
           />
         </div>
         <div className="flex items-center justify-between px-1 text-[10px] text-white/45">
-          <span>Enter để gửi nhanh</span>
+          <span>Enter để gửi • Chấm màu để chỉnh Danmaku</span>
           <span className={remaining < 20 ? 'text-amber-300 tabular-nums' : 'tabular-nums'}>
             {draft.length}/200
           </span>

@@ -1,7 +1,7 @@
 // src/app/layout.js
 import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import Providers from "@/components/Providers";
-import { getDefaultTheme } from "@/lib/siteSettings";
+import { getSiteSettings } from "@/lib/siteSettings";
 import { getThemeInitScript } from "@/lib/theme";
 
 import "./globals.css";
@@ -66,7 +66,9 @@ export const metadata = {
 };
 
 export default async function RootLayout({ children }) {
-  const defaultTheme = await getDefaultTheme();
+  const siteSettings = await getSiteSettings();
+  const defaultTheme = siteSettings.defaultTheme;
+  const noelEventEnabled = Boolean(siteSettings.noelEventEnabled);
   const themeInitScript = getThemeInitScript(defaultTheme);
 
   return (
@@ -86,7 +88,9 @@ export default async function RootLayout({ children }) {
         className={`text-on-surface antialiased`}
         suppressHydrationWarning
       >
-        <Providers defaultTheme={defaultTheme}>{children}</Providers>
+        <Providers defaultTheme={defaultTheme} noelEventEnabled={noelEventEnabled}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

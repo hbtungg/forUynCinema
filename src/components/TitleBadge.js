@@ -13,7 +13,7 @@ export default function TitleBadge({ titleId, size = 'sm', className = '' }) {
   if (!title) return null;
 
   const sizeCls = SIZE_CLASSES[size] || SIZE_CLASSES.sm;
-  const isMythicAdmin = title.id === 'admin_sovereign';
+  const rightIcon = title.rightIcon || (title.id === 'admin_sovereign' ? '⚡' : null);
 
   return (
     <span
@@ -26,9 +26,9 @@ export default function TitleBadge({ titleId, size = 'sm', className = '' }) {
         </span>
       )}
       <span className="uyn-title-text">{title.label}</span>
-      {isMythicAdmin && (
+      {rightIcon && (
         <span className="uyn-title-icon shrink-0" aria-hidden="true">
-          ⚡
+          {rightIcon}
         </span>
       )}
     </span>

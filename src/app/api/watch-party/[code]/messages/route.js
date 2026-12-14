@@ -8,6 +8,7 @@ import {
   WATCH_ROOMS_COLLECTION,
   WATCH_ROOM_MESSAGES_COLLECTION,
   normalizeRoomCode,
+  sanitizeDanmakuStyle,
   sanitizeMessageContent,
   serializeMessage,
 } from '@/lib/watchParty';
@@ -88,6 +89,7 @@ export async function POST(req, { params }) {
       userTitleId: gamResult.equippedTitleId || null,
       isAdmin: Boolean(gamResult.isAdmin),
       content,
+      danmakuStyle: sanitizeDanmakuStyle(body?.danmakuStyle),
       createdAt: now,
     };
 

@@ -2,11 +2,18 @@
 import { useEffect, useState } from "react";
 import { SessionProvider } from "next-auth/react";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
-import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { ThemeProvider, useTheme } from "@/components/theme/ThemeProvider";
 import { ThemeToaster } from "@/components/theme/ThemeToaster";
 import { DEFAULT_THEME } from "@/lib/theme";
 
-export default function Providers({ children, defaultTheme = DEFAULT_THEME }) {
+function NoelSnowOverlay() {
+  const { noelEventEnabled, theme } = useTheme();
+  // wap-9x already renders its own starry snowfall wallpaper.
+  if (!noelEventEnabled || theme === "wap-9x") return null;
+  return <div aria-hidden="true" className="uyn-noel-snow" />;
+}
+
+export default function Providers({ children, defaultTheme = DEFAULT_THEME, noelEventEnabled = false }) {
   const [toasterReady, setToasterReady] = useState(false);
 
   useEffect(() => {
@@ -53,8 +60,9 @@ export default function Providers({ children, defaultTheme = DEFAULT_THEME }) {
 
   return (
     <SessionProvider refetchOnWindowFocus={false}>
-      <ThemeProvider defaultTheme={defaultTheme}>
+      <ThemeProvider defaultTheme={defaultTheme} noelEventEnabled={noelEventEnabled}>
         <PresenceHeartbeat />
+        <NoelSnowOverlay />
         {children}
         {toasterReady && (
           <ThemeToaster

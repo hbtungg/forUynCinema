@@ -7,12 +7,13 @@ import { DEFAULT_THEME, THEME_LIST } from '@/lib/theme';
 import { useTheme } from '@/components/theme/ThemeProvider';
 
 export default function AdminDashboard() {
-  const { setDefaultTheme } = useTheme();
+  const { setDefaultTheme, setNoelEventEnabled } = useTheme();
   const [users, setUsers] = useState([]);
   const [historyList, setHistoryList] = useState([]);
   const [totalViews, setTotalViews] = useState(0);
   const [loading, setLoading] = useState(true);
   const [siteTheme, setSiteTheme] = useState(DEFAULT_THEME);
+  const [noelEnabled, setNoelEnabled] = useState(true);
   const [siteThemeMeta, setSiteThemeMeta] = useState({ updatedAt: null, updatedBy: null });
   const [savingTheme, setSavingTheme] = useState(false);
   const [themeFeedback, setThemeFeedback] = useState(null);
@@ -45,8 +46,13 @@ export default function AdminDashboard() {
 
       if (settingsRes.ok) {
         const settingsData = await settingsRes.json();
-        if (settingsData?.success && settingsData?.data?.defaultTheme) {
-          setSiteTheme(settingsData.data.defaultTheme);
+        if (settingsData?.success && settingsData?.data) {
+          if (settingsData.data.defaultTheme) {
+            setSiteTheme(settingsData.data.defaultTheme);
+          }
+          if (typeof settingsData.data.noelEventEnabled === 'boolean') {
+            setNoelEnabled(settingsData.data.noelEventEnabled);
+          }
           setSiteThemeMeta({
             updatedAt: settingsData.data.updatedAt || null,
             updatedBy: settingsData.data.updatedBy || null,
@@ -111,6 +117,43 @@ export default function AdminDashboard() {
       setThemeFeedback({
         type: 'error',
         message: error?.message || 'Lỗi khi lưu cấu hình giao diện.',
+      });
+    } finally {
+      setSavingTheme(false);
+    }
+  };
+
+  const handleToggleNoelEvent = async () => {
+    if (savingTheme) return;
+    const nextEnabled = !noelEnabled;
+    setSavingTheme(true);
+    setThemeFeedback(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ noelEventEnabled: nextEnabled }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload?.success) {
+        throw new Error(payload?.error || 'Không thể cập nhật sự kiện Noel');
+      }
+      setNoelEnabled(Boolean(payload.data.noelEventEnabled));
+      setNoelEventEnabled(Boolean(payload.data.noelEventEnabled));
+      setSiteThemeMeta({
+        updatedAt: payload.data.updatedAt || null,
+        updatedBy: payload.data.updatedBy || null,
+      });
+      setThemeFeedback({
+        type: 'success',
+        message: nextEnabled
+          ? '🎄 Đã bật Sự kiện Giáng Sinh (Tuyết rơi, x2 XP, Hộp quà & Cảm xúc Noel)!'
+          : 'Đã tạm tắt Sự kiện Giáng Sinh.',
+      });
+    } catch (error) {
+      setThemeFeedback({
+        type: 'error',
+        message: error?.message || 'Lỗi khi cập nhật sự kiện Noel.',
       });
     } finally {
       setSavingTheme(false);
@@ -308,6 +351,38 @@ export default function AdminDashboard() {
                   </button>
                 );
               })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#09090b]/80 p-3.5">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-white flex items-center gap-2">
+                  🎄 Sự kiện Giáng Sinh (Noel Event)
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                      noelEnabled
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    {noelEnabled ? 'Đang bật' : 'Đang tắt'}
+                  </span>
+                </p>
+                <p className="text-[10px] text-zinc-400">
+                  Bật tuyết rơi toàn rạp, x2 XP xem phim, Hộp Quà Noel mỗi ngày (+danh hiệu Thiên Thần Giáng Sinh) và cảm xúc Noel trong Watch Party.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingTheme}
+                onClick={handleToggleNoelEvent}
+                className={`shrink-0 rounded-lg px-3.5 py-2 text-[11px] font-semibold transition-all disabled:opacity-60 ${
+                  noelEnabled
+                    ? 'bg-rose-500/20 border border-rose-400/40 text-rose-200 hover:bg-rose-500/30'
+                    : 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30'
+                }`}
+              >
+                {noelEnabled ? 'Tắt sự kiện Noel' : '🎄 Bật sự kiện Noel'}
+              </button>
             </div>
 
             {themeFeedback && (

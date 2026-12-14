@@ -18,10 +18,12 @@ const ThemeContext = createContext({
   userTheme: null,
   isCustomTheme: false,
   hydrated: false,
+  noelEventEnabled: false,
   themes: THEME_LIST,
   setTheme: () => {},
   resetTheme: () => {},
   setDefaultTheme: () => {},
+  setNoelEventEnabled: () => {},
 });
 
 function readThemeCookie() {
@@ -82,14 +84,23 @@ function applyThemeToDocument(themeId) {
   }
 }
 
-export function ThemeProvider({ defaultTheme: initialDefaultTheme = DEFAULT_THEME, children }) {
+export function ThemeProvider({
+  defaultTheme: initialDefaultTheme = DEFAULT_THEME,
+  noelEventEnabled: initialNoelEventEnabled = false,
+  children,
+}) {
   const [defaultTheme, setDefaultThemeState] = useState(() => resolveTheme(initialDefaultTheme));
+  const [noelEventEnabled, setNoelEventEnabledState] = useState(() => Boolean(initialNoelEventEnabled));
   const [userTheme, setUserTheme] = useState(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setDefaultThemeState(resolveTheme(initialDefaultTheme));
   }, [initialDefaultTheme]);
+
+  useEffect(() => {
+    setNoelEventEnabledState(Boolean(initialNoelEventEnabled));
+  }, [initialNoelEventEnabled]);
 
   useEffect(() => {
     const stored = readThemeCookie() || readThemeStorage();
@@ -155,6 +166,10 @@ export function ThemeProvider({ defaultTheme: initialDefaultTheme = DEFAULT_THEM
     setDefaultThemeState(nextDefault);
   }, []);
 
+  const setNoelEventEnabled = useCallback((enabled) => {
+    setNoelEventEnabledState(Boolean(enabled));
+  }, []);
+
   const value = useMemo(
     () => ({
       theme,
@@ -162,12 +177,14 @@ export function ThemeProvider({ defaultTheme: initialDefaultTheme = DEFAULT_THEM
       userTheme,
       isCustomTheme: Boolean(userTheme),
       hydrated,
+      noelEventEnabled,
       themes: THEME_LIST,
       setTheme,
       resetTheme,
       setDefaultTheme,
+      setNoelEventEnabled,
     }),
-    [theme, defaultTheme, userTheme, hydrated, setTheme, resetTheme, setDefaultTheme]
+    [theme, defaultTheme, userTheme, hydrated, noelEventEnabled, setTheme, resetTheme, setDefaultTheme, setNoelEventEnabled]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

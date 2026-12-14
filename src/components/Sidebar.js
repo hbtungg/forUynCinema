@@ -19,7 +19,6 @@ import {
   LogIn        // Login
 } from 'lucide-react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import BrandLogo from './BrandLogo';
 import { ThemeButton as GlassButton, ThemeCard as GlassCard, useGlassActive } from '@/components/theme';
 
 const SIDEBAR_GLASS_OPTICS = {
@@ -146,26 +145,8 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
           />
         )}
         <div data-glass-skip="" className={`relative z-10 flex w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto py-2.5 ${collapsed ? 'px-1.5' : 'px-3'}`}>
-          {/* LOGO THƯƠNG HIỆU & NÚT ĐÓNG/MỞ SIDEBAR */}
-          <div className={`mb-3 flex w-full items-center ${collapsed ? 'flex-col justify-center gap-2' : 'justify-between px-1'}`}>
-            {collapsed ? (
-              <Link
-                href="/home"
-                aria-label="Uynflix — Trang chủ"
-                title="Uynflix"
-                className="inline-flex size-10 items-center justify-center rounded-full transition-opacity hover:opacity-90"
-              >
-                <BrandLogo variant="mark" size="md" />
-              </Link>
-            ) : (
-              <Link
-                href="/home"
-                aria-label="Uynflix — Trang chủ"
-                className="inline-flex items-center pl-0.5 transition-opacity hover:opacity-90 animate-in fade-in duration-300"
-              >
-                <BrandLogo variant="lockup" size="sm" />
-              </Link>
-            )}
+          {/* NÚT ĐÓNG/MỞ SIDEBAR (Đã gỡ logo Uynflix theo yêu cầu) */}
+          <div className={`mb-3 flex w-full items-center ${collapsed ? 'justify-center' : 'justify-end px-1'}`}>
             <GlassButton
               size="md"
               material="clear"

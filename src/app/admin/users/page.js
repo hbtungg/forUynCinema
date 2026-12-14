@@ -9,6 +9,8 @@ import {
   ThemeTabs as GlassTabs,
   ThemeInput as GlassInput,
 } from '@/components/theme';
+import TitleBadge from '@/components/TitleBadge';
+import { LIMITED_TITLE_LIST } from '@/lib/gamification';
 
 function AdminUsersContent() {
   const searchParams = useSearchParams();
@@ -33,6 +35,61 @@ function AdminUsersContent() {
 
   // Search inside selected user's watch history
   const [userHistorySearch, setUserHistorySearch] = useState('');
+  const [grantMessage, setGrantMessage] = useState('');
+  const [autoEquipLimited, setAutoEquipLimited] = useState(true);
+  const [grantingTitleId, setGrantingTitleId] = useState(null);
+  const [titleFeedback, setTitleFeedback] = useState(null);
+
+  const handleToggleLimitedTitle = async (titleId, hasTitle) => {
+    if (!selectedUser || grantingTitleId) return;
+    setGrantingTitleId(titleId);
+    setTitleFeedback(null);
+    try {
+      const action = hasTitle ? 'revoke' : 'grant';
+      const res = await fetch('/api/admin/users/titles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: selectedUser.id,
+          titleId,
+          action,
+          autoEquip: autoEquipLimited,
+          message: grantMessage.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Không thể cập nhật danh hiệu');
+      }
+
+      const patchUser = (u) =>
+        u.id === selectedUser.id
+          ? {
+              ...u,
+              grantedTitleIds: data.grantedTitleIds,
+              equippedTitleId: data.equippedTitleId,
+            }
+          : u;
+
+      setUsers((prev) => prev.map(patchUser));
+      setSelectedUser((prev) => (prev ? patchUser(prev) : prev));
+      if (action === 'grant') setGrantMessage('');
+      setTitleFeedback({
+        type: 'success',
+        message:
+          action === 'grant'
+            ? 'Đã trao danh hiệu Limited & gửi thông báo tới thành viên!'
+            : 'Đã thu hồi danh hiệu Limited.',
+      });
+    } catch (error) {
+      setTitleFeedback({
+        type: 'error',
+        message: error?.message || 'Lỗi khi cập nhật danh hiệu.',
+      });
+    } finally {
+      setGrantingTitleId(null);
+    }
+  };
 
   useEffect(() => {
     document.title = "Quản lý thành viên - Uynflix";
@@ -534,6 +591,75 @@ function AdminUsersContent() {
                       ? `Lần hoạt động gần nhất: ${getRelativeTime(selectedUser.lastSeenAt)}`
                       : 'Chưa ghi nhận hoạt động.'}
                 </p>
+              </div>
+
+              {/* Trao / Thu hồi Danh hiệu Limited (ẩn với user thường) */}
+              <div className="space-y-2.5 border-t border-white/[0.04] pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-[9px] font-semibold text-pink-300 uppercase tracking-widest pl-0.5">
+                    👑 Danh hiệu Limited (Chỉ Admin thấy)
+                  </h4>
+                  <label className="inline-flex items-center gap-1.5 text-[10px] text-zinc-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoEquipLimited}
+                      onChange={(e) => setAutoEquipLimited(e.target.checked)}
+                      className="rounded border-white/20"
+                    />
+                    <span>Tự đeo ngay</span>
+                  </label>
+                </div>
+
+                <input
+                  type="text"
+                  placeholder="Lời nhắn tặng kèm (tùy chọn, sẽ hiện trong thông báo của user)..."
+                  value={grantMessage}
+                  onChange={(e) => setGrantMessage(e.target.value)}
+                  maxLength={240}
+                  className="w-full bg-black/40 border border-white/[0.06] rounded-lg px-3 py-1.5 text-[11px] text-white focus:outline-none focus:border-pink-400/40 placeholder:text-zinc-600 select-text"
+                />
+
+                <div className="space-y-2">
+                  {LIMITED_TITLE_LIST.map((title) => {
+                    const hasTitle = Array.isArray(selectedUser.grantedTitleIds) && selectedUser.grantedTitleIds.includes(title.id);
+                    const busy = grantingTitleId === title.id;
+                    return (
+                      <div
+                        key={title.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <TitleBadge titleId={title.id} size="xs" />
+                          <p className="text-[10px] text-zinc-500 truncate max-w-[220px]">
+                            {title.description}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleToggleLimitedTitle(title.id, hasTitle)}
+                          className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-all disabled:opacity-50 ${
+                            hasTitle
+                              ? 'bg-rose-500/15 border border-rose-400/35 text-rose-300 hover:bg-rose-500/25'
+                              : 'bg-pink-500/20 border border-pink-400/40 text-pink-100 hover:bg-pink-500/30'
+                          }`}
+                        >
+                          {busy ? 'Đang xử lý...' : hasTitle ? 'Thu hồi' : 'Trao & Thông báo'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {titleFeedback && (
+                  <p
+                    className={`text-[10px] font-medium ${
+                      titleFeedback.type === 'success' ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {titleFeedback.message}
+                  </p>
+                )}
               </div>
 
               {/* Lịch sử xem gần đây kết nối từ API history */}

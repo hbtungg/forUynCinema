@@ -46,6 +46,7 @@ export async function ensureIndexes(db) {
       db.collection('watch_room_messages').createIndex({ roomCode: 1, userId: 1, createdAt: -1 }, { name: 'watch_room_messages_code_user_createdAt' }),
       db.collection('watch_room_messages').createIndex({ createdAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_room_messages_ttl_createdAt' }),
       db.collection('rate_limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'rate_limits_ttl_expiresAt' }),
+      db.collection('user_notifications').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'user_notifications_email_createdAt' }),
     ]);
   };
 

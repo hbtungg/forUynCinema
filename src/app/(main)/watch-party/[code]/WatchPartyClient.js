@@ -232,6 +232,36 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const [unreadCount, setUnreadCount] = useState(0);
   const [danmakuItems, setDanmakuItems] = useState([]);
   const [danmakuEnabled, setDanmakuEnabled] = useState(true);
+  const [danmakuPrefs, setDanmakuPrefs] = useState({
+    color: '#ffffff',
+    size: 'md',
+    mode: 'pill',
+    speed: 'normal',
+    opacity: 0.95,
+  });
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('uyn_danmaku_prefs');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          setDanmakuPrefs((prev) => ({ ...prev, ...parsed }));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleDanmakuPrefsChange = useCallback((nextPrefs) => {
+    setDanmakuPrefs(nextPrefs);
+    try {
+      window.localStorage.setItem('uyn_danmaku_prefs', JSON.stringify(nextPrefs));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   const [chatOpen, setChatOpen] = useState(true);
   const [fsChatOpen, setFsChatOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -1061,7 +1091,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       const res = await fetch(`/api/watch-party/${encodeURIComponent(roomCode)}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({
+          content,
+          danmakuStyle: {
+            color: danmakuPrefs.color,
+            size: danmakuPrefs.size,
+            mode: danmakuPrefs.mode,
+          },
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 404) {
@@ -1092,7 +1129,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     } finally {
       setIsSending(false);
     }
-  }, [draft, isSending, roomStatus, roomCode, enqueueDanmaku]);
+  }, [draft, isSending, roomStatus, roomCode, enqueueDanmaku, danmakuPrefs]);
 
   const handleToggleChat = useCallback(() => {
     setChatOpen((prev) => {
@@ -1345,6 +1382,8 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         currentUserId={currentUserId}
         isMobile={isMobile}
         isFullscreen={isFullscreen}
+        viewerOpacity={danmakuPrefs.opacity}
+        viewerSpeed={danmakuPrefs.speed}
         onComplete={handleDanmakuComplete}
       />
 
@@ -2011,6 +2050,8 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 sendError={sendError}
                 onClearError={() => setSendError('')}
                 onClose={handleToggleChat}
+                danmakuPrefs={danmakuPrefs}
+                onDanmakuPrefsChange={handleDanmakuPrefsChange}
               />
             </div>
           )}
@@ -2063,6 +2104,8 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
               sendError={sendError}
               onClearError={() => setSendError('')}
               onClose={handleToggleChat}
+              danmakuPrefs={danmakuPrefs}
+              onDanmakuPrefsChange={handleDanmakuPrefsChange}
             />
           </aside>
         )}

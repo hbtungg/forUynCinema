@@ -1,13 +1,14 @@
 'use client';
 
-import { memo, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Heart, User } from 'lucide-react';
+import { Bell, Gift, Heart, User } from 'lucide-react';
 import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
 import BrandLogo from './BrandLogo';
+import TitleBadge from './TitleBadge';
 import WatchPartyMenu from './watch-party/WatchPartyMenu';
 import ThemeSwitcher from './theme/ThemeSwitcher';
 import { useMediaQuery } from '@/lib/useMediaQuery';
@@ -17,7 +18,9 @@ import {
   ThemeDropdownMenu as GlassDropdownMenu,
   ThemeDropdownMenuContent as GlassDropdownMenuContent,
   ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
+  toast,
   useGlassActive,
+  useTheme,
 } from '@/components/theme';
 
 const HEADER_GLASS_OPTICS = {
@@ -47,6 +50,117 @@ function Header() {
   const headerRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
   const glassActive = useGlassActive();
+  const { noelEventEnabled } = useTheme();
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [noelClaimedToday, setNoelClaimedToday] = useState(false);
+  const [claimingNoel, setClaimingNoel] = useState(false);
+  const announcedNotifIdsRef = useRef(new Set());
+
+  const fetchNotifications = useCallback(async () => {
+    if (status !== 'authenticated') return;
+    try {
+      const res = await fetch('/api/notifications', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data.notifications) ? data.notifications : [];
+      setNotifications(list);
+      setUnreadCount(data.unreadCount || 0);
+      setNoelClaimedToday(Boolean(data.noelGiftClaimedToday));
+
+      // Pop celebratory toast for any unread Limited title grants not yet announced this session
+      const freshGrants = list.filter(
+        (n) => !n.read && n.type === 'limited_title_granted' && !announcedNotifIdsRef.current.has(n.id)
+      );
+      if (freshGrants.length > 0) {
+        freshGrants.forEach((n) => announcedNotifIdsRef.current.add(n.id));
+        window.dispatchEvent(
+          new CustomEvent('uyn:achievement-unlocked', {
+            detail: freshGrants.map((n) => ({
+              kind: 'limited_title',
+              badgeHeading: 'Quà tặng Danh Hiệu Limited!',
+              name: n.titleLabel || 'Danh hiệu mới',
+              description: n.message,
+              titleId: n.titleId,
+            })),
+          })
+        );
+        window.dispatchEvent(new Event('uyn:profile-updated'));
+      }
+    } catch {
+      // Ignore transient network errors
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'authenticated') {
+      setNotifications([]);
+      setUnreadCount(0);
+      setNoelClaimedToday(false);
+      return undefined;
+    }
+    fetchNotifications();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+      }
+    }, 45000);
+    return () => window.clearInterval(timer);
+  }, [status, fetchNotifications]);
+
+  const handleMarkNotificationsRead = useCallback(async () => {
+    if (unreadCount <= 0 || status !== 'authenticated') return;
+    setUnreadCount(0);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      await fetch('/api/notifications', { method: 'PATCH' });
+    } catch {
+      // Ignore
+    }
+  }, [unreadCount, status]);
+
+  const handleClaimNoelGift = useCallback(async () => {
+    if (claimingNoel) return;
+    if (status !== 'authenticated') {
+      toast('Đăng nhập để mở Hộp Quà Giáng Sinh nhận XP & danh hiệu Noel nhé! 🎄');
+      router.push('/login');
+      return;
+    }
+    if (noelClaimedToday) {
+      toast('Hôm nay bạn đã mở Hộp Quà Noel rồi! Quay lại vào ngày mai nhé 🎄');
+      return;
+    }
+    setClaimingNoel(true);
+    try {
+      const res = await fetch('/api/events/noel/gift', { method: 'POST' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        if (res.status === 409) setNoelClaimedToday(true);
+        toast(data?.error || 'Không thể mở hộp quà lúc này');
+        return;
+      }
+      setNoelClaimedToday(true);
+      window.dispatchEvent(
+        new CustomEvent('uyn:achievement-unlocked', {
+          detail: [
+            {
+              kind: 'noel_gift',
+              badgeHeading: '🎄 Hộp Quà Giáng Sinh!',
+              name: 'Nhận quà điểm danh Noel',
+              xp: data.xpGained,
+              description: data.wish,
+              titleId: data.unlockedNoelTitle?.id || null,
+            },
+          ],
+        })
+      );
+      window.dispatchEvent(new Event('uyn:profile-updated'));
+    } catch {
+      toast('Lỗi kết nối khi mở Hộp Quà Noel');
+    } finally {
+      setClaimingNoel(false);
+    }
+  }, [claimingNoel, status, noelClaimedToday, router]);
 
   useEffect(() => {
     if (!glassActive) return;
@@ -97,31 +211,93 @@ function Header() {
           {/* Nút Xem chung (Watch Party) trên Header */}
           <WatchPartyMenu />
 
+          {/* Sự kiện Giáng Sinh: Nút mở Hộp Quà Noel hàng ngày + Badge x2 XP */}
+          {noelEventEnabled && (
+            <button
+              type="button"
+              disabled={claimingNoel}
+              onClick={handleClaimNoelGift}
+              aria-label={noelClaimedToday ? 'Đã nhận quà Giáng Sinh hôm nay' : 'Mở Hộp Quà Giáng Sinh'}
+              title={noelClaimedToday ? 'Đã nhận quà Noel hôm nay • Đang bật x2 XP Noel' : 'Mở Hộp Quà Giáng Sinh (+XP & Danh hiệu Noel)'}
+              className={`relative inline-flex min-h-11 min-w-11 md:min-h-10 md:min-w-0 items-center justify-center gap-1.5 rounded-[var(--theme-radius-control)] border px-2.5 text-xs font-bold transition-all active:scale-95 ${
+                noelClaimedToday
+                  ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                  : 'border-rose-400/50 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
+              }`}
+            >
+              <Gift className={`size-4 shrink-0 ${!noelClaimedToday ? 'animate-bounce' : ''}`} aria-hidden="true" />
+              <span className="hidden lg:inline whitespace-nowrap">
+                {noelClaimedToday ? '🎄 x2 XP' : 'Quà Noel'}
+              </span>
+              {!noelClaimedToday && (
+                <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-amber-300 ring-2 ring-black/60 animate-ping" />
+              )}
+            </button>
+          )}
+
           {/* Nút chuyển đổi giao diện nhanh (Desktop & Mobile) */}
           <ThemeSwitcher />
 
           {/* Chuông Thông Báo — GlassDropdownMenu mở gọn bên dưới Header */}
-          <GlassDropdownMenu tempo="quick">
+          <GlassDropdownMenu
+            tempo="quick"
+            onOpenChange={(open) => {
+              if (open) handleMarkNotificationsRead();
+            }}
+          >
             <GlassDropdownMenuTrigger
-              aria-label="Thông báo"
-              className="min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
+              aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
+              className="relative min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
             >
               <Bell />
+              {unreadCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-black/70"
+                />
+              )}
             </GlassDropdownMenuTrigger>
-            <GlassDropdownMenuContent align="end" className="w-64 p-4 space-y-2.5">
-              <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
-                <span>🌙</span> Anh Tùng có đôi lời
-              </p>
-              <div className="text-xs leading-relaxed text-neutral-700 group-data-[glass-tone=dark]/glass:text-[#d4d4d4]">
-                {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
-                  <div className="flex items-start gap-2">
-                    <Heart className="w-3.5 h-3.5 text-neutral-700 group-data-[glass-tone=dark]/glass:text-neutral-300 fill-current shrink-0 mt-0.5 animate-pulse" />
-                    <p className="text-xs font-bold text-neutral-900 group-data-[glass-tone=dark]/glass:text-[#ffffff]">vk ơi anh iu vk nhấttt</p>
-                  </div>
-                ) : (
-                  <p>Chúc bạn xem phim vui vẻ! 🎬</p>
-                )}
+            <GlassDropdownMenuContent align="end" className="w-72 sm:w-80 p-4 space-y-3 max-h-[70dvh] overflow-y-auto">
+              <div className="space-y-1.5">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                  <span>🌙</span> Anh Tùng có đôi lời
+                </p>
+                <div className="text-xs leading-relaxed text-neutral-700 group-data-[glass-tone=dark]/glass:text-[#d4d4d4]">
+                  {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
+                    <div className="flex items-start gap-2">
+                      <Heart className="w-3.5 h-3.5 text-rose-500 fill-current shrink-0 mt-0.5 animate-pulse" />
+                      <p className="text-xs font-bold text-neutral-900 group-data-[glass-tone=dark]/glass:text-[#ffffff]">vk ơi anh iu vk nhấttt</p>
+                    </div>
+                  ) : (
+                    <p>Chúc bạn xem phim vui vẻ! 🎬</p>
+                  )}
+                </div>
               </div>
+
+              {notifications.length > 0 && (
+                <div className="border-t border-white/10 pt-2.5 space-y-2">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+                    Thông báo của bạn ({notifications.length})
+                  </p>
+                  <div className="space-y-2">
+                    {notifications.slice(0, 8).map((notif) => (
+                      <div
+                        key={notif.id}
+                        className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 space-y-1.5 text-xs"
+                      >
+                        {notif.titleId && (
+                          <div>
+                            <TitleBadge titleId={notif.titleId} size="xs" />
+                          </div>
+                        )}
+                        <p className="leading-relaxed text-neutral-800 group-data-[glass-tone=dark]/glass:text-zinc-200">
+                          {notif.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </GlassDropdownMenuContent>
           </GlassDropdownMenu>
 

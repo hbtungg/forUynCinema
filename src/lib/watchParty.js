@@ -118,6 +118,40 @@ export function serializeRoom(room, user = null) {
   };
 }
 
+export const DANMAKU_COLOR_PRESETS = [
+  { id: 'white', label: 'Trắng', hex: '#ffffff' },
+  { id: 'gold', label: 'Vàng Kim', hex: '#fde047' },
+  { id: 'pink', label: 'Hồng Neon', hex: '#f472b6' },
+  { id: 'cyan', label: 'Xanh Cyan', hex: '#22d3ee' },
+  { id: 'emerald', label: 'Xanh Ngọc', hex: '#34d399' },
+  { id: 'violet', label: 'Tím Pastel', hex: '#c084fc' },
+  { id: 'rose', label: 'Đỏ Noel', hex: '#fb7185' },
+];
+
+const VALID_DANMAKU_HEX = new Set(DANMAKU_COLOR_PRESETS.map((c) => c.hex));
+const VALID_DANMAKU_SIZES = new Set(['sm', 'md', 'lg']);
+const VALID_DANMAKU_MODES = new Set(['pill', 'clean']);
+
+export const DEFAULT_DANMAKU_STYLE = {
+  color: '#ffffff',
+  size: 'md',
+  mode: 'pill',
+};
+
+export function sanitizeDanmakuStyle(raw) {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_DANMAKU_STYLE };
+  const color = typeof raw.color === 'string' && VALID_DANMAKU_HEX.has(raw.color.toLowerCase())
+    ? raw.color.toLowerCase()
+    : DEFAULT_DANMAKU_STYLE.color;
+  const size = typeof raw.size === 'string' && VALID_DANMAKU_SIZES.has(raw.size)
+    ? raw.size
+    : DEFAULT_DANMAKU_STYLE.size;
+  const mode = typeof raw.mode === 'string' && VALID_DANMAKU_MODES.has(raw.mode)
+    ? raw.mode
+    : DEFAULT_DANMAKU_STYLE.mode;
+  return { color, size, mode };
+}
+
 export function serializeMessage(doc) {
   return {
     id: doc._id ? String(doc._id) : `${doc.roomCode}-${new Date(doc.createdAt).getTime()}`,
@@ -127,6 +161,7 @@ export function serializeMessage(doc) {
     userTitleId: doc.userTitleId || null,
     isAdmin: Boolean(doc.isAdmin),
     content: doc.content,
+    danmakuStyle: sanitizeDanmakuStyle(doc.danmakuStyle),
     createdAt: doc.createdAt instanceof Date
       ? doc.createdAt.toISOString()
       : new Date(doc.createdAt || Date.now()).toISOString(),

@@ -303,6 +303,13 @@
   --font-main: Tahoma, Verdana, Arial, sans-serif;
   --font-sans: Tahoma, Verdana, Arial, sans-serif;
 
+  /* Override Tailwind @theme surface/text tokens so text-on-surface & bg-surface-container stay high-contrast */
+  --color-on-surface: #0f2447;
+  --color-on-surface-variant: #35588c;
+  --color-surface-container: #e8f1ff;
+  --color-surface-high: #dceaff;
+  --color-border-subtle: #8cbdff;
+
   --theme-bg: #08245a;
   --theme-surface: #ffffff;
   --theme-surface-container: #edf4ff;
@@ -458,32 +465,57 @@
   animation: wap-hot-blink 1.8s ease-in-out infinite;
 }
 
-/* High-contrast portal text on light white/ice-blue surfaces (while keeping dark scrims/headers white) */
-:root[data-theme="wap-9x"] .wap-portal-frame .text-white,
-:root[data-theme="wap-9x"] .wap-portal-frame [class*="text-[#fff"],
-:root[data-theme="wap-9x"] .wap-portal-frame [class*="text-[#FAFAFA]"],
-:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-100,
-:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-200,
-:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-300,
-:root[data-theme="wap-9x"] .cinema-panel .text-white,
-:root[data-theme="wap-9x"] .cinema-panel .text-zinc-200,
-:root[data-theme="wap-9x"] .cinema-panel .text-zinc-300 {
+/* High-contrast portal text on light white/ice-blue surfaces (covers opacity variants like text-white/70) */
+:root[data-theme="wap-9x"] .wap-portal-frame,
+:root[data-theme="wap-9x"] .cinema-panel,
+:root[data-theme="wap-9x"] .app-footer-offset footer {
   color: #0f2447;
 }
 
-:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-400,
-:root[data-theme="wap-9x"] .wap-portal-frame .text-zinc-500,
-:root[data-theme="wap-9x"] .wap-portal-frame .text-on-surface-variant,
-:root[data-theme="wap-9x"] .cinema-panel .text-zinc-400 {
-  color: #3a5a8c;
+:root[data-theme="wap-9x"] :is(.wap-portal-frame, .cinema-panel, .app-footer-offset footer) :is(
+  [class*="text-white"],
+  [class*="text-[#fff" i],
+  [class*="text-[#fafafa" i],
+  [class*="text-[#f4f4f5" i],
+  [class*="text-[#e8e8e8" i],
+  [class*="text-[#d4d4d4" i],
+  .text-zinc-100,
+  .text-zinc-200,
+  .text-zinc-300,
+  .text-neutral-100,
+  .text-neutral-200,
+  .text-neutral-300
+) {
+  color: #0f2447 !important;
+}
+
+:root[data-theme="wap-9x"] :is(.wap-portal-frame, .cinema-panel, .app-footer-offset footer) :is(
+  [class*="text-white/4"],
+  [class*="text-white/5"],
+  [class*="text-white/6"],
+  [class*="text-white/7"],
+  [class*="text-[#b8b8b8" i],
+  [class*="text-[#a3a3a3" i],
+  [class*="text-[#808080" i],
+  .text-zinc-400,
+  .text-zinc-500,
+  .text-neutral-400,
+  .text-neutral-500,
+  .text-on-surface-variant
+) {
+  color: #35588c !important;
+}
+
+:root[data-theme="wap-9x"] .cinema-panel :is(button, a):hover {
+  background-color: #e2eeff;
 }
 
 :root[data-theme="wap-9x"] .wap-portal-frame a:hover h3 {
-  color: #d91c68;
+  color: #d91c68 !important;
   text-decoration: underline;
 }
 
-/* Keep white text crisp inside dark overlays, hero banners, video frames, and glossy blue bars */
+/* Keep white text crisp inside dark overlays, hero banners, video frames, glossy blue buttons, and chrome bars */
 :root[data-theme="wap-9x"] .cinema-hero,
 :root[data-theme="wap-9x"] .cinema-hero *,
 :root[data-theme="wap-9x"] .watch-frame,
@@ -491,10 +523,18 @@
 :root[data-theme="wap-9x"] .continue-card-scrim,
 :root[data-theme="wap-9x"] .continue-card-scrim *,
 :root[data-theme="wap-9x"] .poster-tag,
-:root[data-theme="wap-9x"] .app-header .text-white,
+:root[data-theme="wap-9x"] .wap-blue-btn,
+:root[data-theme="wap-9x"] .wap-blue-btn *,
+:root[data-theme="wap-9x"] .wap-portal-frame section > div > h2,
+:root[data-theme="wap-9x"] .wap-portal-frame section > h2,
 :root[data-theme="wap-9x"] .app-sidebar,
 :root[data-theme="wap-9x"] .floating-navigation {
-  color: #ffffff;
+  color: #ffffff !important;
+}
+
+:root[data-theme="wap-9x"] .wap-marquee,
+:root[data-theme="wap-9x"] .wap-marquee * {
+  color: #ffe600 !important;
 }
 
 :root[data-theme="wap-9x"] .cinema-hero {
@@ -517,15 +557,9 @@
 
 :root[data-theme="wap-9x"] .app-footer-offset footer {
   background: #f5f9ff;
-  color: #163a70;
   border: 2px solid #84b6ff;
   border-radius: 4px;
   margin-bottom: 12px;
-}
-
-:root[data-theme="wap-9x"] .app-footer-offset footer .text-white,
-:root[data-theme="wap-9x"] .app-footer-offset footer .text-zinc-300 {
-  color: #0f2447;
 }
 
 @media (prefers-reduced-motion: reduce) {

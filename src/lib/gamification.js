@@ -9,6 +9,7 @@ export const RARITY_META = {
   epic: { label: 'Sử Thi', order: 3 },
   legendary: { label: 'Huyền Thoại', order: 4 },
   mythic: { label: 'Độc Quyền', order: 5 },
+  limited: { label: 'Limited', order: 6 },
 };
 
 export const TITLES = {
@@ -145,12 +146,60 @@ export const TITLES = {
     id: 'admin_sovereign',
     label: 'Chí Tôn Uynflix',
     icon: '⚡',
+    rightIcon: '⚡',
     rarity: 'mythic',
     effectClass: 'uyn-title-admin-sovereign',
     description: 'Danh hiệu tối thượng độc quyền của Quản trị viên Uynflix.',
     special: 'admin',
   },
+  limited_vo_iu_tung: {
+    id: 'limited_vo_iu_tung',
+    label: 'Vợ iu của Tùng',
+    icon: '👑',
+    rightIcon: '💖',
+    rarity: 'limited',
+    effectClass: 'uyn-title-vo-iu-tung',
+    description: 'Danh hiệu Độc Bản Tối Thượng — Dành riêng cho người thương nhất của Tùng.',
+    limited: true,
+    special: 'limited',
+  },
+  limited_noel_2026: {
+    id: 'limited_noel_2026',
+    label: 'Thiên Thần Giáng Sinh',
+    icon: '❄️',
+    rightIcon: '🎄',
+    rarity: 'limited',
+    effectClass: 'uyn-title-noel-aurora',
+    description: 'Danh hiệu Limited mùa Giáng Sinh — Tỏa sáng giữa đêm tuyết rơi.',
+    limited: true,
+    special: 'limited',
+  },
+  limited_vip_founder: {
+    id: 'limited_vip_founder',
+    label: 'Khách VIP Danh Dự',
+    icon: '💎',
+    rightIcon: '✨',
+    rarity: 'limited',
+    effectClass: 'uyn-title-diamond-prism',
+    description: 'Danh hiệu Limited dành riêng cho khách mời VIP đặc biệt của Uynflix.',
+    limited: true,
+    special: 'limited',
+  },
+  limited_soulmate: {
+    id: 'limited_soulmate',
+    label: 'Tri Kỷ Rạp Chiếu',
+    icon: '🌙',
+    rightIcon: '✨',
+    rarity: 'limited',
+    effectClass: 'uyn-title-starlight',
+    description: 'Danh hiệu Limited dành tặng người bạn đồng hành đặc biệt.',
+    limited: true,
+    special: 'limited',
+  },
 };
+
+export const LIMITED_TITLE_LIST = Object.values(TITLES).filter((t) => t.limited);
+export const LIMITED_TITLE_IDS = LIMITED_TITLE_LIST.map((t) => t.id);
 
 export const ACHIEVEMENTS = [
   {
@@ -440,12 +489,22 @@ export function getVietnamWeekKey(date = new Date()) {
   return `week:${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
-export function buildUnlockedTitleIds(unlockedAchievementIds = [], { isAdmin = false, isWeeklyKing = false } = {}) {
+export function buildUnlockedTitleIds(
+  unlockedAchievementIds = [],
+  { isAdmin = false, isWeeklyKing = false, grantedTitleIds = [] } = {}
+) {
   const set = new Set();
   for (const achId of unlockedAchievementIds) {
     const ach = ACHIEVEMENT_MAP[achId];
     if (ach?.titleId && TITLES[ach.titleId]) {
       set.add(ach.titleId);
+    }
+  }
+  if (Array.isArray(grantedTitleIds)) {
+    for (const titleId of grantedTitleIds) {
+      if (typeof titleId === 'string' && TITLES[titleId]) {
+        set.add(titleId);
+      }
     }
   }
   if (isWeeklyKing) set.add('weekly_king');

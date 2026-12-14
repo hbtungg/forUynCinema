@@ -17,6 +17,8 @@ const USER_LIST_PROJECTION = {
   isOnline: 1,
   lastSeenAt: 1,
   createdAt: 1,
+  'gamification.grantedTitleIds': 1,
+  'gamification.equippedTitleId': 1,
 };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_ROLES = new Set(['user', 'admin']);
@@ -37,6 +39,10 @@ function formatUser(user, now) {
     isOnline,
     lastSeenAt: user.lastSeenAt || null,
     createdAt: user.createdAt || null,
+    grantedTitleIds: Array.isArray(user.gamification?.grantedTitleIds)
+      ? user.gamification.grantedTitleIds
+      : [],
+    equippedTitleId: user.gamification?.equippedTitleId || null,
   };
 }
 

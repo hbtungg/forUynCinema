@@ -654,10 +654,184 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-icon-bounce 0.85s ease-in-out infinite;
 }
 
+/* ========================================================================= */
+/* LIMITED TITLES — SUPREME ROYAL LOVE ("Vợ iu của Tùng") & NOEL / VIP       */
+/* ========================================================================= */
+@keyframes uyn-royal-love-aura {
+  0% {
+    border-color: #ff69b4;
+    box-shadow:
+      0 0 10px rgba(255, 105, 180, 0.9),
+      0 0 24px rgba(255, 215, 0, 0.55),
+      0 0 38px rgba(244, 63, 94, 0.4),
+      inset 0 0 14px rgba(255, 182, 217, 0.4);
+  }
+  33% {
+    border-color: #fde047;
+    box-shadow:
+      0 0 12px rgba(253, 224, 71, 0.95),
+      0 0 28px rgba(236, 72, 153, 0.7),
+      0 0 42px rgba(192, 132, 252, 0.45),
+      inset 0 0 16px rgba(254, 240, 138, 0.42);
+  }
+  66% {
+    border-color: #f472b6;
+    box-shadow:
+      0 0 14px rgba(244, 114, 182, 0.95),
+      0 0 26px rgba(255, 255, 255, 0.65),
+      0 0 40px rgba(251, 113, 133, 0.5),
+      inset 0 0 16px rgba(244, 114, 182, 0.45);
+  }
+  100% {
+    border-color: #ff69b4;
+    box-shadow:
+      0 0 10px rgba(255, 105, 180, 0.9),
+      0 0 24px rgba(255, 215, 0, 0.55),
+      0 0 38px rgba(244, 63, 94, 0.4),
+      inset 0 0 14px rgba(255, 182, 217, 0.4);
+  }
+}
+
+@keyframes uyn-heart-beat {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.24) rotate(-6deg); }
+  50% { transform: scale(1.06) rotate(4deg); }
+  75% { transform: scale(1.28) rotate(6deg); }
+}
+
+@keyframes uyn-aurora-glow {
+  0%, 100% {
+    border-color: #7dd3fc;
+    box-shadow: 0 0 10px rgba(125, 211, 252, 0.75), 0 0 20px rgba(52, 211, 153, 0.35), inset 0 0 10px rgba(186, 230, 253, 0.25);
+  }
+  50% {
+    border-color: #6ee7b7;
+    box-shadow: 0 0 14px rgba(110, 231, 183, 0.85), 0 0 24px rgba(253, 224, 71, 0.4), inset 0 0 12px rgba(110, 231, 183, 0.3);
+  }
+}
+
+@keyframes uyn-diamond-shine {
+  0%, 100% {
+    border-color: #e0f2fe;
+    box-shadow: 0 0 10px rgba(224, 242, 254, 0.8), 0 0 22px rgba(56, 189, 248, 0.45), inset 0 0 10px rgba(255, 255, 255, 0.35);
+  }
+  50% {
+    border-color: #c4b5fd;
+    box-shadow: 0 0 14px rgba(196, 181, 253, 0.9), 0 0 26px rgba(244, 114, 182, 0.4), inset 0 0 12px rgba(224, 242, 254, 0.4);
+  }
+}
+
+/* Supreme #1 Title: "Vợ iu của Tùng" */
+.uyn-title-vo-iu-tung {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #3b0729 0%, #6b0f47 38%, #2e0836 72%, #590d3a 100%);
+  border-width: 1.5px;
+  animation: uyn-royal-love-aura 2.2s ease-in-out infinite;
+}
+.uyn-title-vo-iu-tung::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.32) 48%, rgba(254, 240, 138, 0.35) 52%, transparent 80%);
+  background-size: 260% 100%;
+  animation: uyn-gold-shimmer 2.1s linear infinite;
+  pointer-events: none;
+}
+.uyn-title-vo-iu-tung .uyn-title-text {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(90deg, #fff1f2, #fbcfe8, #fde047, #ffffff, #f472b6, #fff1f2);
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(255, 105, 180, 0.65));
+  animation: uyn-rainbow-flow 2s linear infinite;
+}
+.uyn-title-vo-iu-tung .uyn-title-icon {
+  position: relative;
+  z-index: 1;
+  animation: uyn-heart-beat 1.25s ease-in-out infinite;
+}
+
+/* Limited Noel: "Thiên Thần Giáng Sinh" */
+.uyn-title-noel-aurora {
+  background: linear-gradient(135deg, rgba(8, 38, 66, 0.95), rgba(6, 56, 48, 0.95));
+  border-width: 1.5px;
+  animation: uyn-aurora-glow 2.2s ease-in-out infinite;
+}
+.uyn-title-noel-aurora .uyn-title-text {
+  background: linear-gradient(90deg, #e0f2fe, #7dd3fc, #6ee7b7, #fef08a, #e0f2fe);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 2.4s linear infinite;
+}
+.uyn-title-noel-aurora .uyn-title-icon {
+  animation: uyn-icon-bounce 1.3s ease-in-out infinite;
+}
+
+/* Limited VIP: "Khách VIP Danh Dự" */
+.uyn-title-diamond-prism {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 27, 75, 0.96));
+  border-width: 1.5px;
+  animation: uyn-diamond-shine 2.4s ease-in-out infinite;
+}
+.uyn-title-diamond-prism .uyn-title-text {
+  background: linear-gradient(110deg, #e0f2fe 10%, #ffffff 42%, #c4b5fd 60%, #38bdf8 90%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-gold-shimmer 2s linear infinite;
+}
+
+/* Limited Starlight: "Tri Kỷ Rạp Chiếu" */
+.uyn-title-starlight {
+  background: linear-gradient(135deg, rgba(24, 12, 48, 0.95), rgba(15, 23, 52, 0.95));
+  border-color: rgba(196, 181, 253, 0.7);
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.45), inset 0 0 10px rgba(253, 224, 71, 0.15);
+}
+.uyn-title-starlight .uyn-title-text {
+  background: linear-gradient(90deg, #e9d5ff, #fde047, #a5f3fc, #e9d5ff);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 2.8s linear infinite;
+}
+
+/* Global Christmas Event Snowfall (pointer-events: none, lightweight GPU CSS) */
+@keyframes uyn-noel-fall {
+  0% {
+    background-position: 0 0, 50px 30px, 20px 80px;
+  }
+  100% {
+    background-position: 0 320px, 50px 350px, 20px 260px;
+  }
+}
+.uyn-noel-snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0.72;
+  background-image:
+    radial-gradient(2.5px 2.5px at 30px 40px, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
+    radial-gradient(2px 2px at 120px 110px, rgba(224, 242, 254, 0.8) 50%, transparent 51%),
+    radial-gradient(3px 3px at 210px 190px, rgba(255, 255, 255, 0.75) 50%, transparent 51%);
+  background-size: 260px 320px, 220px 320px, 280px 180px;
+  animation: uyn-noel-fall 14s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .uyn-title-badge,
+  .uyn-title-badge::after,
   .uyn-title-badge .uyn-title-text,
-  .uyn-title-badge .uyn-title-icon {
+  .uyn-title-badge .uyn-title-icon,
+  .uyn-noel-snow {
     animation: none !important;
   }
 }

@@ -10,6 +10,7 @@ export async function readSiteSettingsFromDb() {
   if (!process.env.MONGODB_URI) {
     return {
       defaultTheme: DEFAULT_THEME,
+      noelEventEnabled: true,
       updatedAt: null,
       updatedBy: null,
     };
@@ -19,11 +20,12 @@ export async function readSiteSettingsFromDb() {
     const db = await getDb();
     const doc = await db.collection(SITE_SETTINGS_COLLECTION).findOne(
       { _id: SITE_SETTINGS_DOC_ID },
-      { projection: { defaultTheme: 1, updatedAt: 1, updatedBy: 1 } }
+      { projection: { defaultTheme: 1, noelEventEnabled: 1, updatedAt: 1, updatedBy: 1 } }
     );
 
     return {
       defaultTheme: resolveTheme(doc?.defaultTheme, DEFAULT_THEME),
+      noelEventEnabled: doc?.noelEventEnabled !== undefined ? Boolean(doc.noelEventEnabled) : true,
       updatedAt: doc?.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
       updatedBy: doc?.updatedBy || null,
     };
@@ -31,6 +33,7 @@ export async function readSiteSettingsFromDb() {
     console.error('[siteSettings] Failed to read site settings:', error);
     return {
       defaultTheme: DEFAULT_THEME,
+      noelEventEnabled: true,
       updatedAt: null,
       updatedBy: null,
     };
@@ -55,22 +58,27 @@ export async function getDefaultTheme() {
   return resolveTheme(settings?.defaultTheme, DEFAULT_THEME);
 }
 
-export async function updateDefaultTheme(nextTheme, updatedBy = null) {
-  if (!isValidTheme(nextTheme)) {
-    throw new Error('Theme không hợp lệ');
+export async function updateSiteSettings({ defaultTheme, noelEventEnabled } = {}, updatedBy = null) {
+  const setFields = {
+    updatedAt: new Date(),
+    updatedBy: updatedBy || null,
+  };
+
+  if (defaultTheme !== undefined) {
+    if (!isValidTheme(defaultTheme)) {
+      throw new Error('Theme không hợp lệ');
+    }
+    setFields.defaultTheme = defaultTheme;
+  }
+
+  if (typeof noelEventEnabled === 'boolean') {
+    setFields.noelEventEnabled = noelEventEnabled;
   }
 
   const db = await getDb();
-  const now = new Date();
   await db.collection(SITE_SETTINGS_COLLECTION).updateOne(
     { _id: SITE_SETTINGS_DOC_ID },
-    {
-      $set: {
-        defaultTheme: nextTheme,
-        updatedAt: now,
-        updatedBy: updatedBy || null,
-      },
-    },
+    { $set: setFields },
     { upsert: true }
   );
 
@@ -80,9 +88,9 @@ export async function updateDefaultTheme(nextTheme, updatedBy = null) {
     revalidateTag(SITE_SETTINGS_CACHE_TAG);
   }
 
-  return {
-    defaultTheme: nextTheme,
-    updatedAt: now.toISOString(),
-    updatedBy: updatedBy || null,
-  };
+  return readSiteSettingsFromDb();
+}
+
+export async function updateDefaultTheme(nextTheme, updatedBy = null) {
+  return updateSiteSettings({ defaultTheme: nextTheme }, updatedBy);
 }

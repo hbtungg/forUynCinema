@@ -31,20 +31,36 @@ export default function AchievementToast() {
 
   if (!current) return null;
 
+  const isLimitedGrant = current.kind === 'limited_title' || current.kind === 'noel_gift';
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[min(92vw,360px)] rounded-2xl border border-amber-300/35 bg-[#0e0e12]/95 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.75),0_0_24px_rgba(250,204,21,0.18)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className={`fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[min(92vw,360px)] rounded-2xl border p-4 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 ${
+        isLimitedGrant
+          ? 'border-pink-400/55 bg-[#1a0b18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.8),0_0_28px_rgba(244,114,182,0.32)]'
+          : 'border-amber-300/35 bg-[#0e0e12]/95 shadow-[0_12px_40px_rgba(0,0,0,0.75),0_0_24px_rgba(250,204,21,0.18)]'
+      }`}
     >
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300">
+        <div
+          className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${
+            isLimitedGrant
+              ? 'bg-pink-500/20 border-pink-300/45 text-pink-200'
+              : 'bg-amber-400/15 border-amber-300/35 text-amber-300'
+          }`}
+        >
           <Trophy className="size-5" />
         </div>
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">
-              Mở khóa thành tựu mới!
+            <p
+              className={`text-[10px] font-bold uppercase tracking-[0.2em] ${
+                isLimitedGrant ? 'text-pink-300' : 'text-amber-300'
+              }`}
+            >
+              {current.badgeHeading || (isLimitedGrant ? 'Quà tặng Danh Hiệu Limited!' : 'Mở khóa thành tựu mới!')}
             </p>
             <button
               type="button"
@@ -58,7 +74,9 @@ export default function AchievementToast() {
 
           <p className="text-sm font-bold text-white leading-snug">
             {current.name}
-            <span className="ml-2 text-xs font-mono text-emerald-300">+{current.xp} XP</span>
+            {typeof current.xp === 'number' && current.xp > 0 && (
+              <span className="ml-2 text-xs font-mono text-emerald-300">+{current.xp} XP</span>
+            )}
           </p>
 
           {current.description && (

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminApi';
-import { readSiteSettingsFromDb, updateDefaultTheme } from '@/lib/siteSettings';
+import { readSiteSettingsFromDb, updateSiteSettings } from '@/lib/siteSettings';
 import { isValidTheme, THEME_IDS } from '@/lib/theme';
 
 export const maxDuration = 10;
@@ -28,8 +28,9 @@ export async function PATCH(request) {
     const { email } = await requireAdmin(request);
     const body = await request.json().catch(() => null);
     const defaultTheme = body?.defaultTheme;
+    const noelEventEnabled = body?.noelEventEnabled;
 
-    if (!isValidTheme(defaultTheme)) {
+    if (defaultTheme !== undefined && !isValidTheme(defaultTheme)) {
       return NextResponse.json(
         {
           success: false,
@@ -39,7 +40,21 @@ export async function PATCH(request) {
       );
     }
 
-    const data = await updateDefaultTheme(defaultTheme, email);
+    if (noelEventEnabled !== undefined && typeof noelEventEnabled !== 'boolean') {
+      return NextResponse.json(
+        { success: false, error: 'Giá trị noelEventEnabled không hợp lệ' },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (defaultTheme === undefined && noelEventEnabled === undefined) {
+      return NextResponse.json(
+        { success: false, error: 'Không có cấu hình nào cần cập nhật' },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    const data = await updateSiteSettings({ defaultTheme, noelEventEnabled }, email);
     return NextResponse.json(
       { success: true, data },
       { headers: { 'Cache-Control': 'no-store' } }
@@ -48,7 +63,7 @@ export async function PATCH(request) {
     if (error instanceof Response) return error;
     console.error('[api/admin/settings] PATCH error:', error);
     return NextResponse.json(
-      { success: false, error: 'Không thể lưu cấu hình giao diện mặc định' },
+      { success: false, error: 'Không thể lưu cấu hình hệ thống' },
       { status: 500, headers: { 'Cache-Control': 'no-store' } }
     );
   }
