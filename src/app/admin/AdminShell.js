@@ -22,7 +22,6 @@ export default function AdminShell({ user, children }) {
             <p className="text-[9px] font-semibold text-zinc-600 uppercase tracking-widest px-2.5 pb-2">Vận hành</p>
 
             <AdminNavLink href="/admin" label="Bảng điều khiển" icon="📊" active={pathname === '/admin'} />
-            <AdminNavLink href="/admin/movies" label="Kho phim" icon="🎬" active={pathname === '/admin/movies'} />
             <AdminNavLink href="/admin/users" label="Người dùng" icon="👥" active={pathname === '/admin/users'} />
             <AdminNavLink href="/admin/history" label="Giám sát rạp" icon="👁️" active={pathname === '/admin/history'} />
           </nav>
@@ -50,7 +49,6 @@ export default function AdminShell({ user, children }) {
       {/* ── NAVIGATION DOCK TRÊN MOBILE ── */}
       <div className="floating-navigation lg:hidden fixed bottom-0 left-0 right-0 h-16 cinema-panel flex items-center justify-around px-2 z-50">
         <MobileNavLink href="/admin" label="Tổng quan" icon="📊" active={pathname === '/admin'} />
-        <MobileNavLink href="/admin/movies" label="Kho phim" icon="🎬" active={pathname === '/admin/movies'} />
         <MobileNavLink href="/admin/users" label="Thành viên" icon="👥" active={pathname === '/admin/users'} />
         <MobileNavLink href="/admin/history" label="Giám sát" icon="👁️" active={pathname === '/admin/history'} />
         <Link

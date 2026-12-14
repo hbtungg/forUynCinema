@@ -253,9 +253,9 @@ export default function AdminDashboard() {
                     <span className="text-lg mb-1 group-hover:scale-110 transition-transform">👁️</span>
                     <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-400 group-hover:text-white">Giám sát</span>
                   </Link>
-                  <Link href="/admin/movies" className="p-3 bg-white/[0.01] hover:bg-white/[0.03] border border-white/[0.04] hover:border-white/[0.08] rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
-                    <span className="text-lg mb-1 group-hover:scale-110 transition-transform">🎥</span>
-                    <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-400 group-hover:text-white">Kho Phim</span>
+                  <Link href="/admin/users" className="p-3 bg-white/[0.01] hover:bg-white/[0.03] border border-white/[0.04] hover:border-white/[0.08] rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
+                    <span className="text-lg mb-1 group-hover:scale-110 transition-transform">👥</span>
+                    <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-400 group-hover:text-white">Thành viên</span>
                   </Link>
                   <Link href="/home" className="p-3 bg-neutral-700/10 hover:bg-neutral-700/20 border border-neutral-600/10 hover:border-neutral-600/20 rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
                     <span className="text-lg mb-1 group-hover:scale-110 transition-transform">🚪</span>
