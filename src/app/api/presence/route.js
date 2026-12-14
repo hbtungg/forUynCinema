@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/mongodb";
 import { requireUserEmail, apiError } from "@/lib/userApi";
 import { requireAdmin } from "@/lib/adminApi";
+import { recordDailyVisitStreak } from "@/lib/gamificationServer";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
@@ -62,26 +63,41 @@ export async function POST(req) {
 
     if (isOnline) {
       const throttleCutoff = new Date(now.getTime() - 40000);
-      const result = await db.collection("users").updateOne(
-        {
-          email: userEmail,
-          $or: [
-            { isOnline: { $ne: true } },
-            { lastSeenAt: { $exists: false } },
-            { lastSeenAt: { $lt: throttleCutoff } },
-          ],
-        },
-        {
-          $set: {
-            isOnline: true,
-            lastSeenAt: now,
+      const [result, streakResult] = await Promise.all([
+        db.collection("users").updateOne(
+          {
+            email: userEmail,
+            $or: [
+              { isOnline: { $ne: true } },
+              { lastSeenAt: { $exists: false } },
+              { lastSeenAt: { $lt: throttleCutoff } },
+            ],
           },
-        }
-      );
+          {
+            $set: {
+              isOnline: true,
+              lastSeenAt: now,
+            },
+          }
+        ),
+        recordDailyVisitStreak(db, userEmail, now).catch((err) => {
+          console.error("[presence] visit streak error:", err);
+          return { streakUpdated: false, newlyUnlocked: [] };
+        }),
+      ]);
 
-      if (result.matchedCount === 0) {
+      if (result.matchedCount === 0 && !streakResult?.streakUpdated) {
         return NextResponse.json({ success: true, throttled: true });
       }
+
+      return NextResponse.json({
+        success: true,
+        isOnline,
+        lastSeenAt: now,
+        streakUpdated: Boolean(streakResult?.streakUpdated),
+        currentStreak: streakResult?.currentStreak,
+        newlyUnlocked: streakResult?.newlyUnlocked || [],
+      });
     } else {
       await db.collection("users").updateOne(
         { email: userEmail },

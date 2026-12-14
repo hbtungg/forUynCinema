@@ -217,34 +217,10 @@ function Header() {
           {/* Nút Xem chung (Watch Party) trên Header */}
           <WatchPartyMenu />
 
-          {/* Sự kiện Giáng Sinh: Nút mở Hộp Quà Noel hàng ngày + Badge x2 XP */}
-          {noelEventEnabled && (
-            <button
-              type="button"
-              disabled={claimingNoel}
-              onClick={handleClaimNoelGift}
-              aria-label={noelClaimedToday ? 'Đã nhận quà Giáng Sinh hôm nay' : 'Mở Hộp Quà Giáng Sinh'}
-              title={noelClaimedToday ? 'Đã nhận quà Noel hôm nay • Đang bật x2 XP Noel' : 'Mở Hộp Quà Giáng Sinh (+XP & Danh hiệu Noel)'}
-              className={`relative inline-flex min-h-11 min-w-11 md:min-h-10 md:min-w-0 items-center justify-center gap-1.5 rounded-[var(--theme-radius-control)] border px-2.5 text-xs font-bold transition-all active:scale-95 ${
-                noelClaimedToday
-                  ? 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-                  : 'border-rose-400/50 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
-              }`}
-            >
-              <Gift className={`size-4 shrink-0 ${!noelClaimedToday ? 'animate-bounce' : ''}`} aria-hidden="true" />
-              <span className="hidden lg:inline whitespace-nowrap">
-                {noelClaimedToday ? '🎄 x2 XP' : 'Quà Noel'}
-              </span>
-              {!noelClaimedToday && (
-                <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-amber-300 ring-2 ring-black/60 animate-ping" />
-              )}
-            </button>
-          )}
+          {/* Chỉ hiện nút đổi giao diện riêng cho khách chưa đăng nhập (user đã đăng nhập đổi nhanh trong UserMenu) */}
+          {status !== "loading" && !session && <ThemeSwitcher />}
 
-          {/* Nút chuyển đổi giao diện nhanh (Desktop & Mobile) */}
-          <ThemeSwitcher />
-
-          {/* Chuông Thông Báo — GlassDropdownMenu mở gọn bên dưới Header */}
+          {/* Chuông Thông Báo (gộp Thông báo Limited + Hộp Quà Noel để Header luôn gọn gàng) */}
           <GlassDropdownMenu
             tempo="quick"
             onOpenChange={(open) => {
@@ -256,14 +232,46 @@ function Header() {
               className="relative min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
             >
               <Bell />
-              {unreadCount > 0 && (
+              {(unreadCount > 0 || (noelEventEnabled && !noelClaimedToday)) && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-black/70"
+                  className={`absolute top-2 right-2 size-2 rounded-full ring-2 ring-black/70 ${
+                    unreadCount > 0 ? 'bg-rose-500' : 'bg-amber-300 animate-pulse'
+                  }`}
                 />
               )}
             </GlassDropdownMenuTrigger>
             <GlassDropdownMenuContent align="end" className="w-72 sm:w-80 p-4 space-y-3 max-h-[70dvh] overflow-y-auto">
+              {noelEventEnabled && (
+                <div className="rounded-xl border border-rose-400/30 bg-gradient-to-r from-rose-500/15 via-amber-400/10 to-emerald-500/15 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-200 group-data-[glass-tone=light]/glass:text-rose-700">
+                      <Gift className="size-3.5 shrink-0" aria-hidden="true" />
+                      Sự kiện Giáng Sinh
+                    </span>
+                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[9px] font-bold text-emerald-200 group-data-[glass-tone=light]/glass:text-emerald-800">
+                      🎄 x2 XP
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={claimingNoel}
+                    onClick={handleClaimNoelGift}
+                    className={`w-full rounded-lg py-1.5 px-3 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                      noelClaimedToday
+                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 group-data-[glass-tone=light]/glass:text-emerald-800'
+                        : 'bg-rose-500 text-white hover:bg-rose-400 shadow'
+                    }`}
+                  >
+                    {claimingNoel
+                      ? 'Đang mở quà...'
+                      : noelClaimedToday
+                        ? '✓ Đã nhận quà Noel hôm nay'
+                        : '🎁 Mở Hộp Quà Noel hôm nay'}
+                  </button>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
                   <span>🌙</span> Anh Tùng có đôi lời

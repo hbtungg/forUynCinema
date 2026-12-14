@@ -43,7 +43,7 @@ export const TITLES = {
     icon: '🔥',
     rarity: 'common',
     effectClass: 'uyn-title-common',
-    description: 'Giữ lửa xem phim 3 ngày liên tiếp.',
+    description: 'Giữ lửa truy cập Uynflix 3 ngày liên tiếp.',
   },
   title_binge_pro: {
     id: 'title_binge_pro',
@@ -67,7 +67,7 @@ export const TITLES = {
     icon: '🔥',
     rarity: 'rare',
     effectClass: 'uyn-title-neon-orange',
-    description: 'Giữ chuỗi xem phim 7 ngày liên tiếp.',
+    description: 'Giữ chuỗi truy cập 7 ngày liên tiếp.',
   },
   title_wp_host: {
     id: 'title_wp_host',
@@ -112,9 +112,9 @@ export const TITLES = {
   title_legend: {
     id: 'title_legend',
     label: 'Huyền Thoại Uynflix',
-    icon: '🌈',
+    icon: '🌌',
     rarity: 'legendary',
-    effectClass: 'uyn-title-rainbow-blink',
+    effectClass: 'uyn-title-cosmic-legend',
     description: 'Đạt mốc 100 giờ xem phim tích lũy.',
   },
   title_streak_30: {
@@ -123,14 +123,14 @@ export const TITLES = {
     icon: '✦',
     rarity: 'legendary',
     effectClass: 'uyn-title-sparkle-fire',
-    description: 'Giữ chuỗi xem phim 30 ngày không nghỉ.',
+    description: 'Giữ chuỗi truy cập 30 ngày không nghỉ.',
   },
   title_wp_crowd: {
     id: 'title_wp_crowd',
     label: 'Siêu Tụ Tập',
     icon: '🎉',
     rarity: 'legendary',
-    effectClass: 'uyn-title-rainbow-blink',
+    effectClass: 'uyn-title-party-emerald',
     description: 'Tham gia phòng Watch Party có từ 3 người trở lên.',
   },
   weekly_king: {

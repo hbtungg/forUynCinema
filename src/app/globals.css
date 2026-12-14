@@ -586,7 +586,62 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-rainbow-flow 1.6s linear infinite;
 }
 
-/* Peak 8x/9x Audition / Zing VIP 7-color blinking rainbow */
+/* Distinct Legendary #1: Cosmic Nebula Silver-Indigo (Huyền Thoại Uynflix) */
+@keyframes uyn-cosmic-pulse {
+  0%, 100% {
+    border-color: rgba(129, 140, 248, 0.8);
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.55), inset 0 0 10px rgba(165, 180, 252, 0.2);
+  }
+  50% {
+    border-color: rgba(56, 189, 248, 0.9);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.7), 0 0 26px rgba(99, 102, 241, 0.4), inset 0 0 12px rgba(186, 230, 253, 0.25);
+  }
+}
+
+.uyn-title-cosmic-legend {
+  background: linear-gradient(135deg, rgba(15, 23, 56, 0.96), rgba(30, 20, 68, 0.96));
+  border-width: 1.5px;
+  animation: uyn-cosmic-pulse 2.2s ease-in-out infinite;
+}
+.uyn-title-cosmic-legend .uyn-title-text {
+  background: linear-gradient(110deg, #93c5fd 10%, #ffffff 45%, #a5b4fc 65%, #38bdf8 95%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-gold-shimmer 2s linear infinite;
+}
+
+/* Distinct Legendary #2: Electric Emerald-Lime Party Spotlight (Siêu Tụ Tập) */
+@keyframes uyn-emerald-pulse {
+  0%, 100% {
+    border-color: rgba(52, 211, 153, 0.8);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(110, 231, 183, 0.2);
+  }
+  50% {
+    border-color: rgba(163, 230, 53, 0.9);
+    box-shadow: 0 0 16px rgba(52, 211, 153, 0.75), 0 0 24px rgba(163, 230, 53, 0.4), inset 0 0 12px rgba(217, 249, 157, 0.25);
+  }
+}
+
+.uyn-title-party-emerald {
+  background: linear-gradient(135deg, rgba(6, 46, 36, 0.95), rgba(14, 52, 24, 0.95));
+  border-width: 1.5px;
+  animation: uyn-emerald-pulse 1.8s ease-in-out infinite;
+}
+.uyn-title-party-emerald .uyn-title-text {
+  background: linear-gradient(90deg, #6ee7b7, #bef264, #ffffff, #34d399, #6ee7b7);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 2s linear infinite;
+}
+.uyn-title-party-emerald .uyn-title-icon {
+  animation: uyn-icon-bounce 1.1s ease-in-out infinite;
+}
+
+/* Peak 8x/9x Audition / Zing VIP 7-color blinking rainbow (reserved legacy utility) */
 .uyn-title-rainbow-blink {
   background: rgba(12, 10, 20, 0.92);
   border-color: rgba(255, 255, 255, 0.45);

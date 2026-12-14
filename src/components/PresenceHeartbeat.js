@@ -36,6 +36,18 @@ export default function PresenceHeartbeat() {
         keepalive: true,
         signal: controller.signal,
       })
+        .then((res) => (res.ok ? res.json().catch(() => null) : null))
+        .then((data) => {
+          if (!data) return;
+          if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
+            window.dispatchEvent(
+              new CustomEvent("uyn:achievement-unlocked", { detail: data.newlyUnlocked })
+            );
+          }
+          if (data.streakUpdated) {
+            window.dispatchEvent(new Event("uyn:profile-updated"));
+          }
+        })
         .catch(() => {})
         .finally(() => {
           window.clearTimeout(timeoutId);

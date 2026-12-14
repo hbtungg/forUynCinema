@@ -220,7 +220,7 @@ export default function AccountPage() {
           />
           <StatCard
             icon={<Flame className="size-4 text-orange-400" />}
-            label="Chuỗi ngày xem"
+            label="Chuỗi ngày truy cập"
             value={`${stats.currentStreak} ngày`}
             sub={`Kỷ lục: ${stats.longestStreak} ngày`}
           />

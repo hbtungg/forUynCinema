@@ -325,6 +325,78 @@ export async function recordWatchProgress(db, {
   };
 }
 
+export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  if (!email) return { streakUpdated: false, newlyUnlocked: [] };
+
+  const todayKey = getVietnamDateKey(now);
+  const users = db.collection('users');
+  const userDoc = await users.findOne(
+    { email, 'gamification.lastWatchDate': { $ne: todayKey } },
+    { projection: { name: 1, email: 1, role: 1, gamification: 1 } }
+  );
+
+  // Already recorded today's visit streak
+  if (!userDoc) return { streakUpdated: false, newlyUnlocked: [] };
+
+  const g = normalizeGamification(userDoc.gamification);
+  if (g.lastWatchDate === todayKey) {
+    return { streakUpdated: false, newlyUnlocked: [] };
+  }
+
+  const yesterdayKey = getVietnamYesterdayKey(now);
+  const isAdmin = isUserAdminDoc(userDoc, email);
+  const siteSettings = await getSiteSettings().catch(() => ({ noelEventEnabled: false }));
+  const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
+
+  if (g.lastWatchDate === yesterdayKey) {
+    g.currentStreak = (g.currentStreak || 0) + 1;
+  } else {
+    g.currentStreak = 1;
+  }
+  g.lastWatchDate = todayKey;
+  if (g.currentStreak > (g.longestStreak || 0)) {
+    g.longestStreak = g.currentStreak;
+  }
+
+  const streakXp = XP_PER_STREAK_DAY * xpMultiplier;
+  g.xp += streakXp;
+
+  const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
+  const totalXpGained = streakXp + bonusXp;
+
+  if (isAdmin && !g.equippedTitleId) {
+    g.equippedTitleId = 'admin_sovereign';
+  }
+
+  await users.updateOne(
+    { email },
+    { $set: { gamification: g } }
+  );
+
+  await upsertLeaderboardBuckets(db, {
+    userEmail: email,
+    userName: userDoc.name || email.split('@')[0],
+    isAdmin,
+    equippedTitleId: g.equippedTitleId,
+    equippedFrameId: g.equippedFrameId || null,
+    hideFromLeaderboard: g.hideFromLeaderboard,
+    xpDelta: totalXpGained,
+    now,
+  });
+
+  if (newlyUnlocked.length > 0) {
+    globalThis._uynLeaderboardCache.clear();
+  }
+
+  return {
+    streakUpdated: true,
+    currentStreak: g.currentStreak,
+    xpGained: totalXpGained,
+    newlyUnlocked,
+  };
+}
+
 export async function recordWatchPartyEvent(db, {
   userEmail,
   type,
