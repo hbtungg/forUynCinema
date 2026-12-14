@@ -117,15 +117,20 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const currentEp = useMemo(() => currentEpisodes[selectedEpisode] || null, [currentEpisodes, selectedEpisode]);
 
   useEffect(() => {
-    if (!accountEmail) return;
+    if (!accountEmail || !slug) return;
     const controller = new AbortController();
-    fetch("/api/history", { signal: controller.signal }).then(response => response.ok ? response.json() : null).then(data => {
-      if (controller.signal.aborted) return;
-      const items = Array.isArray(data) ? data : data?.movies || [];
-      setResumeHistory({ email: accountEmail, items });
-    }).catch(() => {});
+    const params = new URLSearchParams({ slug });
+    if (movie?.canonicalKey) params.set("canonicalKey", movie.canonicalKey);
+    fetch(`/api/history?${params.toString()}`, { signal: controller.signal })
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => {
+        if (controller.signal.aborted) return;
+        const items = data?.movie ? [data.movie] : Array.isArray(data) ? data : data?.movies || [];
+        setResumeHistory({ email: accountEmail, items });
+      })
+      .catch(() => {});
     return () => controller.abort();
-  }, [accountEmail, slug]);
+  }, [accountEmail, slug, movie?.canonicalKey]);
 
   useEffect(() => {
     playbackRef.current = {};
@@ -268,7 +273,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
         fetch("/api/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ movie: item, userEmail: accountEmail }),
+          body: JSON.stringify({ movie: item }),
           keepalive: useKeepalive,
         })
           .then((res) => {
@@ -355,8 +360,14 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   const genre = movie.category?.["2"]?.list?.[0]?.name || "";
   const country = movie.category?.["4"]?.list?.[0]?.name || "";
-  const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail && movie.canonicalKey
-    ? Number(resumeHistory.items.find(item => item.canonicalKey === movie.canonicalKey && item.episode === epName)?.positionSeconds) || 0
+  const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail
+    ? Number(
+        resumeHistory.items.find(
+          item =>
+            ((movie.canonicalKey && item.canonicalKey === movie.canonicalKey) || item.slug === slug) &&
+            item.episode === epName
+        )?.positionSeconds
+      ) || 0
     : 0;
 
   return (

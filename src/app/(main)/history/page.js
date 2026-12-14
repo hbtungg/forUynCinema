@@ -64,9 +64,7 @@ export default function HistoryPage() {
     setError('');
 
     try {
-      const res = await fetch(
-        `/api/history?userEmail=${encodeURIComponent(userEmail)}&page=${pageToLoad}`
-      );
+      const res = await fetch(`/api/history?page=${pageToLoad}`);
 
       if (!res.ok) {
         throw new Error('Không thể tải lịch sử xem');
@@ -157,10 +155,11 @@ export default function HistoryPage() {
     };
   }, [history]);
 
-  const removeHistory = async (slug) => {
+  const removeHistory = async (slug, canonicalKey) => {
     if (!userEmail) return;
 
     const previousHistory = history;
+    const previousTotal = totalMovies;
     const updatedHistory = history.filter((item) => item.slug !== slug);
 
     setHistory(updatedHistory);
@@ -172,10 +171,11 @@ export default function HistoryPage() {
     });
 
     try {
+      const payload = canonicalKey ? { slug, canonicalKey } : { slug };
       const res = await fetch('/api/history', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userEmail, slug }),
+        body: JSON.stringify(payload),
       });
 
       if (!res.ok) throw new Error('Không thể xoá lịch sử');
@@ -189,7 +189,7 @@ export default function HistoryPage() {
     } catch (error) {
       console.error('Lỗi xoá lịch sử:', error);
       setHistory(previousHistory);
-      setTotalMovies(previousHistory.length);
+      setTotalMovies(previousTotal);
       setError('Không xoá được phim khỏi lịch sử xem. Anh thử lại sau nhé.');
       toast.error('Không xoá được phim khỏi lịch sử xem');
     }
@@ -326,7 +326,7 @@ export default function HistoryPage() {
                         </Link>
                       )}
                       <button type="button" aria-label={`Xoá ${item.name} khỏi lịch sử`}
-                        onClick={() => removeHistory(item.slug)}
+                        onClick={() => removeHistory(item.slug, item.canonicalKey)}
                         className="grid size-11 shrink-0 place-items-center rounded-xl text-on-surface-variant hover:bg-white/10 hover:text-white">
                         <X className="size-4" aria-hidden="true" />
                       </button>

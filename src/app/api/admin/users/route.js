@@ -1,171 +1,272 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth'; // Kết nối trực tiếp với file auth.js chứa callbacks của anh
-import getMongoClient from '@/lib/mongodb';
+import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
+import { getDb } from '@/lib/mongodb';
+import { isBootstrapAdminEmail } from '@/lib/auth';
+import { requireAdmin } from '@/lib/adminApi';
+import { apiError } from '@/lib/userApi';
 
-// Tên Database và Collection thực tế trong hệ thống của anh
-const DB_NAME = 'ForUynDB'; 
 const COLLECTION_NAME = 'users';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_ROLES = new Set(['user', 'admin']);
+const ONLINE_TTL_MS = 60 * 1000;
 
-// ── 1. API LẤY DANH SÁCH USER, TRẠNG THÁI ONLINE & LỊCH SỬ XEM (GET) ──
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function formatUser(user, now) {
+  const lastSeenMs = user.lastSeenAt ? new Date(user.lastSeenAt).getTime() : 0;
+  const isOnline = Boolean(user.isOnline && lastSeenMs > 0 && now - lastSeenMs <= ONLINE_TTL_MS);
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role || 'user',
+    isOnline,
+    lastSeenAt: user.lastSeenAt || null,
+    createdAt: user.createdAt || null,
+  };
+}
+
+// ── 1. API LẤY DANH SÁCH USER & TRẠNG THÁI ONLINE (GET) ──
 export async function GET(request) {
   try {
-    // 🛡️ Bảo mật: Kiểm tra quyền truy cập độc quyền của tài khoản admin
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.email !== 'hb.tungg@gmail.com') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    await requireAdmin(request);
+
+    const db = await getDb();
+    const { searchParams } = new URL(request.url);
+    const pageParam = searchParams.get('page');
+    const now = Date.now();
+    const onlineSince = new Date(now - ONLINE_TTL_MS);
+
+    if (pageParam) {
+      const page = Math.max(1, Math.min(10000, parseInt(pageParam, 10) || 1));
+      const limit = Math.max(1, Math.min(50, parseInt(searchParams.get('limit') || '8', 10) || 8));
+      const search = (searchParams.get('search') || '').trim();
+      const filter = searchParams.get('filter') || 'all';
+
+      const query = {};
+      if (filter === 'online') {
+        query.isOnline = true;
+        query.lastSeenAt = { $gte: onlineSince };
+      }
+      if (search) {
+        const regex = new RegExp(escapeRegex(search), 'i');
+        query.$or = [{ name: regex }, { email: regex }];
+      }
+
+      const [total, totalUsers, onlineCount, usersFromDb] = await Promise.all([
+        db.collection(COLLECTION_NAME).countDocuments(query),
+        db.collection(COLLECTION_NAME).countDocuments({}),
+        db.collection(COLLECTION_NAME).countDocuments({ isOnline: true, lastSeenAt: { $gte: onlineSince } }),
+        db.collection(COLLECTION_NAME)
+          .find(query, { projection: { password: 0 } })
+          .sort({ createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray(),
+      ]);
+
+      return NextResponse.json({
+        users: usersFromDb.map(user => formatUser(user, now)),
+        total,
+        totalUsers,
+        onlineCount,
+        page,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      });
     }
 
-    const client = await getMongoClient();
-    const db = client.db(DB_NAME);
-
-    // Truy vấn dữ liệu từ collection users, xếp người mới nhất lên đầu
+    // Chế độ tổng quan (dashboard)
     const usersFromDb = await db
       .collection(COLLECTION_NAME)
-      .find({})
+      .find({}, { projection: { password: 0 } })
       .sort({ createdAt: -1 })
+      .limit(200)
       .toArray();
 
-    // Chuẩn hóa dữ liệu trả về (Đồng bộ id dạng chuỗi string từ _id của MongoDB)
-    const formattedUsers = usersFromDb.map(user => ({
-      id: user._id.toString(),
-      name: user.name,
-      email: user.email,
-      role: user.role || 'user',
-      isOnline: user.isOnline || false,
-      watching: user.watching || null,
-      history: user.history || []
-    }));
-
-    return NextResponse.json(formattedUsers);
-
+    return NextResponse.json(usersFromDb.map(user => formatUser(user, now)));
   } catch (error) {
-    console.error("Lỗi khi kết nối MongoDB lấy danh sách user:", error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return apiError(error);
   }
 }
 
 // ── 2. API THÊM TÀI KHOẢN MỚI VÀO DATABASE (POST) ──
 export async function POST(request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.email !== 'hb.tungg@gmail.com') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    await requireAdmin(request);
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400 });
     }
 
-    const { name, email } = await request.json();
-    if (!name || !email) {
-      return NextResponse.json({ error: 'Missing name or email' }, { status: 400 });
+    const rawName = body?.name;
+    const rawEmail = body?.email;
+    const rawPassword = body?.password;
+
+    if (typeof rawName !== 'string' || typeof rawEmail !== 'string' || typeof rawPassword !== 'string') {
+      return NextResponse.json({ error: 'Vui lòng nhập đầy đủ tên, email và mật khẩu' }, { status: 400 });
     }
 
-    const client = await getMongoClient();
-    const db = client.db(DB_NAME);
+    const name = rawName.trim();
+    const email = rawEmail.trim().toLowerCase();
+    const password = rawPassword;
 
-    // Kiểm tra trùng lặp email trên hệ thống ForUynDB
-    const existingUser = await db.collection(COLLECTION_NAME).findOne({ email: email.toLowerCase() });
+    if (name.length < 1 || name.length > 80) {
+      return NextResponse.json({ error: 'Tên thành viên phải từ 1 đến 80 ký tự' }, { status: 400 });
+    }
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+      return NextResponse.json({ error: 'Địa chỉ email không hợp lệ' }, { status: 400 });
+    }
+    if (password.length < 6 || password.length > 128) {
+      return NextResponse.json({ error: 'Mật khẩu phải từ 6 đến 128 ký tự' }, { status: 400 });
+    }
+
+    const db = await getDb();
+
+    const existingUser = await db.collection(COLLECTION_NAME).findOne({ email });
     if (existingUser) {
-      return NextResponse.json({ error: 'Email đã tồn tại trên hệ thống rạp' }, { status: 400 });
+      return NextResponse.json({ error: 'Email đã tồn tại trên hệ thống rạp' }, { status: 409 });
     }
 
-    // Tiến hành chèn tài khoản thành viên mới tinh vào database
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const createdAt = new Date();
+    const role = isBootstrapAdminEmail(email) ? 'admin' : 'user';
+
     const newUser = {
       name,
-      email: email.toLowerCase(),
-      role: 'user',
+      email,
+      password: hashedPassword,
+      role,
       isOnline: false,
-      watching: null,
-      history: [],
-      createdAt: new Date()
+      lastSeenAt: null,
+      wentOfflineAt: null,
+      createdAt,
     };
 
     const result = await db.collection(COLLECTION_NAME).insertOne(newUser);
 
-    return NextResponse.json({ 
-      id: result.insertedId.toString(), 
-      ...newUser 
+    return NextResponse.json({
+      id: result.insertedId.toString(),
+      name,
+      email,
+      role,
+      isOnline: false,
+      lastSeenAt: null,
+      createdAt,
     }, { status: 201 });
-
   } catch (error) {
-    console.error("Lỗi khi chèn tài khoản mới vào MongoDB:", error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    if (error?.code === 11000) {
+      return NextResponse.json({ error: 'Email đã tồn tại trên hệ thống rạp' }, { status: 409 });
+    }
+    return apiError(error);
   }
 }
 
 // ── 3. API CẬP NHẬT THÔNG TIN TÀI KHOẢN (PATCH) ──
 export async function PATCH(request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.email !== 'hb.tungg@gmail.com') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    await requireAdmin(request);
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400 });
     }
 
-    const { id, name, role } = await request.json();
-    if (!id) {
-      return NextResponse.json({ error: 'Missing user ID' }, { status: 400 });
+    const { id, name, role } = body || {};
+    if (typeof id !== 'string' || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'User ID không hợp lệ' }, { status: 400 });
     }
 
-    const client = await getMongoClient();
-    const db = client.db(DB_NAME);
+    const updateDoc = {};
+    if (name !== undefined) {
+      if (typeof name !== 'string' || name.trim().length < 1 || name.trim().length > 80) {
+        return NextResponse.json({ error: 'Tên thành viên phải từ 1 đến 80 ký tự' }, { status: 400 });
+      }
+      updateDoc.name = name.trim();
+    }
 
-    const userToUpdate = await db.collection(COLLECTION_NAME).findOne({ _id: new ObjectId(id) });
+    if (role !== undefined) {
+      if (typeof role !== 'string' || !ALLOWED_ROLES.has(role)) {
+        return NextResponse.json({ error: 'Vai trò không hợp lệ' }, { status: 400 });
+      }
+      updateDoc.role = role;
+    }
+
+    if (Object.keys(updateDoc).length === 0) {
+      return NextResponse.json({ error: 'Không có thông tin cần cập nhật' }, { status: 400 });
+    }
+
+    const db = await getDb();
+    const objectId = new ObjectId(id);
+
+    const userToUpdate = await db.collection(COLLECTION_NAME).findOne(
+      { _id: objectId },
+      { projection: { email: 1, role: 1 } }
+    );
     if (!userToUpdate) {
       return NextResponse.json({ error: 'Không tìm thấy người dùng này' }, { status: 404 });
     }
 
     // Không cho phép hạ quyền tài khoản admin sáng lập chính
-    if (userToUpdate.email === 'hb.tungg@gmail.com' && role && role !== 'admin') {
+    if (isBootstrapAdminEmail(userToUpdate.email) && updateDoc.role && updateDoc.role !== 'admin') {
       return NextResponse.json({ error: 'Không thể thay đổi vai trò tài khoản Admin sáng lập' }, { status: 403 });
     }
 
-    const updateDoc = {};
-    if (name) updateDoc.name = name;
-    if (role) updateDoc.role = role;
-
     await db.collection(COLLECTION_NAME).updateOne(
-      { _id: new ObjectId(id) },
+      { _id: objectId },
       { $set: updateDoc }
     );
 
     return NextResponse.json({ success: true, message: 'Đã cập nhật thông tin tài khoản thành công' });
-
   } catch (error) {
-    console.error("Lỗi khi cập nhật tài khoản trên MongoDB:", error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return apiError(error);
   }
 }
 
 // ── 4. API XÓA TÀI KHOẢN KHỎI DATABASE (DELETE) ──
 export async function DELETE(request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.email !== 'hb.tungg@gmail.com') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { email: adminEmail } = await requireAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get('id');
 
-    if (!userId) {
-      return NextResponse.json({ error: 'Missing user ID' }, { status: 400 });
+    if (!userId || !ObjectId.isValid(userId)) {
+      return NextResponse.json({ error: 'User ID không hợp lệ' }, { status: 400 });
     }
 
-    const client = await getMongoClient();
-    const db = client.db(DB_NAME);
+    const db = await getDb();
+    const objectId = new ObjectId(userId);
 
-    // Ngăn chặn tuyệt đối hành vi vô tình xóa nhầm tài khoản admin sáng lập của anh
-    const userToDelete = await db.collection(COLLECTION_NAME).findOne({ _id: new ObjectId(userId) });
-    if (userToDelete && userToDelete.email === 'hb.tungg@gmail.com') {
+    const userToDelete = await db.collection(COLLECTION_NAME).findOne(
+      { _id: objectId },
+      { projection: { email: 1 } }
+    );
+    if (!userToDelete) {
+      return NextResponse.json({ error: 'Không tìm thấy người dùng này' }, { status: 404 });
+    }
+
+    // Ngăn chặn xóa tài khoản admin sáng lập hoặc tự xóa chính mình
+    if (isBootstrapAdminEmail(userToDelete.email) || userToDelete.email?.toLowerCase() === adminEmail) {
       return NextResponse.json({ error: 'Cannot delete admin account' }, { status: 403 });
     }
 
-    // Kích hoạt lệnh xóa vĩnh viễn khỏi Database
-    await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(userId) });
+    await Promise.all([
+      db.collection(COLLECTION_NAME).deleteOne({ _id: objectId }),
+      userToDelete.email
+        ? db.collection('history').deleteMany({ userEmail: userToDelete.email.toLowerCase() })
+        : Promise.resolve(),
+    ]);
 
     return NextResponse.json({ success: true });
-
   } catch (error) {
-    console.error("Lỗi khi thực hiện xóa user trên MongoDB:", error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return apiError(error);
   }
 }

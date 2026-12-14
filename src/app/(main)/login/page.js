@@ -1,5 +1,5 @@
 'use client';
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
@@ -17,10 +17,17 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = getAuthReturnPath(params.get("next"));
+  const { status } = useSession();
 
   useEffect(() => {
     document.title = "Đăng nhập - Uynflix";
   }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace(next);
+    }
+  }, [status, router, next]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

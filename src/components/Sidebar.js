@@ -92,7 +92,7 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
   }, [pathname]);
 
   const isLoggedIn = !!session;
-  const isAdmin = session?.user?.email === 'hb.tungg@gmail.com';
+  const isAdmin = session?.user?.role === 'admin';
 
   return (
     <>

@@ -2,7 +2,7 @@
 import { useSession, signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Clock, ShieldAlert, LogOut } from "lucide-react";
+import { Clock, ShieldAlert, LogOut, User } from "lucide-react";
 
 const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
   ssr: false,
@@ -10,7 +10,7 @@ const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
 
 export default function UserMenu() {
   const { data: session, status } = useSession();
-  const isAdmin = session?.user?.email === 'hb.tungg@gmail.com';
+  const isAdmin = session?.user?.role === 'admin';
 
   if (status === "loading") {
     return (
@@ -66,6 +66,7 @@ export default function UserMenu() {
       </p>
 
       <nav className="flex flex-col gap-1">
+        <NavItem href="/account" icon={<User className="w-3.5 h-3.5" />} label="Tài khoản" />
         <NavItem href="/history" icon={<Clock className="w-3.5 h-3.5" />} label="Lịch sử xem" />
       </nav>
 
@@ -75,7 +76,7 @@ export default function UserMenu() {
             Hệ thống tối cao
           </p>
           <nav className="flex flex-col gap-1">
-            <NavItem href="/admin/users" icon={<ShieldAlert className="w-3.5 h-3.5" />} label="Admin Dashboard" admin pulse />
+            <NavItem href="/admin" icon={<ShieldAlert className="w-3.5 h-3.5" />} label="Admin Dashboard" admin pulse />
           </nav>
 
           <div className="px-1 pt-1 border-t border-white/5 mt-1.5">

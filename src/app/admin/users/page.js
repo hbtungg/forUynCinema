@@ -1,24 +1,29 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 
-export default function AdminUsersPage() {
+function AdminUsersContent() {
+  const searchParams = useSearchParams();
   const [users, setUsers] = useState([]);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [onlineCount, setOnlineCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [selectedUser, setSelectedUser] = useState(null);
   const [filter, setFilter] = useState('all'); // all | online
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  
-  // Kho lưu trữ nhật ký hệ thống tổng tham khảo từ history/page.js
-  const [globalHistory, setGlobalHistory] = useState([]);
-  
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newUserData, setNewUserData] = useState({ name: '', email: '' });
+
+  const [selectedUserHistoryState, setSelectedUserHistoryState] = useState({ email: null, items: [], loading: false });
+
+  const [showAddForm, setShowAddForm] = useState(() => searchParams.get('add') === 'true');
+  const [newUserData, setNewUserData] = useState({ name: '', email: '', password: '' });
 
   // Pagination states
   const [page, setPage] = useState(1);
@@ -31,54 +36,100 @@ export default function AdminUsersPage() {
     document.title = "Hệ thống thành viên - UynCinema";
   }, []);
 
-  // ── LUỒNG TẢI DỮ LIỆU THÀNH VIÊN THỰC TẾ ──
-  const fetchUsers = async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // ── LUỒNG TẢI DỮ LIỆU THÀNH VIÊN PHÂN TRANG SERVER ──
+  const fetchUsers = useCallback(async ({ showSpinner = false } = {}) => {
+    if (showSpinner) setLoading(true);
     try {
-      const res = await fetch('/api/admin/users');
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(itemsPerPage),
+        filter,
+      });
+      if (debouncedSearch) params.set('search', debouncedSearch);
+
+      const res = await fetch(`/api/admin/users?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        setUsers(data);
-        
-        if (selectedUser) {
-          const updated = data.find(u => u.id === selectedUser.id);
-          if (updated) setSelectedUser(updated);
-        }
+        const nextUsers = Array.isArray(data.users) ? data.users : [];
+        setUsers(nextUsers);
+        setTotalUsers(data.totalUsers ?? nextUsers.length);
+        setOnlineCount(data.onlineCount ?? 0);
+        setTotalPages(Math.max(1, data.totalPages || 1));
+
+        setSelectedUser((prev) => {
+          if (!prev) return null;
+          return nextUsers.find((u) => u.id === prev.id) || prev;
+        });
       }
     } catch (error) {
       console.error("Lỗi khi tải danh sách user từ hệ thống:", error);
-    }
-  };
-
-  // Luồng tải nhật ký xem phim tổng từ API đối tác hệ thống
-  const fetchGlobalHistory = async () => {
-    try {
-      const res = await fetch('/api/admin/history');
-      const result = await res.json();
-      if (result.success) {
-        setGlobalHistory(result.data);
-      }
-    } catch (error) {
-      console.error("Lỗi khi đồng bộ log lịch sử về trang user:", error);
-    }
-  };
-
-  // Khởi chạy đồng bộ toàn bộ tài nguyên khi trang lên đèn
-  useEffect(() => {
-    async function initDashboard() {
-      setLoading(true);
-      await Promise.all([fetchUsers(), fetchGlobalHistory()]);
+    } finally {
       setLoading(false);
     }
-    initDashboard();
+  }, [page, filter, debouncedSearch]);
 
-    // Live update every 15s to keep online status fresh
+  useEffect(() => {
+    const initialTimer = setTimeout(() => {
+      fetchUsers({ showSpinner: true });
+    }, 0);
+
     const interval = setInterval(() => {
-      fetchUsers();
-      fetchGlobalHistory();
+      if (document.visibilityState === 'visible') {
+        fetchUsers();
+      }
     }, 15000);
 
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [fetchUsers]);
+
+  // Tải lịch sử xem chỉ cho user đang được chọn
+  const selectedEmail = selectedUser?.email || null;
+  useEffect(() => {
+    if (!selectedEmail) return;
+
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setSelectedUserHistoryState({ email: selectedEmail, items: [], loading: true });
+      fetch(`/api/admin/history?userEmail=${encodeURIComponent(selectedEmail)}&limit=50`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((result) => {
+          if (!cancelled) {
+            setSelectedUserHistoryState({
+              email: selectedEmail,
+              items: result?.success && Array.isArray(result.data) ? result.data : [],
+              loading: false,
+            });
+          }
+        })
+        .catch((error) => {
+          console.error("Lỗi khi tải lịch sử của thành viên:", error);
+          if (!cancelled) {
+            setSelectedUserHistoryState({ email: selectedEmail, items: [], loading: false });
+          }
+        });
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [selectedEmail]);
+
+  const loadingHistory = Boolean(selectedEmail && selectedUserHistoryState.email === selectedEmail && selectedUserHistoryState.loading);
+  const selectedUserHistoryRaw = useMemo(
+    () => (selectedEmail && selectedUserHistoryState.email === selectedEmail ? selectedUserHistoryState.items : []),
+    [selectedEmail, selectedUserHistoryState]
+  );
 
   // Hàm tính khoảng thời gian tương đối đồng bộ chuẩn chỉ từ history
   const getRelativeTime = (dateString) => {
@@ -93,22 +144,18 @@ export default function AdminUsersPage() {
     return `${Math.floor(diff / 86400)} ngày trước`;
   };
 
-  // Tự động bóc tách và lọc riêng toàn bộ lịch sử xem của User đang được chọn
+  // Lọc tìm kiếm cục bộ trong lịch sử của user đang chọn
   const selectedUserHistory = useMemo(() => {
-    if (!selectedUser?.email) return [];
-    const rawHist = globalHistory.filter(
-      (item) => item.userEmail?.toLowerCase() === selectedUser.email.toLowerCase()
+    if (!userHistorySearch.trim()) return selectedUserHistoryRaw;
+    const keyword = userHistorySearch.toLowerCase();
+    return selectedUserHistoryRaw.filter(h =>
+      h.movie?.name?.toLowerCase().includes(keyword)
     );
-    
-    if (!userHistorySearch.trim()) return rawHist;
-    return rawHist.filter(h => 
-      h.movie?.name?.toLowerCase().includes(userHistorySearch.toLowerCase())
-    );
-  }, [globalHistory, selectedUser, userHistorySearch]);
+  }, [selectedUserHistoryRaw, userHistorySearch]);
 
   const handleAddUser = async (e) => {
     e.preventDefault();
-    if (!newUserData.name || !newUserData.email) return;
+    if (!newUserData.name || !newUserData.email || !newUserData.password) return;
 
     try {
       const res = await fetch('/api/admin/users', {
@@ -118,7 +165,7 @@ export default function AdminUsersPage() {
       });
 
       if (res.ok) {
-        setNewUserData({ name: '', email: '' });
+        setNewUserData({ name: '', email: '', password: '' });
         setShowAddForm(false);
         fetchUsers();
       } else {
@@ -132,11 +179,6 @@ export default function AdminUsersPage() {
 
   // Toggle user role dynamically
   const handleToggleRole = async (user) => {
-    if (user.email === 'hb.tungg@gmail.com') {
-      alert("Không thể thay đổi vai trò tài khoản Admin sáng lập chính!");
-      return;
-    }
-
     const newRole = user.role === 'admin' ? 'user' : 'admin';
     if (!confirm(`Anh muốn thay đổi vai trò của ${user.name} thành ${newRole.toUpperCase()}?`)) return;
 
@@ -158,8 +200,7 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleDeleteUser = async (userId, userEmail) => {
-    if (userEmail === 'hb.tungg@gmail.com') return; 
+  const handleDeleteUser = async (userId) => {
     if (!confirm(`Anh có chắc muốn xóa tài khoản này khỏi rạp không? Người này sẽ không thể đăng nhập nữa.`)) return;
 
     try {
@@ -170,37 +211,16 @@ export default function AdminUsersPage() {
       if (res.ok) {
         if (selectedUser?.id === userId) setSelectedUser(null);
         fetchUsers();
+      } else {
+        const errData = await res.json().catch(() => null);
+        alert(errData?.error || "Không thể xóa tài khoản");
       }
     } catch (error) {
       console.error("Lỗi khi xóa người dùng:", error);
     }
   };
 
-  // Lọc và Tìm kiếm danh sách thành viên
-  const filteredUsers = useMemo(() => {
-    return users.filter(user => {
-      const nameLower = user.name?.toLowerCase() || '';
-      const emailLower = user.email?.toLowerCase() || '';
-      const matchesSearch = nameLower.includes(searchQuery.toLowerCase()) || 
-                            emailLower.includes(searchQuery.toLowerCase());
-      
-      if (filter === 'online') return matchesSearch && user.isOnline;
-      return matchesSearch;
-    });
-  }, [users, searchQuery, filter]);
-
-  // Phân trang kết quả sau khi lọc
-  const paginatedUsers = useMemo(() => {
-    const start = (page - 1) * itemsPerPage;
-    return filteredUsers.slice(start, start + itemsPerPage);
-  }, [filteredUsers, page]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / itemsPerPage));
-
-  // Reset page when search or filter changes
-  useEffect(() => {
-    setPage(1);
-  }, [searchQuery, filter]);
+  const paginatedUsers = users;
 
   return (
     <div className="space-y-6 font-sans text-zinc-200 select-none pb-12 lg:pb-0">
@@ -260,6 +280,20 @@ export default function AdminUsersPage() {
                   className="w-full"
                 />
               </div>
+              <div className="flex-1 space-y-1.5 w-full">
+                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-widest ml-1">Mật khẩu tạm</label>
+                <GlassInput
+                  size="md"
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Tối thiểu 6 ký tự"
+                  clearable={false}
+                  value={newUserData.password}
+                  onValueChange={(val) => setNewUserData({ ...newUserData, password: val })}
+                  className="w-full"
+                />
+              </div>
               <GlassButton type="submit" size="md" material="tinted" className="bg-white text-black w-full sm:w-auto flex-shrink-0">
                 Xác nhận
               </GlassButton>
@@ -277,7 +311,10 @@ export default function AdminUsersPage() {
             aria-label="Tìm kiếm tài khoản"
             placeholder="Tìm kiếm tài khoản..."
             value={searchQuery}
-            onValueChange={setSearchQuery}
+            onValueChange={(val) => {
+              setSearchQuery(val);
+              setPage(1);
+            }}
             clearLabel="Xóa"
             start={<Search className="size-4 opacity-70" />}
             className="w-full"
@@ -287,10 +324,13 @@ export default function AdminUsersPage() {
           aria-label="Lọc trạng thái thành viên"
           size="md"
           value={filter}
-          onValueChange={setFilter}
+          onValueChange={(val) => {
+            setFilter(val);
+            setPage(1);
+          }}
           options={[
-            { value: 'all', label: `Tất cả (${users.length})` },
-            { value: 'online', label: `Đang Online (${users.filter(u => u.isOnline).length})` },
+            { value: 'all', label: `Tất cả (${totalUsers})` },
+            { value: 'online', label: `Đang Online (${onlineCount})` },
           ]}
         />
       </div>
@@ -371,20 +411,17 @@ export default function AdminUsersPage() {
                           </button>
                         </td>
 
-                        {/* CỘT TRẠNG THÁI LUỒNG XEM PHIM */}
+                        {/* CỘT TRẠNG THÁI HOẠT ĐỘNG */}
                         <td className="py-4 px-5">
-                          {user.isOnline && user.watching ? (
-                            <div className="flex flex-col max-w-[200px]">
-                              <span className="text-neutral-300 font-bold text-xs truncate tracking-tight flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-neutral-700 animate-ping" />
-                                {user.watching.movieName}
-                              </span>
-                              <span className="text-zinc-600 text-[10px] mt-0.5">Khởi chạy: {user.watching.timeAt?.split(' ')[1] || ''}</span>
+                          {user.isOnline ? (
+                            <div className="flex items-center gap-1.5 text-green-400 text-[11px] font-semibold">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                              <span>Đang hoạt động</span>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-1.5 text-zinc-700 italic text-[11px] tracking-wide">
+                            <div className="flex items-center gap-1.5 text-zinc-600 italic text-[11px] tracking-wide">
                               <span className="w-1.5 h-1.5 rounded-full bg-zinc-800" />
-                              <span>Ngoại tuyến</span>
+                              <span>{user.lastSeenAt ? `Hoạt động ${getRelativeTime(user.lastSeenAt)}` : 'Ngoại tuyến'}</span>
                             </div>
                           )}
                         </td>
@@ -392,7 +429,7 @@ export default function AdminUsersPage() {
                         {/* CỘT THAO TÁC XÓA RẠP */}
                         <td className="py-4 px-5 text-right" onClick={(e) => e.stopPropagation()}>
                           <button
-                            onClick={() => handleDeleteUser(user.id, user.email)}
+                            onClick={() => handleDeleteUser(user.id)}
                             disabled={user.role === 'admin'}
                             className={`px-3 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-all border
                               ${user.role === 'admin' 
@@ -468,21 +505,16 @@ export default function AdminUsersPage() {
                 )}
               </div>
 
-              {/* Tiến trình xem phim thời gian thực */}
+              {/* Trạng thái hoạt động */}
               <div className="space-y-2">
-                <h4 className="text-[9px] font-semibold text-zinc-600 uppercase tracking-widest pl-0.5">Tiến trình thực tế</h4>
-                {selectedUser.isOnline && selectedUser.watching ? (
-                  <div className="bg-neutral-700/5 border border-neutral-600/10 p-3.5 rounded-xl flex flex-col gap-1 relative overflow-hidden group">
-                    <span className="text-xs font-semibold text-zinc-200 tracking-tight">{selectedUser.watching.movieName}</span>
-                    <span className="text-[10px] text-neutral-300 font-bold mt-1 inline-flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-neutral-700 animate-ping" />
-                      Khởi phát lúc: {selectedUser.watching.timeAt}
-                    </span>
-                    <div className="absolute right-3 bottom-2 text-xl opacity-10 group-hover:opacity-25 transition-opacity">🎬</div>
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-zinc-600 italic pl-0.5">Tài khoản hiện đang nghỉ ngơi, không xem phim.</p>
-                )}
+                <h4 className="text-[9px] font-semibold text-zinc-600 uppercase tracking-widest pl-0.5">Trạng thái kết nối</h4>
+                <p className="text-[11px] text-zinc-400 pl-0.5">
+                  {selectedUser.isOnline
+                    ? 'Đang trực tuyến trên hệ thống.'
+                    : selectedUser.lastSeenAt
+                      ? `Lần hoạt động gần nhất: ${getRelativeTime(selectedUser.lastSeenAt)}`
+                      : 'Chưa ghi nhận hoạt động.'}
+                </p>
               </div>
 
               {/* Lịch sử xem gần đây kết nối từ API history */}
@@ -507,7 +539,9 @@ export default function AdminUsersPage() {
                   )}
                 </div>
 
-                {selectedUserHistory && selectedUserHistory.length > 0 ? (
+                {loadingHistory ? (
+                  <p className="text-[11px] text-zinc-500 italic pl-0.5">Đang tải lịch sử xem…</p>
+                ) : selectedUserHistory && selectedUserHistory.length > 0 ? (
                   <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1 custom-scrollbar">
                     {selectedUserHistory.map((hist, i) => {
                       const epLabel = hist.movie?.episode === 'Full' ? 'FULL' : `Tập ${hist.movie?.episode || '??'}`;
@@ -542,5 +576,13 @@ export default function AdminUsersPage() {
 
       </div>
     </div>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-xs text-zinc-500">Đang tải danh sách thành viên…</div>}>
+      <AdminUsersContent />
+    </Suspense>
   );
 }

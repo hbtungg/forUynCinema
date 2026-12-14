@@ -1,5 +1,6 @@
 'use client';
 import { Suspense, useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -15,11 +16,18 @@ function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = getAuthReturnPath(params.get("next"));
+  const { status } = useSession();
 
   // 🚀 ĐÃ THÊM: Đồng bộ đổi tên tab tự động ngay khi nạp trang đăng ký
   useEffect(() => {
     document.title = "Đăng ký - Uynflix";
   }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace(next);
+    }
+  }, [status, router, next]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

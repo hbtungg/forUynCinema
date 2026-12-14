@@ -1,30 +1,32 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [historyList, setHistoryList] = useState([]);
+  const [totalViews, setTotalViews] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       const [usersRes, historyRes] = await Promise.all([
         fetch('/api/admin/users'),
-        fetch('/api/admin/history')
+        fetch('/api/admin/history?limit=100')
       ]);
 
       if (usersRes.ok) {
         const usersData = await usersRes.json();
-        setUsers(usersData);
+        setUsers(Array.isArray(usersData) ? usersData : []);
       }
 
       if (historyRes.ok) {
         const historyData = await historyRes.json();
         if (historyData.success) {
-          setHistoryList(historyData.data);
+          setHistoryList(Array.isArray(historyData.data) ? historyData.data : []);
+          setTotalViews(typeof historyData.total === 'number' ? historyData.total : (historyData.data?.length || 0));
         }
       }
     } catch (error) {
@@ -32,20 +34,26 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchDashboardData();
-    // Tự động làm mới dữ liệu sau mỗi 10 giây để giữ tính chất Real-time (live)
-    const interval = setInterval(fetchDashboardData, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    const initialTimer = setTimeout(() => {
+      fetchDashboardData();
+    }, 0);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchDashboardData();
+      }
+    }, 15000);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [fetchDashboardData]);
 
   // Tính toán các chỉ số quan trọng
   const totalUsers = users.length;
   const onlineUsers = users.filter(u => u.isOnline).length;
-  const activeWatching = users.filter(u => u.isOnline && u.watching).length;
-  const totalViews = historyList.length;
 
   // Thống kê phim được xem nhiều nhất (Top 5)
   const topMovies = useMemo(() => {
@@ -139,9 +147,9 @@ export default function AdminDashboard() {
           >
             {[
               { label: 'Thành viên rạp', value: totalUsers, icon: '👥', color: 'text-neutral-300', bg: 'bg-neutral-800/10' },
-              { label: 'Đang hoạt động', value: onlineUsers, icon: '🟢', color: 'text-green-500', bg: 'bg-green-500/10', sub: `${activeWatching} đang chiếu phim` },
+              { label: 'Đang hoạt động', value: onlineUsers, icon: '🟢', color: 'text-green-500', bg: 'bg-green-500/10', sub: 'Cập nhật mỗi 15 giây' },
               { label: 'Tổng lượt chiếu', value: totalViews, icon: '🎬', color: 'text-neutral-300', bg: 'bg-neutral-700/10' },
-              { label: 'Máy chủ phòng chiếu', value: 'ONLINE', icon: '⚡', color: 'text-neutral-300', bg: 'bg-neutral-800/10', sub: 'Ping: 14ms' },
+              { label: 'Trạng thái DB', value: 'ONLINE', icon: '⚡', color: 'text-neutral-300', bg: 'bg-neutral-800/10', sub: 'ForUynDB kết nối ổn định' },
             ].map((stat, i) => (
               <motion.div
                 key={i}
@@ -212,19 +220,11 @@ export default function AdminDashboard() {
                         </div>
                       </div>
 
-                      {user.watching ? (
-                        <div className="mt-3 bg-neutral-700/5 border border-neutral-600/10 rounded-lg p-2 flex items-start gap-1.5 animate-pulse">
-                          <span className="text-xs mt-0.5">🎬</span>
-                          <div className="min-w-0">
-                            <p className="text-[10px] font-semibold text-neutral-300 uppercase tracking-wide truncate">Đang phát:</p>
-                            <p className="text-[10px] text-zinc-300 font-bold tracking-tight truncate leading-normal">{user.watching.movieName}</p>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="mt-3 bg-white/[0.01] border border-white/[0.03] rounded-lg p-2 text-center">
-                          <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Đang xem sảnh chính</p>
-                        </div>
-                      )}
+                      <div className="mt-3 bg-white/[0.01] border border-white/[0.03] rounded-lg p-2 text-center">
+                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+                          Hoạt động {getRelativeTime(user.lastSeenAt)}
+                        </p>
+                      </div>
                     </div>
                   ))}
                 </div>

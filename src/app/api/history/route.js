@@ -1,35 +1,86 @@
 import { requireUserEmail, apiError, validMovieKey } from "@/lib/userApi";
-import getMongoClient from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
 import { NextResponse } from "next/server";
 
-// 1. GHI NHỚ LỊCH SỬ XEM (POST) - GIỮ NGUYÊN GỐC
+function cleanString(value, maxLen = 300) {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, maxLen);
+}
+
+function cleanNonNegativeNumber(value) {
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 ? num : undefined;
+}
+
+function sanitizeMoviePayload(raw) {
+  const sanitized = {
+    slug: raw.slug.trim(),
+    canonicalKey: raw.canonicalKey.trim(),
+    provider: cleanString(raw.provider, 40) || "nguonc",
+    providerSlug: cleanString(raw.providerSlug, 300) || raw.slug.trim(),
+    name: cleanString(raw.name, 200),
+    origin_name: cleanString(raw.origin_name, 200),
+    year: raw.year !== undefined && raw.year !== null ? String(raw.year).trim().slice(0, 16) : "",
+    thumb_url: cleanString(raw.thumb_url, 600),
+    poster_url: cleanString(raw.poster_url, 600),
+    time: cleanString(raw.time, 40),
+    episode: cleanString(raw.episode, 60) || "1",
+    serverName: cleanString(raw.serverName, 120),
+  };
+
+  const episodeIndex = cleanNonNegativeNumber(raw.episodeIndex);
+  if (episodeIndex !== undefined) sanitized.episodeIndex = Math.floor(episodeIndex);
+
+  const serverIndex = cleanNonNegativeNumber(raw.serverIndex);
+  if (serverIndex !== undefined) sanitized.serverIndex = Math.floor(serverIndex);
+
+  const positionSeconds = cleanNonNegativeNumber(raw.positionSeconds);
+  if (positionSeconds !== undefined) sanitized.positionSeconds = positionSeconds;
+
+  const durationSeconds = cleanNonNegativeNumber(raw.durationSeconds);
+  if (durationSeconds !== undefined) sanitized.durationSeconds = durationSeconds;
+
+  return sanitized;
+}
+
+// 1. GHI NHỚ LỊCH SỬ XEM (POST)
 export async function POST(req) {
   try {
-    const userEmail = await requireUserEmail(req);
-    const client = await getMongoClient();
-    const db = client.db("ForUynDB");
-    const { movie } = await req.json();
-    if (!movie || typeof movie.slug !== "string" || !movie.slug) return NextResponse.json({error:"Thiếu phim"},{status:400});
+    const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
 
-    if (!movie || !userEmail) return NextResponse.json({ error: "Thiếu dữ liệu" }, { status: 400 });
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ" }, { status: 400 });
+    }
+
+    const movie = body?.movie;
+    if (!movie || !validMovieKey(movie.slug)) {
+      return NextResponse.json({ error: "Thiếu phim" }, { status: 400 });
+    }
 
     if (!validMovieKey(movie.canonicalKey)) {
       console.warn("[history/POST] Thiếu canonicalKey, bỏ qua lưu lịch sử:", movie.slug);
       return NextResponse.json({ error: "Thiếu canonicalKey" }, { status: 400 });
     }
 
+    const sanitizedMovie = sanitizeMoviePayload(movie);
+    const db = await getDb();
     const now = new Date();
+
     await db.collection("history").updateOne(
       {
-        userEmail: userEmail,
+        userEmail,
         $or: [
-          { "movie.canonicalKey": movie.canonicalKey },
-          { "movie.slug": movie.slug }
-        ]
+          { "movie.canonicalKey": sanitizedMovie.canonicalKey },
+          { "movie.slug": sanitizedMovie.slug },
+        ],
       },
       {
         $set: {
-          movie: movie,
+          userEmail,
+          movie: sanitizedMovie,
           updatedAt: now,
         },
         $setOnInsert: {
@@ -44,17 +95,36 @@ export async function POST(req) {
   }
 }
 
-// 2. LẤY LỊCH SỬ XEM VỀ (GET) - TƯƠNG THÍCH NGƯỢC HOÀN HẢO
+// 2. LẤY LỊCH SỬ XEM VỀ (GET)
 export async function GET(req) {
   try {
-    const userEmail = await requireUserEmail(req);
+    const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
     const { searchParams } = new URL(req.url);
-    if (!userEmail) return NextResponse.json([]);
 
-    const pageParam = searchParams.get('page');
-    
-    const client = await getMongoClient();
-    const db = client.db("ForUynDB");
+    const slugParam = searchParams.get("slug");
+    const canonicalKeyParam = searchParams.get("canonicalKey");
+    const pageParam = searchParams.get("page");
+
+    const db = await getDb();
+
+    // TRƯỜNG HỢP 0: Trang xem phim tra cứu tiến độ 1 phim cụ thể (không bị giới hạn top 10)
+    if (slugParam || canonicalKeyParam) {
+      const orFilters = [];
+      if (slugParam && validMovieKey(slugParam)) orFilters.push({ "movie.slug": slugParam });
+      if (canonicalKeyParam && validMovieKey(canonicalKeyParam)) {
+        orFilters.push({ "movie.canonicalKey": canonicalKeyParam });
+      }
+      if (orFilters.length === 0) {
+        return NextResponse.json({ error: "Mã phim không hợp lệ" }, { status: 400 });
+      }
+
+      const item = await db.collection("history").findOne({
+        userEmail,
+        $or: orFilters,
+      });
+
+      return NextResponse.json({ movie: item?.movie || null });
+    }
 
     // TRƯỜNG HỢP 1: Trang /history gọi (có truyền tham số page) -> Trả về Object phân trang
     if (pageParam) {
@@ -63,9 +133,9 @@ export async function GET(req) {
       const skip = (page - 1) * limit;
 
       const [total, historyData] = await Promise.all([
-        db.collection("history").countDocuments({ userEmail: userEmail }),
+        db.collection("history").countDocuments({ userEmail }),
         db.collection("history")
-          .find({ userEmail: userEmail })
+          .find({ userEmail })
           .sort({ updatedAt: -1 })
           .skip(skip)
           .limit(limit)
@@ -74,13 +144,13 @@ export async function GET(req) {
 
       return NextResponse.json({
         movies: historyData.map(item => item.movie).filter(Boolean),
-        total: total
+        total,
       });
     }
 
-    // TRƯỜNG HỢP 2: Trang chủ gọi (không truyền page) -> Trả về mảng phẳng 10 phim như file gốc cũ
+    // TRƯỜNG HỢP 2: Trang chủ gọi (không truyền page) -> Trả về mảng phẳng 10 phim
     const history = await db.collection("history")
-      .find({ userEmail: userEmail })
+      .find({ userEmail })
       .sort({ updatedAt: -1 })
       .limit(10)
       .toArray();
@@ -91,34 +161,38 @@ export async function GET(req) {
   }
 }
 
-// 3. XÓA MỘT BỘ PHIM KHỎI LỊCH SỬ (DELETE) - GIỮ NGUYÊN GỐC
+// 3. XÓA MỘT BỘ PHIM KHỎI LỊCH SỬ (DELETE)
 export async function DELETE(req) {
   try {
-    const userEmail = await requireUserEmail(req);
-    const client = await getMongoClient();
-    const db = client.db("ForUynDB");
-    const { slug, canonicalKey } = await req.json();
-    if (!validMovieKey(slug) || (canonicalKey !== undefined && !validMovieKey(canonicalKey))) return NextResponse.json({error:"Mã phim không hợp lệ"},{status:400});
+    const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
 
-    if (!userEmail || !slug) {
-      return NextResponse.json({ error: "Thiếu email hoặc slug" }, { status: 400 });
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ" }, { status: 400 });
     }
 
+    const { slug, canonicalKey } = body || {};
+    if (!validMovieKey(slug) || (canonicalKey !== undefined && !validMovieKey(canonicalKey))) {
+      return NextResponse.json({ error: "Mã phim không hợp lệ" }, { status: 400 });
+    }
+
+    const db = await getDb();
     const deleteFilter = {
-      userEmail: userEmail,
+      userEmail,
       $or: [
         ...(canonicalKey ? [{ "movie.canonicalKey": canonicalKey }] : []),
-        { "movie.slug": slug }
-      ]
+        { "movie.slug": slug },
+      ],
     };
 
     const result = await db.collection("history").deleteMany(deleteFilter);
 
     if (result.deletedCount >= 1) {
       return NextResponse.json({ message: "Đã dọn dẹp" });
-    } else {
-      return NextResponse.json({ error: "Không tìm thấy phim để xóa" }, { status: 404 });
     }
+    return NextResponse.json({ error: "Không tìm thấy phim để xóa" }, { status: 404 });
   } catch (error) {
     return apiError(error);
   }

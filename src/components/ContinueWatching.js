@@ -62,18 +62,16 @@ export default function ContinueWatching() {
     };
   }, [email, loadHistory]);
 
-  const removeHistory = async (slug) => {
+  const removeHistory = async (slug, canonicalKey) => {
     if (!session?.user?.email) return;
     const updatedHistory = history.filter(item => item.slug !== slug);
     setHistory(updatedHistory);
     try {
+      const payload = canonicalKey ? { slug, canonicalKey } : { slug };
       const res = await fetch(`/api/history`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userEmail: session.user.email,
-          slug: slug
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         setHistory(await loadHistory() || history);
@@ -125,7 +123,7 @@ export default function ContinueWatching() {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  removeHistory(item.slug);
+                  removeHistory(item.slug, item.canonicalKey);
                 }}
               >
                 <span className="poster-control grid size-8 place-items-center rounded-full text-white/90 transition-colors group-hover/del:bg-white/20 group-hover/del:text-white">

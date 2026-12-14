@@ -1,76 +1,103 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import getMongoClient from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { getDb } from '@/lib/mongodb';
+import { requireAdmin } from '@/lib/adminApi';
+import { apiError } from '@/lib/userApi';
 
-const DB_NAME = "ForUynDB";
-const COLLECTION_NAME = "history";
+const COLLECTION_NAME = 'history';
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 // ── 1. LẤY DANH SÁCH LỊCH SỬ XEM PHIM (GET) ──
 export async function GET(request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.email !== 'hb.tungg@gmail.com') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    await requireAdmin(request);
+
+    const db = await getDb();
+    const { searchParams } = new URL(request.url);
+    const pageParam = searchParams.get('page');
+    const search = (searchParams.get('search') || '').trim();
+    const userEmail = (searchParams.get('userEmail') || '').trim().toLowerCase();
+
+    const query = {};
+    if (userEmail) {
+      query.userEmail = userEmail;
+    }
+    if (search) {
+      const regex = new RegExp(escapeRegex(search), 'i');
+      query.$or = [{ 'movie.name': regex }, { userEmail: regex }];
     }
 
-    const client = await getMongoClient();
-    const db = client.db(DB_NAME);
+    if (pageParam) {
+      const page = Math.max(1, Math.min(10000, parseInt(pageParam, 10) || 1));
+      const limit = Math.max(1, Math.min(50, parseInt(searchParams.get('limit') || '10', 10) || 10));
 
-    // Sắp xếp giảm dần theo trường "updatedAt" (Phim ai vừa click xem xong sẽ nhảy lên đầu bảng ngay lập tức)
-    const allHistory = await db
-      .collection(COLLECTION_NAME)
-      .find({})
-      .sort({ updatedAt: -1 })
-      .toArray();
+      const [total, totalAll, data] = await Promise.all([
+        db.collection(COLLECTION_NAME).countDocuments(query),
+        db.collection(COLLECTION_NAME).countDocuments({}),
+        db.collection(COLLECTION_NAME)
+          .find(query)
+          .sort({ updatedAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray(),
+      ]);
 
-    return NextResponse.json({ success: true, data: allHistory }, { status: 200 });
+      return NextResponse.json({
+        success: true,
+        data,
+        total,
+        totalAll,
+        page,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      }, { status: 200 });
+    }
 
+    const limit = Math.max(1, Math.min(200, parseInt(searchParams.get('limit') || '100', 10) || 100));
+    const [total, data] = await Promise.all([
+      db.collection(COLLECTION_NAME).countDocuments(query),
+      db.collection(COLLECTION_NAME)
+        .find(query)
+        .sort({ updatedAt: -1 })
+        .limit(limit)
+        .toArray(),
+    ]);
+
+    return NextResponse.json({ success: true, data, total }, { status: 200 });
   } catch (error) {
-    console.error("Lỗi lấy lịch sử tại Admin API Route:", error);
-    return NextResponse.json(
-      { success: false, message: "Lỗi kết nối cơ sở dữ liệu hệ thống", data: [] }, 
-      { status: 500 }
-    );
+    return apiError(error);
   }
 }
 
 // ── 2. XÓA MỘT DÒNG HOẶC DỌN SẠCH NHẬT KÝ XEM PHIM (DELETE) ──
 export async function DELETE(request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || session.user?.email !== 'hb.tungg@gmail.com') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    await requireAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     const clearAll = searchParams.get('clearAll') === 'true';
 
-    const client = await getMongoClient();
-    const db = client.db(DB_NAME);
+    const db = await getDb();
 
     if (clearAll) {
-      // Dọn sạch toàn bộ nhật ký giám sát rạp
       await db.collection(COLLECTION_NAME).deleteMany({});
-      return NextResponse.json({ success: true, message: "Đã dọn sạch toàn bộ nhật ký rạp phim" });
+      return NextResponse.json({ success: true, message: 'Đã dọn sạch toàn bộ nhật ký rạp phim' });
     }
 
-    if (!id) {
-      return NextResponse.json({ error: 'Missing history ID' }, { status: 400 });
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'History ID không hợp lệ' }, { status: 400 });
     }
 
-    // Xóa một log cụ thể
     const result = await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: 'Không tìm thấy dòng nhật ký này' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, message: "Đã xóa dòng nhật ký thành công" });
-
+    return NextResponse.json({ success: true, message: 'Đã xóa dòng nhật ký thành công' });
   } catch (error) {
-    console.error("Lỗi khi thực hiện xóa nhật ký rạp phim:", error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return apiError(error);
   }
 }

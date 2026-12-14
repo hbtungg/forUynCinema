@@ -14,7 +14,7 @@ export default function PresenceHeartbeat() {
     if (status !== "authenticated" || !userEmail) return;
 
     const updatePresence = (nextStatus = "online", useBeacon = false) => {
-      const payload = JSON.stringify({ userEmail, status: nextStatus });
+      const payload = JSON.stringify({ status: nextStatus });
 
       // Ưu tiên dùng sendBeacon khi đóng tab để đẩy request đi bất tử
       if (useBeacon && typeof navigator !== "undefined" && navigator.sendBeacon) {

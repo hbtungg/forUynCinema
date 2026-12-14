@@ -24,7 +24,7 @@ export default function AccountPage() {
             <GlassButton asChild size="md" material="tinted" className="bg-white text-black" icon={<History />}>
               <Link href="/history">Lịch sử xem</Link>
             </GlassButton>
-            <GlassButton size="md" material="tinted" className="bg-white/10 text-white" icon={<LogOut />} onClick={() => signOut({ callbackUrl: '/login' })}>
+            <GlassButton size="md" material="tinted" className="bg-white/10 text-white" icon={<LogOut />} onClick={() => signOut({ callbackUrl: '/home' })}>
               Đăng xuất
             </GlassButton>
           </div>

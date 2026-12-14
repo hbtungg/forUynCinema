@@ -1,77 +1,59 @@
-import getMongoClient from "@/lib/mongodb";
+import { getDb } from "@/lib/mongodb";
+import { requireUserEmail, apiError } from "@/lib/userApi";
+import { requireAdmin } from "@/lib/adminApi";
 import { NextResponse } from "next/server";
 
 // 🚀 NÂNG LÊN 60 GIÂY: Bù trừ độ trễ mạng, tránh hiện tượng Blink trạng thái
-const ONLINE_TTL_MS = 60 * 1000; 
+const ONLINE_TTL_MS = 60 * 1000;
 
 export async function GET(req) {
   try {
+    await requireAdmin(req);
+
     const { searchParams } = new URL(req.url);
     const onlineOnly = searchParams.get("online") === "1";
-    const userEmail = searchParams.get("userEmail");
-    const client = await getMongoClient();
-    const db = client.db("ForUynDB");
+    if (!onlineOnly) {
+      return NextResponse.json({ error: "Tham số truy vấn không hợp lệ" }, { status: 400 });
+    }
+
+    const db = await getDb();
     const onlineSince = new Date(Date.now() - ONLINE_TTL_MS);
 
-    if (onlineOnly) {
-      const users = await db.collection("users")
-        .find(
-          { isOnline: true, lastSeenAt: { $gte: onlineSince } },
-          { projection: { email: 1, name: 1, lastSeenAt: 1 } }
-        )
-        .sort({ lastSeenAt: -1 })
-        .limit(12)
-        .toArray();
-
-      return NextResponse.json({
-        users: users.map((user) => ({
-          email: user.email,
-          name: user.name,
-          lastSeenAt: user.lastSeenAt || null,
-        })),
-      });
-    }
-
-    if (!userEmail) {
-      return NextResponse.json({ error: "Thiếu email người dùng" }, { status: 400 });
-    }
-
-    const user = await db.collection("users").findOne(
-      { email: userEmail },
-      { projection: { email: 1, name: 1, isOnline: 1, lastSeenAt: 1, wentOfflineAt: 1 } }
-    );
-
-    if (!user) {
-      return NextResponse.json({ error: "Không tìm thấy người dùng" }, { status: 404 });
-    }
-
-    const lastSeenAt = user.lastSeenAt ? new Date(user.lastSeenAt).getTime() : 0;
-    const isOnline = Boolean(user.isOnline && Date.now() - lastSeenAt <= ONLINE_TTL_MS);
+    const users = await db.collection("users")
+      .find(
+        { isOnline: true, lastSeenAt: { $gte: onlineSince } },
+        { projection: { email: 1, name: 1, lastSeenAt: 1 } }
+      )
+      .sort({ lastSeenAt: -1 })
+      .limit(12)
+      .toArray();
 
     return NextResponse.json({
-      email: user.email,
-      name: user.name,
-      isOnline,
-      lastSeenAt: user.lastSeenAt || null,
-      wentOfflineAt: user.wentOfflineAt || null,
+      users: users.map((user) => ({
+        email: user.email,
+        name: user.name,
+        lastSeenAt: user.lastSeenAt || null,
+      })),
     });
   } catch (error) {
-    console.error("Lỗi lấy trạng thái online:", error);
-    return NextResponse.json({ error: "Lỗi hệ thống" }, { status: 500 });
+    return apiError(error);
   }
 }
 
 export async function POST(req) {
   try {
-    const { userEmail, status } = await req.json();
-    if (!userEmail) {
-      return NextResponse.json({ error: "Thiếu email người dùng" }, { status: 400 });
+    const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
+
+    let body = {};
+    try {
+      body = await req.json();
+    } catch {
+      body = {};
     }
 
     const now = new Date();
-    const isOnline = status !== "offline";
-    const client = await getMongoClient();
-    const db = client.db("ForUynDB");
+    const isOnline = body?.status !== "offline";
+    const db = await getDb();
 
     if (isOnline) {
       const throttleCutoff = new Date(now.getTime() - 40000);
@@ -110,7 +92,6 @@ export async function POST(req) {
 
     return NextResponse.json({ success: true, isOnline, lastSeenAt: now });
   } catch (error) {
-    console.error("Lỗi cập nhật trạng thái online:", error);
-    return NextResponse.json({ error: "Lỗi hệ thống" }, { status: 500 });
+    return apiError(error);
   }
 }

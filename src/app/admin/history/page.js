@@ -1,82 +1,69 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
 
 export default function AdminHistoryPage() {
   const [historyList, setHistoryList] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [totalAll, setTotalAll] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
-  
-  // Giữ vững tính năng cao cấp: Lọc cô lập lịch sử theo Email tài khoản được click chọn
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  // Lọc cô lập lịch sử theo Email tài khoản được click chọn
   const [selectedUserEmail, setSelectedUserEmail] = useState(null);
 
   // Pagination states
   const [page, setPage] = useState(1);
   const itemsPerPage = 10;
 
-  const fetchAllHistory = async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const fetchHistoryPage = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await fetch('/api/admin/history');
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(itemsPerPage),
+      });
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (selectedUserEmail) params.set('userEmail', selectedUserEmail);
+
+      const res = await fetch(`/api/admin/history?${params.toString()}`);
       const result = await res.json();
 
       if (result.success) {
-        setHistoryList(result.data);
+        setHistoryList(Array.isArray(result.data) ? result.data : []);
+        setTotal(result.total ?? 0);
+        setTotalAll(result.totalAll ?? result.total ?? 0);
+        setTotalPages(Math.max(1, result.totalPages || 1));
       }
     } catch (err) {
       console.error('Lỗi fetch lịch sử:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, debouncedSearch, selectedUserEmail]);
 
   useEffect(() => {
-    fetchAllHistory();
-  }, []);
+    const timer = setTimeout(() => {
+      fetchHistoryPage();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchHistoryPage]);
 
-  // Luồng tính toán lọc nâng cao, tích hợp đồng bộ bộ lọc tài khoản đích danh
-  const filteredHistory = useMemo(() => {
-    return historyList.filter((item) => {
-      const movieName = item.movie?.name?.toLowerCase() || '';
-      const email = item.userEmail?.toLowerCase() || '';
-
-      const matchSearch =
-        movieName.includes(search.toLowerCase()) ||
-        email.includes(search.toLowerCase());
-
-      const matchFilter =
-        filter === 'all'
-          ? true
-          : filter === 'guest'
-          ? !item.userEmail
-          : !!item.userEmail;
-
-      const matchSpecificUser = selectedUserEmail 
-        ? item.userEmail === selectedUserEmail 
-        : true;
-
-      return matchSearch && matchFilter && matchSpecificUser;
-    });
-  }, [historyList, search, filter, selectedUserEmail]);
-
-  // Phân trang danh sách lịch sử sau khi lọc
-  const paginatedHistory = useMemo(() => {
-    const start = (page - 1) * itemsPerPage;
-    return filteredHistory.slice(start, start + itemsPerPage);
-  }, [filteredHistory, page]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredHistory.length / itemsPerPage));
-
-  // Reset page on search or filter change
-  useEffect(() => {
-    setPage(1);
-  }, [search, filter, selectedUserEmail]);
+  const paginatedHistory = historyList;
 
   // Xóa một log cụ thể
   const handleDeleteEntry = async (id) => {
@@ -89,7 +76,7 @@ export default function AdminHistoryPage() {
       const data = await res.json();
 
       if (res.ok) {
-        setHistoryList(prev => prev.filter(item => item._id !== id));
+        fetchHistoryPage();
       } else {
         alert(data.error || "Không thể xóa dòng nhật ký");
       }
@@ -117,6 +104,10 @@ export default function AdminHistoryPage() {
 
       if (res.ok) {
         setHistoryList([]);
+        setTotal(0);
+        setTotalAll(0);
+        setTotalPages(1);
+        setPage(1);
         alert("Đã dọn sạch nhật ký giám sát thành công!");
       } else {
         alert(data.error || "Có lỗi xảy ra");
@@ -163,7 +154,7 @@ export default function AdminHistoryPage() {
           </div>
         </div>
 
-        {historyList.length > 0 && (
+        {totalAll > 0 && (
           <GlassButton
             size="sm"
             material="tinted"
@@ -175,17 +166,16 @@ export default function AdminHistoryPage() {
         )}
       </motion.div>
 
-      {/* THÊ THỐNG KÊ NHANH (STATS GRID) */}
+      {/* THẺ THỐNG KÊ NHANH (STATS GRID) */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
-        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
       >
         {[
-          { label: 'Tổng lượt xem', value: historyList.length, color: 'text-zinc-100' },
-          { label: 'Người dùng', value: historyList.filter((i) => i.userEmail).length, color: 'text-neutral-300' },
-          { label: 'Khách vãng lai', value: historyList.filter((i) => !i.userEmail).length, color: 'text-zinc-400' },
+          { label: 'Tổng lượt xem', value: totalAll, color: 'text-zinc-100' },
+          { label: 'Kết quả đang lọc', value: total, color: 'text-neutral-300' },
           { label: 'Trạng thái log', value: 'LIVE', color: 'text-green-500' },
         ].map((item, i) => (
           <div
@@ -216,25 +206,13 @@ export default function AdminHistoryPage() {
             aria-label="Tìm phim hoặc email"
             placeholder="Tìm phim hoặc email..."
             value={search}
-            onValueChange={setSearch}
+            onValueChange={(val) => {
+              setSearch(val);
+              setPage(1);
+            }}
             clearLabel="Xóa"
             start={<Search className="size-4 opacity-70" />}
             className="w-full"
-          />
-        </div>
-
-        <div className="shrink-0">
-          <GlassSelect
-            label="Lọc loại người dùng"
-            placeholder="Lọc người dùng"
-            value={filter}
-            onValueChange={(val) => { if (val) setFilter(val); }}
-            options={[
-              { value: 'all', label: 'Tất cả' },
-              { value: 'user', label: 'Người dùng' },
-              { value: 'guest', label: 'Khách vãng lai' },
-            ]}
-            className="w-full sm:w-44"
           />
         </div>
       </motion.div>
@@ -252,7 +230,10 @@ export default function AdminHistoryPage() {
               Đang lọc xem lịch sử của: <span className="text-neutral-300 font-mono lowercase ml-1">{selectedUserEmail}</span>
             </span>
             <button 
-              onClick={() => setSelectedUserEmail(null)}
+              onClick={() => {
+                setSelectedUserEmail(null);
+                setPage(1);
+              }}
               className="text-zinc-500 hover:text-white transition-colors text-xs font-semibold p-0.5 ml-1.5"
               title="Xóa bộ lọc người dùng"
             >
@@ -304,7 +285,12 @@ export default function AdminHistoryPage() {
                   >
                     {/* CỘT THÀNH VIÊN - Hỗ trợ bấm chọn lọc nhanh */}
                     <td 
-                      onClick={() => item.userEmail && setSelectedUserEmail(item.userEmail)}
+                      onClick={() => {
+                        if (item.userEmail) {
+                          setSelectedUserEmail(item.userEmail);
+                          setPage(1);
+                        }
+                      }}
                       className={`py-4 px-5 border-l-2 border-transparent group-hover:border-neutral-600 transition-all duration-300 ${item.userEmail ? 'cursor-pointer group/cell' : ''}`}
                     >
                       <div className="flex items-center gap-3">
