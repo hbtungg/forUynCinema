@@ -5,8 +5,11 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import {
+  ThemeButton as GlassButton,
+  ThemeButtonGroup as GlassButtonGroup,
+  ThemeButtonGroupItem as GlassButtonGroupItem,
+} from '@/components/theme';
 
 export default function MovieSection({ title, movies, viewAllLink, onRetry }) {
   const titleId = useId();

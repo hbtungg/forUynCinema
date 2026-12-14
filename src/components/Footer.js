@@ -4,7 +4,7 @@ import { memo, useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowUp } from 'lucide-react';
 import BrandLogo from './BrandLogo';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { ThemeButton as GlassButton } from '@/components/theme';
 
 const EXPLORE_LINKS = [
   { label: 'Trang chủ', href: '/home' },

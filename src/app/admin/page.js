@@ -3,12 +3,19 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { DEFAULT_THEME, THEME_LIST } from '@/lib/theme';
+import { useTheme } from '@/components/theme/ThemeProvider';
 
 export default function AdminDashboard() {
+  const { setDefaultTheme } = useTheme();
   const [users, setUsers] = useState([]);
   const [historyList, setHistoryList] = useState([]);
   const [totalViews, setTotalViews] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [siteTheme, setSiteTheme] = useState(DEFAULT_THEME);
+  const [siteThemeMeta, setSiteThemeMeta] = useState({ updatedAt: null, updatedBy: null });
+  const [savingTheme, setSavingTheme] = useState(false);
+  const [themeFeedback, setThemeFeedback] = useState(null);
 
   const fetchDashboardData = useCallback(async (signal) => {
     const timeoutController = new AbortController();
@@ -17,9 +24,10 @@ export default function AdminDashboard() {
       ? AbortSignal.any([signal, timeoutController.signal])
       : timeoutController.signal;
     try {
-      const [usersRes, historyRes] = await Promise.all([
+      const [usersRes, historyRes, settingsRes] = await Promise.all([
         fetch('/api/admin/users', { signal: combinedSignal }),
-        fetch('/api/admin/history?limit=100', { signal: combinedSignal })
+        fetch('/api/admin/history?limit=100', { signal: combinedSignal }),
+        fetch('/api/admin/settings', { signal: combinedSignal, cache: 'no-store' }),
       ]);
 
       if (usersRes.ok) {
@@ -32,6 +40,17 @@ export default function AdminDashboard() {
         if (historyData.success) {
           setHistoryList(Array.isArray(historyData.data) ? historyData.data : []);
           setTotalViews(typeof historyData.total === 'number' ? historyData.total : (historyData.data?.length || 0));
+        }
+      }
+
+      if (settingsRes.ok) {
+        const settingsData = await settingsRes.json();
+        if (settingsData?.success && settingsData?.data?.defaultTheme) {
+          setSiteTheme(settingsData.data.defaultTheme);
+          setSiteThemeMeta({
+            updatedAt: settingsData.data.updatedAt || null,
+            updatedBy: settingsData.data.updatedBy || null,
+          });
         }
       }
     } catch (error) {
@@ -66,6 +85,37 @@ export default function AdminDashboard() {
       if (timerId) clearTimeout(timerId);
     };
   }, [fetchDashboardData]);
+
+  const handleSelectDefaultTheme = async (nextTheme) => {
+    if (savingTheme || nextTheme === siteTheme) return;
+    setSavingTheme(true);
+    setThemeFeedback(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ defaultTheme: nextTheme }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload?.success) {
+        throw new Error(payload?.error || 'Không thể lưu giao diện mặc định');
+      }
+      setSiteTheme(payload.data.defaultTheme);
+      setSiteThemeMeta({
+        updatedAt: payload.data.updatedAt || null,
+        updatedBy: payload.data.updatedBy || null,
+      });
+      setDefaultTheme(payload.data.defaultTheme);
+      setThemeFeedback({ type: 'success', message: 'Đã lưu giao diện mặc định cho toàn hệ thống.' });
+    } catch (error) {
+      setThemeFeedback({
+        type: 'error',
+        message: error?.message || 'Lỗi khi lưu cấu hình giao diện.',
+      });
+    } finally {
+      setSavingTheme(false);
+    }
+  };
 
   // Tính toán các chỉ số quan trọng
   const totalUsers = users.length;
@@ -188,6 +238,87 @@ export default function AdminDashboard() {
                 <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-neutral-600/20 to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
               </motion.div>
             ))}
+          </motion.div>
+
+          {/* CẤU HÌNH GIAO DIỆN MẶC ĐỊNH TOÀN HỆ THỐNG */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08 }}
+            className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/50 p-5 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/[0.04]">
+              <div>
+                <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+                  🎨 Giao diện mặc định (Default Theme)
+                </h3>
+                <p className="text-[10px] text-zinc-500 mt-0.5">
+                  Áp dụng cho khách mới và người dùng chưa tự chọn giao diện riêng (có cache &amp; revalidate).
+                </p>
+              </div>
+              {siteThemeMeta.updatedAt && (
+                <span className="text-[10px] font-mono text-zinc-500">
+                  Cập nhật {getRelativeTime(siteThemeMeta.updatedAt)}
+                  {siteThemeMeta.updatedBy ? ` · ${siteThemeMeta.updatedBy}` : ''}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {THEME_LIST.map((item) => {
+                const active = siteTheme === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={savingTheme}
+                    onClick={() => handleSelectDefaultTheme(item.id)}
+                    className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                      active
+                        ? 'border-white/35 bg-white/[0.07] text-white'
+                        : 'border-white/[0.05] bg-[#09090b]/70 text-zinc-300 hover:border-white/[0.14] hover:bg-white/[0.03]'
+                    } disabled:opacity-60`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg border"
+                      style={{
+                        backgroundColor: item.preview.bg,
+                        borderColor: item.preview.border,
+                      }}
+                    >
+                      <span
+                        className="size-3 rounded-full"
+                        style={{ backgroundColor: item.preview.accent }}
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-white">{item.label}</span>
+                        {active && (
+                          <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                            Đang chọn
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1 block text-[10px] leading-relaxed text-zinc-400">
+                        {item.description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {themeFeedback && (
+              <p
+                className={`text-[11px] font-medium ${
+                  themeFeedback.type === 'success' ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {themeFeedback.message}
+              </p>
+            )}
           </motion.div>
 
           {/* MAIN CONTENT GRID */}

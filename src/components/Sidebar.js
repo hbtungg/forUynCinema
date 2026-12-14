@@ -20,8 +20,7 @@ import {
 } from 'lucide-react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import BrandLogo from './BrandLogo';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { ThemeButton as GlassButton, ThemeCard as GlassCard, useGlassActive } from '@/components/theme';
 
 const SIDEBAR_GLASS_OPTICS = {
   borderAlpha: 0.26,
@@ -66,6 +65,7 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
   const { data: session } = useSession();
   const asideRef = useRef(null);
   const isDesktop = useMediaQuery('(min-width: 768px)');
+  const glassActive = useGlassActive();
 
   const measureSidebarGlass = useCallback(() => {
     asideRef.current?.querySelectorAll('[data-glass-host]').forEach((el) => {
@@ -129,14 +129,22 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
         `}
         style={{ fontFamily: "var(--font-main)" }}
       >
-        <GlassCard
-          aria-hidden="true"
-          data-glass-skip=""
-          tint={0.08}
-          blur={3.5}
-          optics={SIDEBAR_GLASS_OPTICS}
-          className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
-        />
+        {glassActive ? (
+          <GlassCard
+            aria-hidden="true"
+            data-glass-skip=""
+            tint={0.08}
+            blur={3.5}
+            optics={SIDEBAR_GLASS_OPTICS}
+            className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            data-glass-skip=""
+            className="mobile-liquid-glass pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+          />
+        )}
         <div data-glass-skip="" className={`relative z-10 flex w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto py-2.5 ${collapsed ? 'px-1.5' : 'px-3'}`}>
           {/* LOGO THƯƠNG HIỆU & NÚT ĐÓNG/MỞ SIDEBAR */}
           <div className={`mb-3 flex w-full items-center ${collapsed ? 'flex-col justify-center gap-2' : 'justify-between px-1'}`}>

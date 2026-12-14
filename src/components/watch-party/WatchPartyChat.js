@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowDown, Crown, MessageSquare, RotateCcw, Send, Users, X } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { ThemeButton as GlassButton } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😱', '👏', '😭'];

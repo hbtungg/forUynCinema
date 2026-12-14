@@ -7,8 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { countryLabels } from '@/lib/countryLabels';
 import MovieCard from '@/components/MovieCard';
 import { getMovieList } from '@/lib/movies';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassSelect } from '@/components/liquid-glass/glass-select';
+import { ThemeButton as GlassButton, ThemeSelect as GlassSelect } from '@/components/theme';
 
 export const DANH_SACH_CATEGORIES = [
   { id: 'phim-moi-cap-nhat', label: 'Mới cập nhật' },

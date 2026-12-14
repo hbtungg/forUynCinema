@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { getArtworkProps, getMovieArtwork } from '@/lib/movieArtwork';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import {
+  ThemeButton as GlassButton,
+  ThemeButtonGroup as GlassButtonGroup,
+  ThemeButtonGroupItem as GlassButtonGroupItem,
+} from '@/components/theme';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribe(listener) {

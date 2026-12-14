@@ -3,13 +3,13 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, HelpCircle, Sparkles, Monitor, Cpu, History, Users } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
 import {
-  GlassAccordion,
-  GlassAccordionItem,
-  GlassAccordionTrigger,
-  GlassAccordionContent,
-} from '@/components/liquid-glass/glass-accordion';
+  ThemeButton as GlassButton,
+  ThemeAccordion as GlassAccordion,
+  ThemeAccordionItem as GlassAccordionItem,
+  ThemeAccordionTrigger as GlassAccordionTrigger,
+  ThemeAccordionContent as GlassAccordionContent,
+} from '@/components/theme';
 
 const faqs = [
   {

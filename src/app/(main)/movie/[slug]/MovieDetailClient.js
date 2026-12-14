@@ -9,9 +9,11 @@ import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, 
 import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
 import MovieArtwork from '@/components/MovieArtwork';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import {
+  ThemeButton as GlassButton,
+  ThemeInput as GlassInput,
+  ThemeTabs as GlassTabs,
+} from '@/components/theme';
 
 const ITEMS_PER_RANGE = 40;
 

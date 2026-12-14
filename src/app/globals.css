@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes.css";
 
 /* Clear Refined Glass — shared material and monochrome design tokens. */
 @theme {
@@ -35,40 +36,38 @@
 }
 :root {
   color-scheme: dark;
-  --matte-bg: #141416;
-  --matte-border: rgb(255 255 255 / .10);
   --ease-refined: cubic-bezier(.2,.7,.2,1);
 }
 body {
-  background: #050505;
-  color: #fff;
-  font-family: var(--font-main);
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font-family: var(--theme-font-body);
   -webkit-font-smoothing: antialiased;
   margin: 0;
   overflow-x: clip;
 }
-* { scrollbar-width: thin; scrollbar-color: #383838 transparent; }
-::selection { background: rgb(255 255 255 / .22); color: white; }
+* { scrollbar-width: thin; scrollbar-color: var(--theme-scrollbar) transparent; }
+::selection { background: var(--theme-selection-bg); color: var(--theme-selection-text); }
 @layer utilities {
   .button-primary, .btn-moonlight {
-    background: #fff;
-    color: #050505;
-    border-radius: 14px;
+    background: var(--theme-accent);
+    color: var(--theme-on-accent);
+    border-radius: var(--theme-radius-btn);
     min-height: 44px;
     font-weight: 600;
     box-shadow: none;
     transition: background 220ms var(--ease-refined), transform 220ms var(--ease-refined);
   }
-  .button-primary:hover, .btn-moonlight:hover { background: #e8e8e8; }
+  .button-primary:hover, .btn-moonlight:hover { background: var(--theme-accent-hover); }
   .button-primary:active, .btn-moonlight:active { transform: scale(.98); }
   .hover-float { transition: transform 240ms var(--ease-refined); }
   .hover-float:hover { transform: translateY(-2px); }
 }
-input, select, textarea { accent-color: #fff; }
+input, select, textarea { accent-color: var(--theme-accent); }
 input:not([data-glass-host] *)::placeholder, textarea:not([data-glass-host] *)::placeholder { color: #808080; opacity: 1; }
-select option { background: #0b0b0b; color: #fff; }
+select option { background: var(--theme-surface); color: var(--theme-text); }
 :where(button, a, input, select, textarea):not([data-glass-host]):not([data-glass-host] *):not([data-glass-popup]):not([data-glass-popup] *):focus-visible {
-  outline: 2px solid #e8e8e8 !important;
+  outline: 2px solid var(--theme-focus-ring) !important;
   outline-offset: 4px;
 }
 :where(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], input, select, textarea) { -webkit-tap-highlight-color: transparent; }
@@ -105,7 +104,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   right: max(8px, env(safe-area-inset-right, 0px));
   bottom: max(8px, env(safe-area-inset-bottom, 0px));
 }
-.floating-navigation [aria-current="page"] { background: rgb(255 255 255 / .10); }
+.floating-navigation [aria-current="page"] { background: var(--theme-nav-active-bg); color: var(--theme-nav-active-text); }
 .mobile-nav-clearance { padding-bottom: var(--app-dock-clearance); }
 @media (min-width: 768px) {
   .mobile-nav-clearance { padding-bottom: 0; }
@@ -117,10 +116,10 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   height: clamp(320px, 88vw, 430px);
   width: 100%;
   margin: 0;
-  border-radius: 17px;
+  border-radius: var(--theme-radius-shell);
 }
 .cinema-hero-scrim {
-  background: linear-gradient(0deg, #080808 0%, rgb(5 5 5 / .78) 21%, rgb(5 5 5 / .12) 53%, transparent 76%);
+  background: var(--theme-hero-scrim-mobile);
 }
 .hero-controls {
   right: 16px;
@@ -128,9 +127,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 @media (min-width: 768px) {
   .cinema-hero { height: clamp(360px, 40vw, 540px); }
   .cinema-hero-scrim {
-    background:
-      linear-gradient(0deg, #080808, transparent 34%),
-      linear-gradient(90deg, rgb(5 5 5 / .78) 0%, rgb(5 5 5 / .52) 42%, transparent 82%);
+    background: var(--theme-hero-scrim-desktop);
   }
 }
 .film-rail, .film-genre-rail {
@@ -177,11 +174,11 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 
 .watch-episode-controls button:not([data-glass-host]):not([data-glass-host] *):not([role="radio"]), .watch-episode-controls select { min-height: 44px; }
 
-/* Matte Dark Surface — shared flat dark panel with 1px hairline border (no backdrop-blur). */
+/* Matte Dark Surface — shared flat panel styled via active theme tokens. */
 .cinema-panel {
   background: var(--matte-bg);
   border: 1px solid var(--matte-border);
-  box-shadow: 0 12px 32px rgb(0 0 0 / .28);
+  box-shadow: var(--theme-panel-shadow);
 }
 .html-content { overflow-wrap: anywhere; }
 .html-content img { max-width: 100%; height: auto; }
@@ -190,7 +187,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   min-height: 100dvh;
   padding: env(safe-area-inset-top, 0px) max(var(--cinema-gutter), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(var(--cinema-gutter), env(safe-area-inset-left, 0px));
 }
-.welcome-scrim { background: linear-gradient(90deg, rgb(5 5 5 / .88), rgb(5 5 5 / .35)); }
+.welcome-scrim { background: var(--theme-welcome-scrim); }
 
 /* The hero is part of the page, so its artwork is the backdrop for the fixed chrome. */
 .app-shell {
@@ -199,9 +196,8 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   --hero-top-bleed: calc(var(--header-clearance) + var(--main-top));
   --hero-edge-left: max(8px, env(safe-area-inset-left, 0px));
   --hero-edge-right: max(8px, env(safe-area-inset-right, 0px));
-  background:
-    radial-gradient(ellipse 65% 440px at 0% 260px, rgb(255 255 255 / .085), transparent),
-    linear-gradient(100deg, #121212 0%, #090909 36%, #080808 78%);
+  background: var(--theme-shell-bg);
+  font-family: var(--theme-font-body);
 }
 .app-content { padding-inline: 0; padding-top: 0; }
 .app-footer-offset {
@@ -215,7 +211,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   right: max(8px, env(safe-area-inset-right, 0px));
   height: var(--app-header-height);
   padding-inline: clamp(10px, 1.65vw, 24px);
-  border-radius: 17px;
+  border-radius: var(--theme-radius-shell);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -224,52 +220,29 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   top: calc(var(--header-clearance) + 14px);
   left: max(12px, env(safe-area-inset-left, 0px));
   max-height: calc(100dvh - var(--header-clearance) - 30px);
-  border-radius: 17px;
+  border-radius: var(--theme-radius-shell);
 }
 .app-sidebar nav { min-height: min-content; }
 .app-sidebar :is(a, button), .floating-navigation :is(a, button) {
   transition: background-color 180ms var(--ease-refined), color 180ms var(--ease-refined);
 }
 .app-sidebar [aria-current="page"], .floating-navigation [aria-current="page"] {
-  color: white;
-  background: rgb(255 255 255 / .12);
+  color: var(--theme-nav-active-text);
+  background: var(--theme-nav-active-bg);
 }
 .floating-navigation {
-  border-radius: 17px;
+  border-radius: var(--theme-radius-shell);
   overscroll-behavior: contain;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
-/* Native GPU-composited frosted glass for Mobile (< 768px) Header & Bottom Nav (60fps real-time scroll). */
-.mobile-liquid-glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / .11) 0%, rgb(24 24 28 / .62) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  backdrop-filter: blur(18px) saturate(175%);
-  border: 1px solid rgb(255 255 255 / .15);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .22),
-    inset 0 -1px 0 rgb(255 255 255 / .05),
-    0 12px 32px rgb(0 0 0 / .32);
-  transform: translateZ(0);
-  contain: paint style;
-}
-/* Crisp CSS frosted glass polish for lite subtrees (watch, admin, secondary controls) and mobile fallback. */
-[data-glass-lite] [data-glass-host]:not([data-glass-ready]) {
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14);
-  transition: transform 160ms var(--ease-refined), background-color 160ms var(--ease-refined), border-color 160ms var(--ease-refined);
-}
-[data-glass-lite] [data-glass-host]:not([data-glass-ready]):active {
-  transform: scale(0.97);
-}
 @media (max-width: 767px) {
-  [data-glass-host]:not([data-glass-ready]) {
+  :root[data-theme="liquid-glass"] [data-glass-host]:not([data-glass-ready]) {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .14);
     transition: transform 150ms var(--ease-refined), background-color 150ms var(--ease-refined);
   }
-  [data-glass-host]:not([data-glass-ready]):active {
+  :root[data-theme="liquid-glass"] [data-glass-host]:not([data-glass-ready]):active {
     transform: scale(0.97);
   }
 }
@@ -303,18 +276,23 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 
 /* Poster overlays — Header and Sidebar use real WebGL2 Liquid Glass surfaces. */
 .film-genre-rail { padding-top: 8px; }
-.poster-tag { background: rgb(20 20 22 / .88); border: 1px solid rgb(255 255 255 / .10); }
+.poster-tag {
+  background: var(--theme-poster-tag-bg);
+  border: 1px solid var(--theme-poster-tag-border);
+  color: var(--theme-poster-tag-text);
+  border-radius: var(--theme-radius-badge);
+}
 .continue-card-scrim { background: linear-gradient(0deg, rgb(5 5 5 / .92), rgb(5 5 5 / .35) 76%, transparent); }
 .watch-progress {
   appearance: none;
   height: 3px;
   border: 0;
   border-radius: 4px;
-  background: rgb(255 255 255 / .22);
+  background: var(--theme-progress-track);
 }
 .watch-progress::-webkit-progress-bar { background: transparent; }
-.watch-progress::-webkit-progress-value { border-radius: 4px; background: white; }
-.watch-progress::-moz-progress-bar { border-radius: 4px; background: white; }
+.watch-progress::-webkit-progress-value { border-radius: 4px; background: var(--theme-progress-fill); }
+.watch-progress::-moz-progress-bar { border-radius: 4px; background: var(--theme-progress-fill); }
 
 .app-sidebar :focus-visible { outline-offset: -3px; }
 html { scroll-padding-bottom: var(--app-dock-clearance); }

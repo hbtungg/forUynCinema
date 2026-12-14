@@ -4,17 +4,18 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send } from 'lucide-react';
 import MovieArtwork from '../MovieArtwork';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
-import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass/glass-dropdown-menu';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { toast } from '@/components/liquid-glass/glass-toast';
+  ThemeButton as GlassButton,
+  ThemeButtonGroup as GlassButtonGroup,
+  ThemeButtonGroupItem as GlassButtonGroupItem,
+  ThemeTabs as GlassTabs,
+  ThemeDropdownMenu as GlassDropdownMenu,
+  ThemeDropdownMenuContent as GlassDropdownMenuContent,
+  ThemeDropdownMenuItem as GlassDropdownMenuItem,
+  ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
+  ThemeInput as GlassInput,
+  toast,
+} from '@/components/theme';
 
 function formatEpisodeLabel(name) {
   if (!name || name === 'Full' || name === 'FULL') return 'FULL';

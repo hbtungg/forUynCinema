@@ -3,8 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search } from 'lucide-react';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { ThemeButton as GlassButton, ThemeInput as GlassInput } from '@/components/theme';
 
 export default function AdminHistoryPage() {
   const [historyList, setHistoryList] = useState([]);

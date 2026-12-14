@@ -1,0 +1,217 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, Search, X } from 'lucide-react';
+import { useTheme } from './ThemeProvider';
+import { useGlassActive } from './useGlassActive';
+
+const LazyGlassSearch = dynamic(
+  () => import('@/components/liquid-glass/glass-search').then((m) => m.GlassSearch),
+  { ssr: false }
+);
+
+export function ThemeSearch({
+  label = 'Tìm kiếm',
+  placeholder = 'Tìm kiếm...',
+  layers = [],
+  tint,
+  blur,
+  optics,
+  className = '',
+  onAction,
+  ...rest
+}) {
+  const glassActive = useGlassActive();
+  const { theme } = useTheme();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [activeLayerIdx, setActiveLayerIdx] = useState(0);
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const containerRef = useRef(null);
+
+  const activeLayer = layers[activeLayerIdx] || layers[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handlePointerDown = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (glassActive || !open || !activeLayer) return undefined;
+    const trimmed = query.trim();
+
+    if (typeof activeLayer.search === 'function') {
+      if (trimmed.length < 2) {
+        setResults([]);
+        setLoading(false);
+        return undefined;
+      }
+      const controller = new AbortController();
+      setLoading(true);
+      const timer = setTimeout(async () => {
+        try {
+          const items = await activeLayer.search(trimmed, controller.signal);
+          if (!controller.signal.aborted) {
+            setResults(Array.isArray(items) ? items : []);
+          }
+        } catch {
+          if (!controller.signal.aborted) setResults([]);
+        } finally {
+          if (!controller.signal.aborted) setLoading(false);
+        }
+      }, 220);
+      return () => {
+        clearTimeout(timer);
+        controller.abort();
+      };
+    }
+
+    const staticItems = Array.isArray(activeLayer.items) ? activeLayer.items : [];
+    if (!trimmed) {
+      setResults(staticItems);
+    } else {
+      const q = trimmed.toLowerCase();
+      setResults(
+        staticItems.filter((item) => {
+          const hay = [item.label, item.description, ...(item.keywords || [])].join(' ').toLowerCase();
+          return hay.includes(q);
+        })
+      );
+    }
+    setLoading(false);
+    return undefined;
+  }, [glassActive, open, query, activeLayer]);
+
+  if (glassActive) {
+    return (
+      <LazyGlassSearch
+        label={label}
+        placeholder={placeholder}
+        layers={layers}
+        tint={tint}
+        blur={blur}
+        optics={optics}
+        className={className}
+        onAction={onAction}
+        {...rest}
+      />
+    );
+  }
+
+  const inputBoxStyle =
+    theme === 'netflix'
+      ? 'border border-white/15 bg-[#181818] focus-within:border-[#e50914]'
+      : theme === 'retro-80s'
+        ? 'border-[1.5px] border-[#00f0ff]/60 bg-[#130926] focus-within:border-[#ff2a85] focus-within:shadow-[0_0_12px_rgba(255,42,133,0.3)]'
+        : 'border border-white/15 bg-white/10 backdrop-blur-md focus-within:border-white/35';
+
+  return (
+    <div ref={containerRef} className={`relative ${className}`}>
+      <div
+        className={`flex h-10 w-full items-center gap-2 rounded-[var(--theme-radius-control)] px-3.5 text-sm text-[var(--theme-text)] transition-colors ${inputBoxStyle}`}
+      >
+        <Search className="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
+        <input
+          type="search"
+          aria-label={label}
+          placeholder={placeholder}
+          value={query}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          className="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--theme-text)] outline-none placeholder:text-zinc-400"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Xóa từ khóa"
+            onClick={() => setQuery('')}
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div className="cinema-panel absolute right-0 top-[calc(100%+8px)] z-50 w-72 sm:w-80 rounded-[var(--theme-radius-card)] p-2 text-[var(--theme-text)]">
+          {layers.length > 1 && (
+            <div className="mb-2 flex items-center gap-1 border-b border-white/10 pb-2">
+              {layers.map((layer, idx) => (
+                <button
+                  key={layer.value}
+                  type="button"
+                  onClick={() => setActiveLayerIdx(idx)}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--theme-radius-btn)] px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    idx === activeLayerIdx
+                      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+                      : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {layer.icon}
+                  <span>{layer.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 py-6 text-xs text-zinc-400">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <span>Đang tìm...</span>
+            </div>
+          ) : results.length > 0 ? (
+            <ul className="max-h-72 space-y-0.5 overflow-y-auto">
+              {results.map((item) => (
+                <li key={item.value}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAction?.(item, activeLayer);
+                      setOpen(false);
+                    }}
+                    className="flex w-full flex-col rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left transition-colors hover:bg-white/10"
+                  >
+                    <span className="truncate text-xs font-semibold text-[var(--theme-text)]">
+                      {item.label}
+                    </span>
+                    {item.description && (
+                      <span className="truncate text-[11px] text-[var(--theme-text-muted)]">
+                        {item.description}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-5 text-center text-xs text-zinc-400">
+              {typeof activeLayer?.search === 'function' && query.trim().length < 2
+                ? 'Nhập ít nhất 2 ký tự để tìm phim...'
+                : 'Không tìm thấy kết quả phù hợp.'}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default ThemeSearch;

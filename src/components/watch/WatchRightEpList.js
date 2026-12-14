@@ -3,11 +3,11 @@
 import { memo, useEffect, useRef } from 'react';
 import { ChevronDown, Play } from 'lucide-react';
 import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass/glass-dropdown-menu';
+  ThemeDropdownMenu as GlassDropdownMenu,
+  ThemeDropdownMenuContent as GlassDropdownMenuContent,
+  ThemeDropdownMenuItem as GlassDropdownMenuItem,
+  ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
+} from '@/components/theme';
 
 function formatEpisodeLabel(name) {
   if (!name || name === 'Full' || name === 'FULL') return 'FULL';

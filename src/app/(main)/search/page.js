@@ -6,8 +6,7 @@ import { searchMovies } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
 import Link from 'next/link';
 import { ArrowLeft, HelpCircle, Search } from 'lucide-react';
-import { GlassInput } from '@/components/liquid-glass/glass-input';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { ThemeButton as GlassButton, ThemeInput as GlassInput } from '@/components/theme';
 
 export default function SearchPage({ searchParams }) {
   const sParams = use(searchParams);

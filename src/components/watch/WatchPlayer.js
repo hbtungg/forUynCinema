@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { LoaderCircle, Lock } from 'lucide-react';
 import DirectStreamPlayer from './DirectStreamPlayer';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { ThemeButton as GlassButton } from '@/components/theme';
 
 const frame = 'watch-frame relative w-full overflow-hidden rounded-xl border border-border-subtle bg-black';
 

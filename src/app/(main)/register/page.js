@@ -6,9 +6,11 @@ import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { authHref, getAuthReturnPath } from "@/lib/authNavigation";
 import BrandLogo from "@/components/BrandLogo";
-import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
-import { toast } from "@/components/liquid-glass/glass-toast";
+import {
+  ThemeButton as GlassButton,
+  ThemeInput as GlassInput,
+  toast,
+} from "@/components/theme";
 
 function RegisterForm() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });

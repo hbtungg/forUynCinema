@@ -6,8 +6,11 @@ import { watchHref } from '@/lib/watchNavigation';
 import { X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
-import { toast } from '@/components/liquid-glass/glass-toast';
+import {
+  ThemeButtonGroup as GlassButtonGroup,
+  ThemeButtonGroupItem as GlassButtonGroupItem,
+  toast,
+} from '@/components/theme';
 
 const FOCUS_REFRESH_COOLDOWN_MS = 30 * 1000;
 

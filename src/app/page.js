@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Play } from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { ThemeButton as GlassButton } from '@/components/theme';
 
 const backdrops = [
   'https://image.tmdb.org/t/p/w1280/628Dep6AxEtDxjZoGP78TsOxYbK.jpg',

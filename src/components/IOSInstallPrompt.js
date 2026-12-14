@@ -3,14 +3,14 @@
 import { useState, useEffect } from 'react';
 import { Share, PlusSquare, Sparkles } from 'lucide-react';
 import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogFooter,
-  GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
-import { toast } from '@/components/liquid-glass/glass-toast';
+  ThemeDialog as GlassDialog,
+  ThemeDialogClose as GlassDialogClose,
+  ThemeDialogContent as GlassDialogContent,
+  ThemeDialogDescription as GlassDialogDescription,
+  ThemeDialogFooter as GlassDialogFooter,
+  ThemeDialogTitle as GlassDialogTitle,
+  toast,
+} from '@/components/theme';
 
 export default function IOSInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);

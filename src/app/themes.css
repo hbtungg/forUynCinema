@@ -1,0 +1,291 @@
+/* ========================================================================= */
+/* UYNFLIX MULTI-THEME HYBRID — DESIGN TOKENS                                */
+/* Themes: liquid-glass | netflix | retro-80s                                */
+/* ========================================================================= */
+
+/* Default / Liquid Glass tokens (baseline fallback) */
+:root,
+:root[data-theme="liquid-glass"] {
+  color-scheme: dark;
+
+  --theme-bg: #050505;
+  --theme-surface: #0b0b0b;
+  --theme-surface-container: #121212;
+  --theme-surface-elevated: #1c1c1c;
+  --theme-surface-hover: rgb(255 255 255 / 0.1);
+  --theme-text: #ffffff;
+  --theme-text-muted: #b8b8b8;
+
+  --theme-accent: #ffffff;
+  --theme-accent-hover: #e8e8e8;
+  --theme-on-accent: #050505;
+  --theme-accent-secondary: #e8e8e8;
+
+  --theme-border: rgb(255 255 255 / 0.12);
+  --theme-border-strong: rgb(255 255 255 / 0.22);
+  --theme-focus-ring: #e8e8e8;
+  --theme-selection-bg: rgb(255 255 255 / 0.22);
+  --theme-selection-text: #ffffff;
+  --theme-scrollbar: #383838;
+
+  --matte-bg: #141416;
+  --matte-border: rgb(255 255 255 / 0.1);
+  --theme-panel-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+
+  --theme-radius-shell: 17px;
+  --theme-radius-card: 16px;
+  --theme-radius-poster: 12px;
+  --theme-radius-control: 9999px;
+  --theme-radius-btn: 14px;
+  --theme-radius-badge: 6px;
+
+  --theme-font-body: var(--font-main);
+  --theme-font-display: var(--font-main);
+  --theme-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --theme-shell-bg:
+    radial-gradient(ellipse 65% 440px at 0% 260px, rgb(255 255 255 / 0.085), transparent),
+    linear-gradient(100deg, #121212 0%, #090909 36%, #080808 78%);
+  --theme-hero-scrim-mobile: linear-gradient(0deg, #080808 0%, rgb(5 5 5 / 0.78) 21%, rgb(5 5 5 / 0.12) 53%, transparent 76%);
+  --theme-hero-scrim-desktop:
+    linear-gradient(0deg, #080808, transparent 34%),
+    linear-gradient(90deg, rgb(5 5 5 / 0.78) 0%, rgb(5 5 5 / 0.52) 42%, transparent 82%);
+  --theme-welcome-scrim: linear-gradient(90deg, rgb(5 5 5 / 0.88), rgb(5 5 5 / 0.35));
+
+  --theme-chrome-bg: linear-gradient(180deg, rgb(255 255 255 / 0.11) 0%, rgb(24 24 28 / 0.62) 100%);
+  --theme-chrome-border: rgb(255 255 255 / 0.15);
+  --theme-chrome-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.05),
+    0 12px 32px rgb(0 0 0 / 0.32);
+  --theme-nav-active-bg: rgb(255 255 255 / 0.12);
+  --theme-nav-active-text: #ffffff;
+
+  --theme-poster-tag-bg: rgb(20 20 22 / 0.88);
+  --theme-poster-tag-border: rgb(255 255 255 / 0.1);
+  --theme-poster-tag-text: #ffffff;
+  --theme-progress-track: rgb(255 255 255 / 0.22);
+  --theme-progress-fill: #ffffff;
+}
+
+/* ========================================================================= */
+/* THEME 2: NETFLIX CINEMA — Flat Dark Cinema + Iconic Red (#E50914)         */
+/* ========================================================================= */
+:root[data-theme="netflix"] {
+  color-scheme: dark;
+
+  --theme-bg: #141414;
+  --theme-surface: #181818;
+  --theme-surface-container: #1f1f1f;
+  --theme-surface-elevated: #2a2a2a;
+  --theme-surface-hover: rgb(255 255 255 / 0.09);
+  --theme-text: #ffffff;
+  --theme-text-muted: #b3b3b3;
+
+  --theme-accent: #e50914;
+  --theme-accent-hover: #f40612;
+  --theme-on-accent: #ffffff;
+  --theme-accent-secondary: #e50914;
+
+  --theme-border: rgb(255 255 255 / 0.1);
+  --theme-border-strong: rgb(229 9 20 / 0.55);
+  --theme-focus-ring: #e50914;
+  --theme-selection-bg: rgb(229 9 20 / 0.35);
+  --theme-selection-text: #ffffff;
+  --theme-scrollbar: #404040;
+
+  --matte-bg: #181818;
+  --matte-border: rgb(255 255 255 / 0.1);
+  --theme-panel-shadow: 0 14px 36px rgb(0 0 0 / 0.65);
+
+  --theme-radius-shell: 8px;
+  --theme-radius-card: 6px;
+  --theme-radius-poster: 6px;
+  --theme-radius-control: 6px;
+  --theme-radius-btn: 4px;
+  --theme-radius-badge: 3px;
+
+  --theme-font-body: var(--font-main);
+  --theme-font-display: var(--font-main);
+  --theme-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --theme-shell-bg: linear-gradient(180deg, #0b0b0b 0%, #141414 260px, #141414 100%);
+  --theme-hero-scrim-mobile: linear-gradient(0deg, #141414 0%, rgb(20 20 20 / 0.84) 24%, rgb(20 20 20 / 0.18) 55%, transparent 78%);
+  --theme-hero-scrim-desktop:
+    linear-gradient(0deg, #141414 0%, transparent 38%),
+    linear-gradient(90deg, rgb(20 20 20 / 0.9) 0%, rgb(20 20 20 / 0.56) 44%, transparent 84%);
+  --theme-welcome-scrim: linear-gradient(90deg, rgb(20 20 20 / 0.94), rgb(20 20 20 / 0.4));
+
+  --theme-chrome-bg: rgb(20 20 20 / 0.96);
+  --theme-chrome-border: rgb(255 255 255 / 0.08);
+  --theme-chrome-shadow: 0 10px 28px rgb(0 0 0 / 0.6);
+  --theme-nav-active-bg: rgb(229 9 20 / 0.18);
+  --theme-nav-active-text: #ffffff;
+
+  --theme-poster-tag-bg: rgb(20 20 20 / 0.92);
+  --theme-poster-tag-border: rgb(229 9 20 / 0.45);
+  --theme-poster-tag-text: #ffffff;
+  --theme-progress-track: rgb(255 255 255 / 0.24);
+  --theme-progress-fill: #e50914;
+}
+
+/* ========================================================================= */
+/* THEME 3: RETRO 80s — Synthwave CRT Neon + Sharp Pixel Borders             */
+/* ========================================================================= */
+:root[data-theme="retro-80s"] {
+  color-scheme: dark;
+
+  --theme-bg: #090414;
+  --theme-surface: #120824;
+  --theme-surface-container: #180c30;
+  --theme-surface-elevated: #241345;
+  --theme-surface-hover: rgb(0 240 255 / 0.14);
+  --theme-text: #f7f2ff;
+  --theme-text-muted: #b7a3d9;
+
+  --theme-accent: #ff2a85;
+  --theme-accent-hover: #ff4da0;
+  --theme-on-accent: #ffffff;
+  --theme-accent-secondary: #00f0ff;
+
+  --theme-border: rgb(0 240 255 / 0.34);
+  --theme-border-strong: rgb(255 42 133 / 0.78);
+  --theme-focus-ring: #00f0ff;
+  --theme-selection-bg: rgb(255 42 133 / 0.45);
+  --theme-selection-text: #ffffff;
+  --theme-scrollbar: #ff2a85;
+
+  --matte-bg: #130926;
+  --matte-border: rgb(0 240 255 / 0.36);
+  --theme-panel-shadow: 4px 4px 0 rgb(0 240 255 / 0.25), 0 0 24px rgb(255 42 133 / 0.18);
+
+  --theme-radius-shell: 2px;
+  --theme-radius-card: 2px;
+  --theme-radius-poster: 2px;
+  --theme-radius-control: 2px;
+  --theme-radius-btn: 2px;
+  --theme-radius-badge: 0px;
+
+  --font-main: var(--font-retro), system-ui, sans-serif;
+  --font-sans: var(--font-retro), system-ui, sans-serif;
+  --theme-font-body: var(--font-retro, var(--font-main));
+  --theme-font-display: var(--font-retro, var(--font-main));
+  --theme-font-mono: var(--font-retro-mono, ui-monospace, SFMono-Regular, monospace);
+
+  --theme-shell-bg:
+    radial-gradient(ellipse 70% 420px at 18% 0%, rgb(255 42 133 / 0.16), transparent 65%),
+    radial-gradient(ellipse 60% 360px at 85% 18%, rgb(0 240 255 / 0.12), transparent 65%),
+    linear-gradient(180deg, #0d0520 0%, #090414 45%, #070210 100%);
+  --theme-hero-scrim-mobile: linear-gradient(0deg, #090414 0%, rgb(9 4 20 / 0.85) 26%, rgb(9 4 20 / 0.2) 56%, transparent 80%);
+  --theme-hero-scrim-desktop:
+    linear-gradient(0deg, #090414 0%, transparent 38%),
+    linear-gradient(90deg, rgb(9 4 20 / 0.92) 0%, rgb(18 8 36 / 0.58) 46%, transparent 84%);
+  --theme-welcome-scrim: linear-gradient(90deg, rgb(9 4 20 / 0.94), rgb(24 12 48 / 0.45));
+
+  --theme-chrome-bg: #130926;
+  --theme-chrome-border: rgb(0 240 255 / 0.5);
+  --theme-chrome-shadow: 0 0 0 1px rgb(255 42 133 / 0.25), 4px 4px 0 rgb(0 240 255 / 0.22);
+  --theme-nav-active-bg: rgb(255 42 133 / 0.22);
+  --theme-nav-active-text: #ffe600;
+
+  --theme-poster-tag-bg: #130926;
+  --theme-poster-tag-border: rgb(0 240 255 / 0.65);
+  --theme-poster-tag-text: #00f0ff;
+  --theme-progress-track: rgb(0 240 255 / 0.22);
+  --theme-progress-fill: #ff2a85;
+}
+
+/* ========================================================================= */
+/* SCOPED THEME BEHAVIORAL OVERRIDES                                         */
+/* ========================================================================= */
+
+/* Liquid Glass: keep smooth GPU-composited frosted glass on Mobile (< 768px) & lite subtrees */
+:root[data-theme="liquid-glass"] .mobile-liquid-glass {
+  background: var(--theme-chrome-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+  border: 1px solid var(--theme-chrome-border);
+  box-shadow: var(--theme-chrome-shadow);
+  transform: translateZ(0);
+  contain: paint style;
+}
+
+:root[data-theme="liquid-glass"] [data-glass-lite] [data-glass-host]:not([data-glass-ready]) {
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  transition: transform 160ms var(--ease-refined), background-color 160ms var(--ease-refined), border-color 160ms var(--ease-refined);
+}
+
+:root[data-theme="liquid-glass"] [data-glass-lite] [data-glass-host]:not([data-glass-ready]):active {
+  transform: scale(0.97);
+}
+
+/* Netflix & Retro 80s: zero backdrop-filter on mobile chrome & flat/crisp fallback surfaces */
+:root[data-theme="netflix"] .mobile-liquid-glass,
+:root[data-theme="retro-80s"] .mobile-liquid-glass {
+  background: var(--theme-chrome-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--theme-chrome-border);
+  box-shadow: var(--theme-chrome-shadow);
+}
+
+:root[data-theme="netflix"] [data-glass-host],
+:root[data-theme="retro-80s"] [data-glass-host],
+:root[data-theme="netflix"] [class*="backdrop-blur"],
+:root[data-theme="retro-80s"] [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-theme="netflix"] [data-glass-host],
+:root[data-theme="retro-80s"] [data-glass-host] {
+  border-radius: var(--theme-radius-control);
+}
+
+:root[data-theme="retro-80s"] .mobile-liquid-glass {
+  border-width: 1.5px;
+}
+
+:root[data-theme="netflix"] .app-sidebar [aria-current="page"],
+:root[data-theme="netflix"] .floating-navigation [aria-current="page"] {
+  border-left: 2px solid #e50914;
+}
+
+:root[data-theme="retro-80s"] .app-sidebar [aria-current="page"],
+:root[data-theme="retro-80s"] .floating-navigation [aria-current="page"] {
+  border: 1px solid #ff2a85;
+  box-shadow: inset 0 0 12px rgb(255 42 133 / 0.22);
+}
+
+:root[data-theme="retro-80s"] .cinema-hero {
+  border: 1.5px solid rgb(0 240 255 / 0.45);
+  box-shadow: 6px 6px 0 rgb(255 42 133 / 0.28);
+}
+
+:root[data-theme="retro-80s"] .cinema-panel {
+  border-width: 1.5px;
+}
+
+/* Retro 80s: subtle CRT scanlines strictly behind content (never overlays video/iframe) */
+:root[data-theme="retro-80s"] .app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgb(255 255 255 / 0.03) 0px,
+      rgb(255 255 255 / 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+/* Guarantee video player frame is isolated and crystal clear on all themes */
+.watch-frame {
+  isolation: isolate;
+}

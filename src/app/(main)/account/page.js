@@ -17,7 +17,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { authHref } from '@/lib/authNavigation';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { ThemeButton as GlassButton } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 import { RARITY_META, TITLES, formatWatchDuration } from '@/lib/gamification';
 

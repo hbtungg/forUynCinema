@@ -6,14 +6,14 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, Film, Loader2, Plus, Search, Users } from 'lucide-react';
 import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-  GlassDialogTrigger,
-} from '@/components/liquid-glass/glass-dialog';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { toast } from '@/components/liquid-glass/glass-toast';
+  ThemeButton as GlassButton,
+  ThemeDialog as GlassDialog,
+  ThemeDialogContent as GlassDialogContent,
+  ThemeDialogDescription as GlassDialogDescription,
+  ThemeDialogTitle as GlassDialogTitle,
+  ThemeDialogTrigger as GlassDialogTrigger,
+  toast,
+} from '@/components/theme';
 import { authHref } from '@/lib/authNavigation';
 import { searchMovies } from '@/lib/movies';
 

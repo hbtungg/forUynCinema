@@ -1,0 +1,148 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@ui-sdk/react/alert-dialog';
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@ui-sdk/react/dialog';
+import { Children, createContext, useContext } from 'react';
+import { useGlassActive } from './useGlassActive';
+import { ThemeButton } from './ThemeButton';
+
+export { createAlertDialogController, createConfirm } from '@ui-sdk/react/alert-dialog';
+export { createDialogController } from '@ui-sdk/react/dialog';
+
+const LazyGlassDialog = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialog), { ssr: false });
+const LazyGlassDialogTrigger = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialogTrigger), { ssr: false });
+const LazyGlassDialogContent = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialogContent), { ssr: false });
+const LazyGlassDialogTitle = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialogTitle), { ssr: false });
+const LazyGlassDialogDescription = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialogDescription), { ssr: false });
+const LazyGlassDialogFooter = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialogFooter), { ssr: false });
+const LazyGlassDialogClose = dynamic(() => import('@/components/liquid-glass/glass-dialog').then((m) => m.GlassDialogClose), { ssr: false });
+
+const DialogModeContext = createContext({ glassActive: false, alert: false });
+
+export function ThemeDialog({ alert = false, children, ...props }) {
+  const glassActive = useGlassActive();
+  if (glassActive) {
+    return (
+      <DialogModeContext.Provider value={{ glassActive: true, alert }}>
+        <LazyGlassDialog alert={alert} {...props}>
+          {children}
+        </LazyGlassDialog>
+      </DialogModeContext.Provider>
+    );
+  }
+  const Root = alert ? AlertDialog : Dialog;
+  return (
+    <DialogModeContext.Provider value={{ glassActive: false, alert }}>
+      <Root {...props}>{children}</Root>
+    </DialogModeContext.Provider>
+  );
+}
+
+export function ThemeDialogTrigger({ children, asChild = false, className = '', ...rest }) {
+  const { glassActive, alert } = useContext(DialogModeContext);
+  if (glassActive) {
+    return (
+      <LazyGlassDialogTrigger asChild={asChild} className={className} {...rest}>
+        {children}
+      </LazyGlassDialogTrigger>
+    );
+  }
+  const Trigger = alert ? AlertDialogTrigger : DialogTrigger;
+  if (asChild) {
+    return <Trigger render={Children.only(children)} {...rest} />;
+  }
+  return (
+    <Trigger render={<ThemeButton className={className}>{children}</ThemeButton>} {...rest} />
+  );
+}
+
+export function ThemeDialogContent({ children, className = '', dim = 0.65, tint, blur, optics, ...rest }) {
+  const { glassActive, alert } = useContext(DialogModeContext);
+  if (glassActive) {
+    return (
+      <LazyGlassDialogContent className={className} dim={dim} tint={tint} blur={blur} optics={optics} {...rest}>
+        {children}
+      </LazyGlassDialogContent>
+    );
+  }
+  const Backdrop = alert ? AlertDialogBackdrop : DialogBackdrop;
+  const Content = alert ? AlertDialogContent : DialogContent;
+  return (
+    <>
+      <Backdrop
+        className="fixed inset-0 z-50 bg-black/70"
+        style={{ backgroundColor: `rgba(0, 0, 0, ${dim})` }}
+      />
+      <Content
+        className={`cinema-panel fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--theme-radius-card)] p-6 text-[var(--theme-text)] outline-none ${className}`}
+        {...rest}
+      >
+        {children}
+      </Content>
+    </>
+  );
+}
+
+export function ThemeDialogTitle({ children, className = '', ...rest }) {
+  const { glassActive, alert } = useContext(DialogModeContext);
+  if (glassActive) return <LazyGlassDialogTitle className={className} {...rest}>{children}</LazyGlassDialogTitle>;
+  const Title = alert ? AlertDialogTitle : DialogTitle;
+  return <Title className={`text-lg font-semibold text-[var(--theme-text)] ${className}`} {...rest}>{children}</Title>;
+}
+
+export function ThemeDialogDescription({ children, className = '', ...rest }) {
+  const { glassActive, alert } = useContext(DialogModeContext);
+  if (glassActive) return <LazyGlassDialogDescription className={className} {...rest}>{children}</LazyGlassDialogDescription>;
+  const Desc = alert ? AlertDialogDescription : DialogDescription;
+  return <Desc className={`mt-2 text-sm text-[var(--theme-text-muted)] ${className}`} {...rest}>{children}</Desc>;
+}
+
+export function ThemeDialogFooter({ children, className = '', ...rest }) {
+  const { glassActive } = useContext(DialogModeContext);
+  if (glassActive) return <LazyGlassDialogFooter className={className} {...rest}>{children}</LazyGlassDialogFooter>;
+  return <div className={`mt-5 flex flex-wrap items-center justify-end gap-2 ${className}`} {...rest}>{children}</div>;
+}
+
+export function ThemeDialogClose({ variant = 'quiet', children, className = '', ...rest }) {
+  const { glassActive, alert } = useContext(DialogModeContext);
+  if (glassActive) {
+    return (
+      <LazyGlassDialogClose variant={variant} className={className} {...rest}>
+        {children}
+      </LazyGlassDialogClose>
+    );
+  }
+  const Close = alert ? AlertDialogClose : DialogClose;
+  const styles =
+    variant === 'solid'
+      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] hover:bg-[var(--theme-accent-hover)]'
+      : variant === 'destructive'
+        ? 'bg-rose-600 text-white hover:bg-rose-500'
+        : 'bg-white/10 text-white hover:bg-white/18';
+
+  return (
+    <Close
+      className={`inline-flex h-10 cursor-pointer items-center justify-center rounded-[var(--theme-radius-control)] px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
+      {...rest}
+    >
+      {children}
+    </Close>
+  );
+}

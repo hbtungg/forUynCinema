@@ -9,14 +9,16 @@ import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
 import BrandLogo from './BrandLogo';
 import WatchPartyMenu from './watch-party/WatchPartyMenu';
+import ThemeSwitcher from './theme/ThemeSwitcher';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { GlassCard } from '@/components/liquid-glass/glass-card';
 import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass/glass-dropdown-menu';
+  ThemeButton as GlassButton,
+  ThemeCard as GlassCard,
+  ThemeDropdownMenu as GlassDropdownMenu,
+  ThemeDropdownMenuContent as GlassDropdownMenuContent,
+  ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
+  useGlassActive,
+} from '@/components/theme';
 
 const HEADER_GLASS_OPTICS = {
   borderAlpha: 0.26,
@@ -44,9 +46,10 @@ function Header() {
   const pathname = usePathname();
   const headerRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
+  const glassActive = useGlassActive();
 
   useEffect(() => {
-    if (isMd !== true) return;
+    if (!glassActive) return;
     const measure = () => {
       headerRef.current?.querySelectorAll('[data-glass-host]').forEach((el) => {
         el.dispatchEvent(new Event('glass-measure'));
@@ -55,11 +58,11 @@ function Header() {
     measure();
     const timer = window.setTimeout(measure, 180);
     return () => window.clearTimeout(timer);
-  }, [pathname, isMd]);
+  }, [pathname, glassActive]);
 
   return (
     <header ref={headerRef} className="app-header fixed z-40 flex items-center" style={{ fontFamily: "var(--font-main)" }}>
-      {isMd === true ? (
+      {glassActive ? (
         <GlassCard
           aria-hidden="true"
           data-glass-skip=""
@@ -93,6 +96,9 @@ function Header() {
 
           {/* Nút Xem chung (Watch Party) trên Header */}
           <WatchPartyMenu />
+
+          {/* Nút chuyển đổi giao diện nhanh (Desktop & Mobile) */}
+          <ThemeSwitcher />
 
           {/* Chuông Thông Báo — GlassDropdownMenu mở gọn bên dưới Header */}
           <GlassDropdownMenu tempo="quick">

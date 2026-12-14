@@ -3,7 +3,7 @@
 import { memo, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Compass, Film } from 'lucide-react';
-import { GlassSearch } from '@/components/liquid-glass/glass-search';
+import { ThemeSearch as GlassSearch } from '@/components/theme';
 import { searchMovies } from '@/lib/movies';
 
 const SEARCH_GLASS_OPTICS = {

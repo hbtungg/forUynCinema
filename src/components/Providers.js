@@ -1,15 +1,12 @@
 'use client';
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { SessionProvider } from "next-auth/react";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { ThemeToaster } from "@/components/theme/ThemeToaster";
+import { DEFAULT_THEME } from "@/lib/theme";
 
-const GlassToaster = dynamic(
-  () => import("@/components/liquid-glass/glass-toast").then((mod) => mod.GlassToaster),
-  { ssr: false }
-);
-
-export default function Providers({ children }) {
+export default function Providers({ children, defaultTheme = DEFAULT_THEME }) {
   const [toasterReady, setToasterReady] = useState(false);
 
   useEffect(() => {
@@ -56,17 +53,19 @@ export default function Providers({ children }) {
 
   return (
     <SessionProvider refetchOnWindowFocus={false}>
-      <PresenceHeartbeat />
-      {children}
-      {toasterReady && (
-        <GlassToaster
-          side="bottom"
-          align="end"
-          offset={16}
-          labels={{ less: "Thu gọn", clear: "Xóa hết" }}
-          className="!bottom-[calc(var(--keyboard-inset,0px)+var(--app-dock-clearance)+8px)] md:!bottom-6"
-        />
-      )}
+      <ThemeProvider defaultTheme={defaultTheme}>
+        <PresenceHeartbeat />
+        {children}
+        {toasterReady && (
+          <ThemeToaster
+            side="bottom"
+            align="end"
+            offset={16}
+            labels={{ less: "Thu gọn", clear: "Xóa hết" }}
+            className="!bottom-[calc(var(--keyboard-inset,0px)+var(--app-dock-clearance)+8px)] md:!bottom-6"
+          />
+        )}
+      </ThemeProvider>
     </SessionProvider>
   );
 }

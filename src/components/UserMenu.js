@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Clock, Flame, ShieldAlert, LogOut, Trophy, User } from "lucide-react";
+import { Clock, Flame, ShieldAlert, LogOut, Palette, RotateCcw, Trophy, User } from "lucide-react";
 import TitleBadge from "./TitleBadge";
+import { useTheme } from "@/components/theme";
 
 const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
   ssr: false,
@@ -12,6 +13,7 @@ const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
 
 export default function UserMenu() {
   const { data: session, status } = useSession();
+  const { theme, themes, isCustomTheme, setTheme, resetTheme } = useTheme();
   const isAdmin = session?.user?.role === 'admin';
   const [gamProfile, setGamProfile] = useState(null);
 
@@ -120,6 +122,54 @@ export default function UserMenu() {
           </div>
         </>
       )}
+
+      <div className="border-t border-white/10 pt-2.5 mt-1 space-y-2">
+        <div className="flex items-center justify-between px-1">
+          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#808080]">
+            <Palette className="size-3" aria-hidden="true" />
+            Giao diện
+          </span>
+          {isCustomTheme && (
+            <button
+              type="button"
+              onClick={resetTheme}
+              title="Dùng mặc định hệ thống"
+              className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white transition-colors"
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              <span>Mặc định</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {themes.map((item) => {
+            const active = theme === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(item.id)}
+                className={`flex flex-col items-center gap-1 rounded-[var(--theme-radius-btn)] border px-1.5 py-1.5 text-[10px] font-semibold transition-colors ${
+                  active
+                    ? 'border-[var(--theme-border-strong)] bg-white/15 text-white'
+                    : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-3 rounded-full border"
+                  style={{
+                    backgroundColor: item.preview.accent,
+                    borderColor: item.preview.border,
+                  }}
+                />
+                <span className="truncate max-w-full">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="flex flex-col gap-1.5 mt-2">
         <button

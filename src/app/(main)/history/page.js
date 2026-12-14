@@ -8,8 +8,7 @@ import { watchHref } from '@/lib/watchNavigation';
 import { getMovieDetail } from '@/lib/movies';
 import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from '@/components/MovieArtwork';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
-import { toast } from '@/components/liquid-glass/glass-toast';
+import { ThemeButton as GlassButton, toast } from '@/components/theme';
 
 const EPISODE_UPDATE_CACHE_TTL_MS = 10 * 60 * 1000;
 const EPISODE_UPDATE_STORAGE_PREFIX = 'uynflix.ep-update.v1.';

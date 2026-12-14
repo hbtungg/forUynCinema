@@ -14,8 +14,7 @@ import { watchHref } from "@/lib/watchNavigation";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
 import { Loader2, ArrowLeft, Users } from "lucide-react";
-import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { toast } from "@/components/liquid-glass/glass-toast";
+import { ThemeButton as GlassButton, toast } from "@/components/theme";
 
 function chunkEpisodes(eps, size = 20) {
   const out = [];

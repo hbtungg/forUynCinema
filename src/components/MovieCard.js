@@ -9,21 +9,21 @@ export default function MovieCard({ movie }) {
 
   return (
     <article className="group relative min-w-0">
-      <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface-container">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-[var(--theme-radius-poster)] bg-[var(--theme-surface-container)]">
         <MovieArtwork movie={movie} decorative sizes="(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 18vw"
           className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 [@media(hover:hover)]:group-hover:scale-[1.03]" />
         {episode && (
-          <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-md poster-tag px-2 py-1 text-[11px] font-medium text-white">
+          <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] truncate poster-tag px-2 py-1 text-[11px] font-medium">
             {episode}
           </span>
         )}
         {language && (
-          <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md poster-tag px-2 py-1 text-[11px] font-medium text-white">
+          <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate poster-tag px-2 py-1 text-[11px] font-medium">
             {language}
           </span>
         )}
       </div>
-      <Link href={'/movie/' + movie.slug} prefetch={false} className="block rounded-xl after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-white">
+      <Link href={'/movie/' + movie.slug} prefetch={false} className="block rounded-[var(--theme-radius-poster)] after:absolute after:inset-0 after:rounded-[var(--theme-radius-poster)] focus-visible:after:ring-2 focus-visible:after:ring-[var(--theme-focus-ring)]">
         <h3 className="mt-2 min-h-10 break-words text-sm font-semibold leading-5 line-clamp-2">{movie.name}</h3>
         <div className="mt-1 flex min-h-4 items-center gap-2 text-xs leading-4 text-on-surface-variant">
           <span className="min-w-0 flex-1 truncate">{originalName}</span>

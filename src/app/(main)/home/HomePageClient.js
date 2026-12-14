@@ -9,7 +9,10 @@ import ContinueWatching from '@/components/ContinueWatching';
 import HeroSlider from '@/components/HeroSlider';
 import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/movies';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
+import {
+  ThemeButtonGroup as GlassButtonGroup,
+  ThemeButtonGroupItem as GlassButtonGroupItem,
+} from '@/components/theme';
 
 const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), {
   ssr: false,

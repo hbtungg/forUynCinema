@@ -1,7 +1,24 @@
 // src/app/layout.js
+import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import Providers from "@/components/Providers";
+import { getDefaultTheme } from "@/lib/siteSettings";
+import { getThemeInitScript } from "@/lib/theme";
 
 import "./globals.css";
+
+const retroFont = Chakra_Petch({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-retro",
+  display: "swap",
+});
+
+const retroMonoFont = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-retro-mono",
+  display: "swap",
+});
 
 
 
@@ -48,10 +65,19 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const defaultTheme = await getDefaultTheme();
+  const themeInitScript = getThemeInitScript(defaultTheme);
+
   return (
-    <html lang="vi" className="dark" suppressHydrationWarning>
+    <html
+      lang="vi"
+      className={`dark ${retroFont.variable} ${retroMonoFont.variable}`}
+      data-theme={defaultTheme}
+      suppressHydrationWarning
+    >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://phimapi.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://phimimg.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://phim.nguonc.com" />
@@ -60,7 +86,7 @@ export default function RootLayout({ children }) {
         className={`text-on-surface antialiased`}
         suppressHydrationWarning
       >
-        <Providers>{children}</Providers>
+        <Providers defaultTheme={defaultTheme}>{children}</Providers>
       </body>
     </html>
   );

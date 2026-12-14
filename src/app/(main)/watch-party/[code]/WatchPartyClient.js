@@ -35,23 +35,21 @@ import DanmakuOverlay, {
   DANMAKU_MOBILE_LANE_COUNT,
 } from '@/components/watch-party/DanmakuOverlay';
 import WatchPartyChat, { QUICK_REACTIONS } from '@/components/watch-party/WatchPartyChat';
-import { GlassButton } from '@/components/liquid-glass/glass-button';
 import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogFooter,
-  GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog';
-import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuSeparator,
-  GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass/glass-dropdown-menu';
-import { toast } from '@/components/liquid-glass/glass-toast';
+  ThemeButton as GlassButton,
+  ThemeDialog as GlassDialog,
+  ThemeDialogClose as GlassDialogClose,
+  ThemeDialogContent as GlassDialogContent,
+  ThemeDialogDescription as GlassDialogDescription,
+  ThemeDialogFooter as GlassDialogFooter,
+  ThemeDialogTitle as GlassDialogTitle,
+  ThemeDropdownMenu as GlassDropdownMenu,
+  ThemeDropdownMenuContent as GlassDropdownMenuContent,
+  ThemeDropdownMenuItem as GlassDropdownMenuItem,
+  ThemeDropdownMenuSeparator as GlassDropdownMenuSeparator,
+  ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
+  toast,
+} from '@/components/theme';
 import { getMovieDetailWithHls, primeMovieDetailCache } from '@/lib/movies';
 import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
