@@ -13,7 +13,31 @@ import {
   serializeRoom,
 } from '@/lib/watchParty';
 
+export const maxDuration = 10;
+
 const NO_STORE = { 'Cache-Control': 'no-store' };
+const ROOM_PROJECTION = {
+  _id: 0,
+  roomCode: 1,
+  hostId: 1,
+  hostEmail: 1,
+  hostName: 1,
+  movieSlug: 1,
+  movieName: 1,
+  episodeSlug: 1,
+  provider: 1,
+  serverName: 1,
+  playback: 1,
+  lastActiveAt: 1,
+};
+const MESSAGE_PROJECTION = {
+  _id: 1,
+  roomCode: 1,
+  userId: 1,
+  userName: 1,
+  content: 1,
+  createdAt: 1,
+};
 
 export async function GET(req, { params }) {
   try {
@@ -36,7 +60,24 @@ export async function GET(req, { params }) {
     }
 
     const db = await getDb();
-    const room = await db.collection(WATCH_ROOMS_COLLECTION).findOne({ roomCode });
+    const messagesCollection = db.collection(WATCH_ROOM_MESSAGES_COLLECTION);
+    const messagesPromise = afterDate
+      ? messagesCollection
+          .find({ roomCode, createdAt: { $gt: afterDate } }, { projection: MESSAGE_PROJECTION })
+          .sort({ createdAt: 1 })
+          .limit(WATCH_PARTY_MAX_HISTORY)
+          .toArray()
+      : messagesCollection
+          .find({ roomCode }, { projection: MESSAGE_PROJECTION })
+          .sort({ createdAt: -1 })
+          .limit(WATCH_PARTY_MAX_HISTORY)
+          .toArray();
+
+    const [room, rawMessages] = await Promise.all([
+      db.collection(WATCH_ROOMS_COLLECTION).findOne({ roomCode }, { projection: ROOM_PROJECTION }),
+      messagesPromise,
+    ]);
+
     if (!room) {
       return NextResponse.json(
         { status: 'closed', error: 'Phòng không tồn tại hoặc đã kết thúc' },
@@ -44,22 +85,7 @@ export async function GET(req, { params }) {
       );
     }
 
-    const messagesCollection = db.collection(WATCH_ROOM_MESSAGES_COLLECTION);
-    let messageDocs;
-    if (afterDate) {
-      messageDocs = await messagesCollection
-        .find({ roomCode, createdAt: { $gt: afterDate } })
-        .sort({ createdAt: 1 })
-        .limit(WATCH_PARTY_MAX_HISTORY)
-        .toArray();
-    } else {
-      const latestDocs = await messagesCollection
-        .find({ roomCode })
-        .sort({ createdAt: -1 })
-        .limit(WATCH_PARTY_MAX_HISTORY)
-        .toArray();
-      messageDocs = latestDocs.reverse();
-    }
+    const messageDocs = afterDate ? rawMessages : rawMessages.reverse();
 
     return NextResponse.json(
       {

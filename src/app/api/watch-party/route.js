@@ -9,6 +9,8 @@ import {
   serializeRoom,
 } from '@/lib/watchParty';
 
+export const maxDuration = 10;
+
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_CODE_ATTEMPTS = 5;
 

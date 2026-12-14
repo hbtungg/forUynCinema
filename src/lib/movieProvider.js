@@ -1,7 +1,9 @@
 const NGUONC_API = "https://phim.nguonc.com/api";
 const KKPHIM_API = "https://phimapi.com";
-const FETCH_TIMEOUT = 8000;
-const NGUONC_TIMEOUT = 4000;
+const CLIENT_FETCH_TIMEOUT = 8000;
+const SERVER_FETCH_TIMEOUT = 3500;
+const CLIENT_NGUONC_TIMEOUT = 4000;
+const SERVER_NGUONC_TIMEOUT = 2500;
 const NGUONC_COOLDOWN_MS = 60 * 1000;
 const HEDGE_DELAY_MS = 450;
 const CLIENT_CACHE_TTL_MS = 3 * 60 * 1000;
@@ -111,14 +113,15 @@ function createCanonicalKey(movie = {}) {
   return base + (year ? `-${year}` : "");
 }
 
-function withTimeout(ms = FETCH_TIMEOUT) {
+function withTimeout(ms) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), ms);
   return { controller, timeout };
 }
 
 async function safeFetchJson(url, options = {}) {
-  const { controller, timeout } = withTimeout(options.timeout || FETCH_TIMEOUT);
+  const defaultTimeout = isBrowser() ? CLIENT_FETCH_TIMEOUT : SERVER_FETCH_TIMEOUT;
+  const { controller, timeout } = withTimeout(options.timeout || defaultTimeout);
   const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
   const serverCacheOptions =
     typeof window === "undefined" && !options.cache
@@ -320,7 +323,7 @@ function normalizeDetailResponse(data, provider = "nguonc") {
 async function fetchNguonc(path, params = {}, options) {
   if (Date.now() < nguoncBlockedUntil) return null;
   const data = await safeFetchJson(buildNguoncUrl(path, params), {
-    timeout: NGUONC_TIMEOUT,
+    timeout: isBrowser() ? CLIENT_NGUONC_TIMEOUT : SERVER_NGUONC_TIMEOUT,
     ...options,
   });
   if (!data || data._proxyError) {
@@ -588,6 +591,12 @@ export async function getProviderList(typeList, page = 1) {
 }
 
 export async function getProviderCategories() {
+  if (!isBrowser()) {
+    const primary = await fetchKkphim("the-loai");
+    if (Array.isArray(primary) && primary.length) return primary;
+    const secondary = await fetchNguonc("the-loai");
+    return secondary?.items || [];
+  }
   const primary = await fetchNguonc("the-loai");
   const primaryItems = primary?.items || [];
   if (primaryItems.length) return primaryItems;
@@ -596,6 +605,12 @@ export async function getProviderCategories() {
 }
 
 export async function getProviderCountries() {
+  if (!isBrowser()) {
+    const primary = await fetchKkphim("quoc-gia");
+    if (Array.isArray(primary) && primary.length) return primary;
+    const secondary = await fetchNguonc("quoc-gia");
+    return secondary?.items || [];
+  }
   const primary = await fetchNguonc("quoc-gia");
   const primaryItems = primary?.items || [];
   if (primaryItems.length) return primaryItems;

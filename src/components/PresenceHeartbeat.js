@@ -13,6 +13,7 @@ export default function PresenceHeartbeat() {
   useEffect(() => {
     if (status !== "authenticated" || !userEmail) return;
 
+    let inFlight = false;
     const updatePresence = (nextStatus = "online", useBeacon = false) => {
       const payload = JSON.stringify({ status: nextStatus });
 
@@ -23,12 +24,23 @@ export default function PresenceHeartbeat() {
         return;
       }
 
+      if (nextStatus === "online" && inFlight) return;
+      inFlight = true;
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+
       fetch("/api/presence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: payload,
         keepalive: true,
-      }).catch(() => {});
+        signal: controller.signal,
+      })
+        .catch(() => {})
+        .finally(() => {
+          window.clearTimeout(timeoutId);
+          inFlight = false;
+        });
     };
 
     // Báo cáo online ngay khi vừa mount trang sạch sẽ

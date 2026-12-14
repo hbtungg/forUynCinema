@@ -10,11 +10,16 @@ export default function AdminDashboard() {
   const [totalViews, setTotalViews] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const fetchDashboardData = useCallback(async () => {
+  const fetchDashboardData = useCallback(async (signal) => {
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => timeoutController.abort(), 8000);
+    const combinedSignal = signal
+      ? AbortSignal.any([signal, timeoutController.signal])
+      : timeoutController.signal;
     try {
       const [usersRes, historyRes] = await Promise.all([
-        fetch('/api/admin/users'),
-        fetch('/api/admin/history?limit=100')
+        fetch('/api/admin/users', { signal: combinedSignal }),
+        fetch('/api/admin/history?limit=100', { signal: combinedSignal })
       ]);
 
       if (usersRes.ok) {
@@ -30,24 +35,35 @@ export default function AdminDashboard() {
         }
       }
     } catch (error) {
-      console.error("Lỗi khi tải dữ liệu tổng quan:", error);
+      if (error?.name !== 'AbortError') {
+        console.error("Lỗi khi tải dữ liệu tổng quan:", error);
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const initialTimer = setTimeout(() => {
-      fetchDashboardData();
-    }, 0);
-    const interval = setInterval(() => {
+    let cancelled = false;
+    let timerId = null;
+    const lifecycleController = new AbortController();
+
+    const loop = async () => {
+      if (cancelled) return;
       if (document.visibilityState === 'visible') {
-        fetchDashboardData();
+        await fetchDashboardData(lifecycleController.signal);
       }
-    }, 15000);
+      if (!cancelled) {
+        timerId = setTimeout(loop, 15000);
+      }
+    };
+
+    timerId = setTimeout(loop, 0);
     return () => {
-      clearTimeout(initialTimer);
-      clearInterval(interval);
+      cancelled = true;
+      lifecycleController.abort();
+      if (timerId) clearTimeout(timerId);
     };
   }, [fetchDashboardData]);
 

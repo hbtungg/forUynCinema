@@ -257,7 +257,9 @@ export default function WatchClient({ slug, initialDetail = null }) {
     const serverName = servers[selectedServer]?.server_name;
     const epNameValue = currentEp.name || "1";
 
+    let saveInFlight = false;
     const persistProgress = (useKeepalive = false) => {
+      if (!useKeepalive && saveInFlight) return;
       const pos = Number.isFinite(playbackRef.current?.positionSeconds)
         ? Math.floor(playbackRef.current.positionSeconds)
         : -1;
@@ -283,16 +285,24 @@ export default function WatchClient({ slug, initialDetail = null }) {
         ...playbackRef.current,
       };
       if (accountEmail) {
+        saveInFlight = true;
+        const controller = useKeepalive ? null : new AbortController();
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
         fetch("/api/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ movie: item }),
           keepalive: useKeepalive,
+          ...(controller ? { signal: controller.signal } : {}),
         })
           .then((res) => {
             if (res.ok) window.dispatchEvent(new Event("historyUpdated"));
           })
-          .catch(() => { });
+          .catch(() => { })
+          .finally(() => {
+            if (timeoutId) clearTimeout(timeoutId);
+            saveInFlight = false;
+          });
       }
     };
 

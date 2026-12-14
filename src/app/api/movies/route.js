@@ -48,6 +48,19 @@ export async function GET(request) {
       });
     }
 
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return NextResponse.json({
+        items: [],
+        _proxyError: {
+          provider: 'nguonc',
+          status: res.status,
+          message: 'Upstream returned non-JSON response',
+          path,
+        },
+      });
+    }
+
     const data = await res.json();
     return NextResponse.json(data, {
       headers: {

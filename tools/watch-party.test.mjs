@@ -157,10 +157,11 @@ test('ensureWatchPartyIndexes registers unique roomCode and 4-hour TTL indexes',
   const db = createMemoryDb();
   await ensureWatchPartyIndexes(db);
 
-  assert.equal(db.indexes.length, 4);
+  assert.equal(db.indexes.length, 5);
   assert.ok(db.indexes.some((i) => i.collection === WATCH_ROOMS_COLLECTION && i.keys.roomCode === 1 && i.options.unique === true));
   assert.ok(db.indexes.some((i) => i.collection === WATCH_ROOMS_COLLECTION && i.keys.lastActiveAt === 1 && i.options.expireAfterSeconds === WATCH_PARTY_TTL_SECONDS));
   assert.ok(db.indexes.some((i) => i.collection === WATCH_ROOM_MESSAGES_COLLECTION && i.keys.roomCode === 1 && i.keys.createdAt === 1));
+  assert.ok(db.indexes.some((i) => i.collection === WATCH_ROOM_MESSAGES_COLLECTION && i.keys.roomCode === 1 && i.keys.userId === 1 && i.keys.createdAt === -1));
   assert.ok(db.indexes.some((i) => i.collection === WATCH_ROOM_MESSAGES_COLLECTION && i.keys.createdAt === 1 && i.options.expireAfterSeconds === WATCH_PARTY_TTL_SECONDS));
 });
 

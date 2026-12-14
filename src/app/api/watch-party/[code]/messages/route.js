@@ -11,6 +11,8 @@ import {
   serializeMessage,
 } from '@/lib/watchParty';
 
+export const maxDuration = 10;
+
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(req, { params }) {

@@ -6,7 +6,18 @@ import { isBootstrapAdminEmail } from '@/lib/auth';
 import { requireAdmin } from '@/lib/adminApi';
 import { apiError } from '@/lib/userApi';
 
+export const maxDuration = 10;
+
 const COLLECTION_NAME = 'users';
+const USER_LIST_PROJECTION = {
+  _id: 1,
+  name: 1,
+  email: 1,
+  role: 1,
+  isOnline: 1,
+  lastSeenAt: 1,
+  createdAt: 1,
+};
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_ROLES = new Set(['user', 'admin']);
 const ONLINE_TTL_MS = 60 * 1000;
@@ -56,17 +67,19 @@ export async function GET(request) {
         query.$or = [{ name: regex }, { email: regex }];
       }
 
-      const [total, totalUsers, onlineCount, usersFromDb] = await Promise.all([
-        db.collection(COLLECTION_NAME).countDocuments(query),
-        db.collection(COLLECTION_NAME).countDocuments({}),
+      const hasFilter = Object.keys(query).length > 0;
+      const [totalUsers, filteredTotal, onlineCount, usersFromDb] = await Promise.all([
+        db.collection(COLLECTION_NAME).estimatedDocumentCount(),
+        hasFilter ? db.collection(COLLECTION_NAME).countDocuments(query) : Promise.resolve(null),
         db.collection(COLLECTION_NAME).countDocuments({ isOnline: true, lastSeenAt: { $gte: onlineSince } }),
         db.collection(COLLECTION_NAME)
-          .find(query, { projection: { password: 0 } })
+          .find(query, { projection: USER_LIST_PROJECTION })
           .sort({ createdAt: -1 })
           .skip((page - 1) * limit)
           .limit(limit)
           .toArray(),
       ]);
+      const total = hasFilter ? filteredTotal : totalUsers;
 
       return NextResponse.json({
         users: usersFromDb.map(user => formatUser(user, now)),
@@ -81,7 +94,7 @@ export async function GET(request) {
     // Chế độ tổng quan (dashboard)
     const usersFromDb = await db
       .collection(COLLECTION_NAME)
-      .find({}, { projection: { password: 0 } })
+      .find({}, { projection: USER_LIST_PROJECTION })
       .sort({ createdAt: -1 })
       .limit(200)
       .toArray();

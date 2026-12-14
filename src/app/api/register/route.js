@@ -3,6 +3,8 @@ import { isBootstrapAdminEmail } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
+export const maxDuration = 10;
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req) {

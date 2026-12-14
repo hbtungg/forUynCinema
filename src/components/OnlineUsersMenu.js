@@ -10,10 +10,17 @@ export default function OnlineUsersMenu() {
 
   useEffect(() => {
     let isMounted = true;
+    let timerId = null;
+    const lifecycleController = new AbortController();
 
     const loadOnlineUsers = async () => {
+      const timeoutController = new AbortController();
+      const timeoutId = setTimeout(() => timeoutController.abort(), 8000);
       try {
-        const res = await fetch("/api/presence?online=1", { cache: "no-store" });
+        const res = await fetch("/api/presence?online=1", {
+          cache: "no-store",
+          signal: AbortSignal.any([lifecycleController.signal, timeoutController.signal]),
+        });
         if (!res.ok) return;
 
         const data = await res.json();
@@ -21,26 +28,33 @@ export default function OnlineUsersMenu() {
           setUsers(Array.isArray(data.users) ? data.users : []);
         }
       } catch (error) {
-        if (isMounted) {
+        if (isMounted && error?.name !== "AbortError") {
           setUsers([]);
         }
       } finally {
+        clearTimeout(timeoutId);
         if (isMounted) {
           setIsLoading(false);
         }
       }
     };
 
-    loadOnlineUsers();
-    const intervalId = window.setInterval(() => {
+    const loop = async () => {
+      if (!isMounted) return;
       if (document.visibilityState === "visible") {
-        loadOnlineUsers();
+        await loadOnlineUsers();
       }
-    }, REFRESH_INTERVAL);
+      if (isMounted) {
+        timerId = window.setTimeout(loop, REFRESH_INTERVAL);
+      }
+    };
+
+    void loop();
 
     return () => {
       isMounted = false;
-      window.clearInterval(intervalId);
+      lifecycleController.abort();
+      if (timerId) window.clearTimeout(timerId);
     };
   }, []);
 

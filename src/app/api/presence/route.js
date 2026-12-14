@@ -3,6 +3,8 @@ import { requireUserEmail, apiError } from "@/lib/userApi";
 import { requireAdmin } from "@/lib/adminApi";
 import { NextResponse } from "next/server";
 
+export const maxDuration = 10;
+
 // 🚀 NÂNG LÊN 60 GIÂY: Bù trừ độ trễ mạng, tránh hiện tượng Blink trạng thái
 const ONLINE_TTL_MS = 60 * 1000;
 

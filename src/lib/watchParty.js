@@ -110,6 +110,10 @@ export async function ensureWatchPartyIndexes(db) {
       { name: 'watch_room_messages_code_createdAt' }
     ),
     db.collection(WATCH_ROOM_MESSAGES_COLLECTION).createIndex(
+      { roomCode: 1, userId: 1, createdAt: -1 },
+      { name: 'watch_room_messages_code_user_createdAt' }
+    ),
+    db.collection(WATCH_ROOM_MESSAGES_COLLECTION).createIndex(
       { createdAt: 1 },
       { expireAfterSeconds: WATCH_PARTY_TTL_SECONDS, name: 'watch_room_messages_ttl_createdAt' }
     ),

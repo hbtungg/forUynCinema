@@ -2,6 +2,10 @@ import { requireUserEmail, apiError, validMovieKey } from "@/lib/userApi";
 import { getDb } from "@/lib/mongodb";
 import { NextResponse } from "next/server";
 
+export const maxDuration = 10;
+
+const HISTORY_MOVIE_PROJECTION = { _id: 0, movie: 1 };
+
 function cleanString(value, maxLen = 300) {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLen);
@@ -118,10 +122,13 @@ export async function GET(req) {
         return NextResponse.json({ error: "Mã phim không hợp lệ" }, { status: 400 });
       }
 
-      const item = await db.collection("history").findOne({
-        userEmail,
-        $or: orFilters,
-      });
+      const item = await db.collection("history").findOne(
+        {
+          userEmail,
+          $or: orFilters,
+        },
+        { projection: HISTORY_MOVIE_PROJECTION }
+      );
 
       return NextResponse.json({ movie: item?.movie || null });
     }
@@ -135,7 +142,7 @@ export async function GET(req) {
       const [total, historyData] = await Promise.all([
         db.collection("history").countDocuments({ userEmail }),
         db.collection("history")
-          .find({ userEmail })
+          .find({ userEmail }, { projection: HISTORY_MOVIE_PROJECTION })
           .sort({ updatedAt: -1 })
           .skip(skip)
           .limit(limit)
@@ -150,7 +157,7 @@ export async function GET(req) {
 
     // TRƯỜNG HỢP 2: Trang chủ gọi (không truyền page) -> Trả về mảng phẳng 10 phim
     const history = await db.collection("history")
-      .find({ userEmail })
+      .find({ userEmail }, { projection: HISTORY_MOVIE_PROJECTION })
       .sort({ updatedAt: -1 })
       .limit(10)
       .toArray();

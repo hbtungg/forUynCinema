@@ -54,6 +54,8 @@ import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
 const POLL_INTERVAL_MS = 2500;
+const POLL_MAX_BACKOFF_MS = 10000;
+const POLL_TIMEOUT_MS = 5000;
 const HOST_HEARTBEAT_MS = 6000;
 const HOST_SEEK_DEBOUNCE_MS = 350;
 const VIEWER_DRIFT_THRESHOLD_SEC = 2.5;
@@ -467,20 +469,30 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     };
   }, []);
 
+  const hostPatchInFlightRef = useRef(false);
+
   // Host PATCH helper (debounced for play/pause/seek, immediate for episode change / heartbeat)
-  const sendHostPatch = useCallback(async (payload) => {
+  const sendHostPatch = useCallback(async (payload, { isHeartbeat = false } = {}) => {
     if (!roomCode) return;
+    if (isHeartbeat && hostPatchInFlightRef.current) return;
+    hostPatchInFlightRef.current = true;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), POLL_TIMEOUT_MS);
     try {
       const res = await fetch(`/api/watch-party/${encodeURIComponent(roomCode)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
       if (res.status === 404) {
         setRoomStatus('closed');
       }
     } catch {
       // Next heartbeat or action will re-sync
+    } finally {
+      clearTimeout(timeoutId);
+      hostPatchInFlightRef.current = false;
     }
   }, [roomCode]);
 
@@ -519,44 +531,67 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     scheduleHostPatch({ isPlaying: Boolean(isPlaying), currentTime: safeTime }, immediate);
   }, [roomStatus, scheduleHostPatch]);
 
-  // Host heartbeat every 6s while playing and tab is visible
+  // Host heartbeat every 6s while playing and tab is visible (non-overlapping)
   useEffect(() => {
     if (!isHost || roomStatus !== 'active' || sessionStatus !== 'authenticated') return;
 
-    const timer = setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      const video = videoElRef.current;
-      if (!video || video.paused || !Number.isFinite(video.currentTime)) return;
-      sendHostPatch({
-        isPlaying: true,
-        currentTime: video.currentTime,
-      });
-    }, HOST_HEARTBEAT_MS);
+    let cancelled = false;
+    let timerId = null;
 
-    return () => clearInterval(timer);
+    const scheduleNext = () => {
+      if (cancelled) return;
+      timerId = setTimeout(async () => {
+        if (cancelled) return;
+        if (document.visibilityState === 'visible') {
+          const video = videoElRef.current;
+          if (video && !video.paused && Number.isFinite(video.currentTime)) {
+            await sendHostPatch(
+              {
+                isPlaying: true,
+                currentTime: video.currentTime,
+              },
+              { isHeartbeat: true }
+            );
+          }
+        }
+        scheduleNext();
+      }, HOST_HEARTBEAT_MS);
+    };
+
+    scheduleNext();
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
   }, [isHost, roomStatus, sessionStatus, sendHostPatch]);
 
-  // Smart Polling (every 2.5s when tab is visible) for room state + incremental chat/danmaku
-  const pollRoom = useEffectEvent(async () => {
-    if (!roomCode || sessionStatus !== 'authenticated') return;
+  // Smart Polling (recursive setTimeout with timeout + exponential backoff) for room state + incremental chat/danmaku
+  const pollRoom = useEffectEvent(async (signal) => {
+    if (!roomCode || sessionStatus !== 'authenticated') return true;
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => timeoutController.abort(), POLL_TIMEOUT_MS);
+    const combinedSignal = signal
+      ? AbortSignal.any([signal, timeoutController.signal])
+      : timeoutController.signal;
     try {
       const afterQuery = lastMessageAtRef.current
         ? `?after=${encodeURIComponent(lastMessageAtRef.current)}`
         : '';
       const res = await fetch(`/api/watch-party/${encodeURIComponent(roomCode)}${afterQuery}`, {
         cache: 'no-store',
+        signal: combinedSignal,
       });
 
       if (res.status === 404) {
         setRoomStatus('closed');
-        return;
+        return true;
       }
-      if (!res.ok) return;
+      if (!res.ok) return false;
 
       const data = await res.json();
       if (data.status === 'closed' || !data.room) {
         setRoomStatus('closed');
-        return;
+        return true;
       }
 
       setRoomStatus('active');
@@ -610,34 +645,66 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         }
       }
       initializedMessagesRef.current = true;
+      return true;
     } catch {
-      // Transient network hiccup; next poll will recover
+      // Transient network hiccup; next poll will back off and recover
+      return false;
+    } finally {
+      clearTimeout(timeoutId);
     }
   });
 
   useEffect(() => {
     if (sessionStatus !== 'authenticated' || !roomCode || roomStatus === 'closed') return;
 
-    const initialTimer = setTimeout(() => {
-      pollRoom();
+    let cancelled = false;
+    let inFlight = false;
+    let consecutiveFailures = 0;
+    let timerId = null;
+    const lifecycleController = new AbortController();
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      if (timerId) clearTimeout(timerId);
+      const delay = consecutiveFailures === 0
+        ? POLL_INTERVAL_MS
+        : Math.min(POLL_MAX_BACKOFF_MS, POLL_INTERVAL_MS * (2 ** consecutiveFailures));
+      timerId = setTimeout(() => {
+        if (cancelled) return;
+        if (document.visibilityState === 'visible') {
+          void runPoll();
+        } else {
+          scheduleNext();
+        }
+      }, delay);
+    };
+
+    const runPoll = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      const ok = await pollRoom(lifecycleController.signal);
+      inFlight = false;
+      if (cancelled) return;
+      consecutiveFailures = ok ? 0 : Math.min(consecutiveFailures + 1, 3);
+      scheduleNext();
+    };
+
+    timerId = setTimeout(() => {
+      void runPoll();
     }, 0);
 
-    const intervalId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        pollRoom();
-      }
-    }, POLL_INTERVAL_MS);
-
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        pollRoom();
+      if (document.visibilityState === 'visible' && !inFlight) {
+        if (timerId) clearTimeout(timerId);
+        void runPoll();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      clearTimeout(initialTimer);
-      clearInterval(intervalId);
+      cancelled = true;
+      lifecycleController.abort();
+      if (timerId) clearTimeout(timerId);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [sessionStatus, roomCode, roomStatus]);

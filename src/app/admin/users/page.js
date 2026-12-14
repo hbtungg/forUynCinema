@@ -44,8 +44,13 @@ function AdminUsersContent() {
   }, [searchQuery]);
 
   // ── LUỒNG TẢI DỮ LIỆU THÀNH VIÊN PHÂN TRANG SERVER ──
-  const fetchUsers = useCallback(async ({ showSpinner = false } = {}) => {
+  const fetchUsers = useCallback(async ({ showSpinner = false, signal } = {}) => {
     if (showSpinner) setLoading(true);
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => timeoutController.abort(), 8000);
+    const combinedSignal = signal
+      ? AbortSignal.any([signal, timeoutController.signal])
+      : timeoutController.signal;
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -54,7 +59,7 @@ function AdminUsersContent() {
       });
       if (debouncedSearch) params.set('search', debouncedSearch);
 
-      const res = await fetch(`/api/admin/users?${params.toString()}`);
+      const res = await fetch(`/api/admin/users?${params.toString()}`, { signal: combinedSignal });
       if (res.ok) {
         const data = await res.json();
         const nextUsers = Array.isArray(data.users) ? data.users : [];
@@ -69,26 +74,38 @@ function AdminUsersContent() {
         });
       }
     } catch (error) {
-      console.error("Lỗi khi tải danh sách user từ hệ thống:", error);
+      if (error?.name !== 'AbortError') {
+        console.error("Lỗi khi tải danh sách user từ hệ thống:", error);
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, [page, filter, debouncedSearch]);
 
   useEffect(() => {
-    const initialTimer = setTimeout(() => {
-      fetchUsers({ showSpinner: true });
-    }, 0);
+    let cancelled = false;
+    let timerId = null;
+    let isInitial = true;
+    const lifecycleController = new AbortController();
 
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchUsers();
+    const loop = async () => {
+      if (cancelled) return;
+      if (isInitial || document.visibilityState === 'visible') {
+        const showSpinner = isInitial;
+        isInitial = false;
+        await fetchUsers({ showSpinner, signal: lifecycleController.signal });
       }
-    }, 15000);
+      if (!cancelled) {
+        timerId = setTimeout(loop, 15000);
+      }
+    };
 
+    timerId = setTimeout(loop, 0);
     return () => {
-      clearTimeout(initialTimer);
-      clearInterval(interval);
+      cancelled = true;
+      lifecycleController.abort();
+      if (timerId) clearTimeout(timerId);
     };
   }, [fetchUsers]);
 

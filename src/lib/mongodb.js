@@ -1,9 +1,13 @@
 import { MongoClient } from 'mongodb';
 
-let connection;
-let indexesPromise;
-
-const mongoOptions = { maxPoolSize: 10 };
+const mongoOptions = {
+  maxPoolSize: 5,
+  minPoolSize: 0,
+  maxIdleTimeMS: 10000,
+  serverSelectionTimeoutMS: 5000,
+  connectTimeoutMS: 5000,
+  socketTimeoutMS: 8000,
+};
 
 export function getDbName() {
   return process.env.MONGODB_DB || 'ForUynDB';
@@ -13,19 +17,11 @@ export default async function getMongoClient() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error('Thiếu MONGODB_URI trong Environment Variables');
 
-  if (process.env.NODE_ENV === 'development') {
-    globalThis._mongoClientPromise ??= new MongoClient(uri, mongoOptions).connect().catch(error => {
-      globalThis._mongoClientPromise = undefined;
-      throw error;
-    });
-    return globalThis._mongoClientPromise;
-  }
-
-  connection ??= new MongoClient(uri, mongoOptions).connect().catch(error => {
-    connection = undefined;
+  globalThis._mongoClientPromise ??= new MongoClient(uri, mongoOptions).connect().catch(error => {
+    globalThis._mongoClientPromise = undefined;
     throw error;
   });
-  return connection;
+  return globalThis._mongoClientPromise;
 }
 
 export async function ensureIndexes(db) {
@@ -33,6 +29,7 @@ export async function ensureIndexes(db) {
     await Promise.all([
       db.collection('users').createIndex({ email: 1 }, { unique: true, name: 'users_email_unique' }),
       db.collection('users').createIndex({ isOnline: 1, lastSeenAt: -1 }, { name: 'users_online_lastSeen' }),
+      db.collection('users').createIndex({ createdAt: -1 }, { name: 'users_createdAt_desc' }),
       db.collection('history').createIndex({ userEmail: 1, updatedAt: -1 }, { name: 'history_user_updatedAt' }),
       db.collection('history').createIndex({ userEmail: 1, 'movie.canonicalKey': 1 }, { name: 'history_user_canonicalKey' }),
       db.collection('history').createIndex({ userEmail: 1, 'movie.slug': 1 }, { name: 'history_user_slug' }),
@@ -40,30 +37,24 @@ export async function ensureIndexes(db) {
       db.collection('watch_rooms').createIndex({ roomCode: 1 }, { unique: true, name: 'watch_rooms_code_unique' }),
       db.collection('watch_rooms').createIndex({ lastActiveAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_rooms_ttl_lastActiveAt' }),
       db.collection('watch_room_messages').createIndex({ roomCode: 1, createdAt: 1 }, { name: 'watch_room_messages_code_createdAt' }),
+      db.collection('watch_room_messages').createIndex({ roomCode: 1, userId: 1, createdAt: -1 }, { name: 'watch_room_messages_code_user_createdAt' }),
       db.collection('watch_room_messages').createIndex({ createdAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_room_messages_ttl_createdAt' }),
     ]);
   };
 
-  if (process.env.NODE_ENV === 'development') {
-    globalThis._mongoIndexesPromise ??= run().catch(error => {
-      globalThis._mongoIndexesPromise = undefined;
-      console.error('[mongodb] Failed to ensure indexes:', error);
-      throw error;
-    });
-    return globalThis._mongoIndexesPromise;
-  }
-
-  indexesPromise ??= run().catch(error => {
-    indexesPromise = undefined;
+  globalThis._mongoIndexesPromise ??= run().catch(error => {
+    globalThis._mongoIndexesPromise = undefined;
     console.error('[mongodb] Failed to ensure indexes:', error);
     throw error;
   });
-  return indexesPromise;
+  return globalThis._mongoIndexesPromise;
 }
 
 export async function getDb() {
   const client = await getMongoClient();
   const db = client.db(getDbName());
-  await ensureIndexes(db);
+  if (!globalThis._mongoIndexesPromise) {
+    void ensureIndexes(db).catch(() => {});
+  }
   return db;
 }

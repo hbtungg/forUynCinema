@@ -1,9 +1,11 @@
+import { cache } from 'react';
 import { getDb } from '@/lib/mongodb';
 import { getMovieDetail } from '@/lib/movies';
 import { WATCH_ROOMS_COLLECTION, normalizeRoomCode } from '@/lib/watchParty';
 import WatchPartyClient from './WatchPartyClient';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 10;
 
 function movieHasM3u8(movie) {
   const servers = movie?.episodes || [];
@@ -13,9 +15,9 @@ function movieHasM3u8(movie) {
   });
 }
 
-async function loadRoomSnapshot(rawCode) {
+const loadRoomMeta = cache(async (rawCode) => {
   const roomCode = normalizeRoomCode(rawCode);
-  if (!roomCode) return { roomCode: '', initialRoomMeta: null, initialMovieDetail: null };
+  if (!roomCode) return { roomCode: '', room: null };
 
   try {
     const db = await getDb();
@@ -34,52 +36,59 @@ async function loadRoomSnapshot(rawCode) {
         },
       }
     );
-
-    if (!room) {
-      return { roomCode, initialRoomMeta: null, initialMovieDetail: null };
-    }
-
-    let initialMovieDetail = null;
-    try {
-      // Watch Party requires direct <video> (HLS/m3u8) for playback sync; prefer KKPhim if current provider lacks m3u8.
-      const preferred = room.provider === 'nguonc' ? 'kkphim' : (['nguonc', 'kkphim'].includes(room.provider) ? room.provider : 'kkphim');
-      let detail = await getMovieDetail(room.movieSlug, preferred);
-      if (!detail?.movie || !movieHasM3u8(detail.movie)) {
-        const fallback = await getMovieDetail(room.movieSlug, preferred === 'kkphim' ? 'nguonc' : 'kkphim');
-        if (fallback?.movie && (movieHasM3u8(fallback.movie) || !detail?.movie)) {
-          detail = fallback;
-        }
-      }
-      if (detail?.movie) initialMovieDetail = detail;
-    } catch {
-      initialMovieDetail = null;
-    }
-
-    return {
-      roomCode,
-      initialRoomMeta: {
-        roomCode: room.roomCode,
-        hostName: room.hostName || 'Chủ phòng',
-        movieSlug: room.movieSlug,
-        movieName: room.movieName || '',
-        episodeSlug: room.episodeSlug || '',
-        provider: initialMovieDetail?.movie?.provider || room.provider || 'kkphim',
-        serverName: room.serverName || '',
-      },
-      initialMovieDetail,
-    };
+    return { roomCode, room: room || null };
   } catch (error) {
-    console.error('[watch-party/page] Failed to load room:', error);
+    console.error('[watch-party/page] Failed to load room metadata:', error);
+    return { roomCode, room: null };
+  }
+});
+
+const loadRoomSnapshot = cache(async (rawCode) => {
+  const { roomCode, room } = await loadRoomMeta(rawCode);
+  if (!roomCode || !room) {
     return { roomCode, initialRoomMeta: null, initialMovieDetail: null };
   }
-}
+
+  let initialMovieDetail = null;
+  try {
+    // Watch Party requires direct <video> (HLS/m3u8) for playback sync; prefer KKPhim first.
+    const preferred = room.provider === 'nguonc'
+      ? 'kkphim'
+      : (['nguonc', 'kkphim'].includes(room.provider) ? room.provider : 'kkphim');
+    let detail = await getMovieDetail(room.movieSlug, preferred);
+    if (detail?.movie && !movieHasM3u8(detail.movie)) {
+      const otherProvider = detail.movie.provider === 'kkphim' ? 'nguonc' : 'kkphim';
+      const fallback = await getMovieDetail(room.movieSlug, otherProvider);
+      if (fallback?.movie && movieHasM3u8(fallback.movie)) {
+        detail = fallback;
+      }
+    }
+    if (detail?.movie) initialMovieDetail = detail;
+  } catch {
+    initialMovieDetail = null;
+  }
+
+  return {
+    roomCode,
+    initialRoomMeta: {
+      roomCode: room.roomCode,
+      hostName: room.hostName || 'Chủ phòng',
+      movieSlug: room.movieSlug,
+      movieName: room.movieName || '',
+      episodeSlug: room.episodeSlug || '',
+      provider: initialMovieDetail?.movie?.provider || room.provider || 'kkphim',
+      serverName: room.serverName || '',
+    },
+    initialMovieDetail,
+  };
+});
 
 export async function generateMetadata({ params }) {
   const { code } = await params;
-  const { roomCode, initialRoomMeta } = await loadRoomSnapshot(code);
+  const { roomCode, room } = await loadRoomMeta(code);
   return {
-    title: initialRoomMeta?.movieName
-      ? `Xem chung: ${initialRoomMeta.movieName} (${roomCode})`
+    title: room?.movieName
+      ? `Xem chung: ${room.movieName} (${roomCode})`
       : 'Phòng xem chung',
     robots: { index: false, follow: false },
   };

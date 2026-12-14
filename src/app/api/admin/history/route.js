@@ -4,7 +4,19 @@ import { getDb } from '@/lib/mongodb';
 import { requireAdmin } from '@/lib/adminApi';
 import { apiError } from '@/lib/userApi';
 
+export const maxDuration = 10;
+
 const COLLECTION_NAME = 'history';
+const ADMIN_HISTORY_PROJECTION = {
+  _id: 1,
+  userEmail: 1,
+  updatedAt: 1,
+  'movie.name': 1,
+  'movie.episode': 1,
+  'movie.slug': 1,
+  'movie.thumb_url': 1,
+  'movie.poster_url': 1,
+};
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,20 +42,23 @@ export async function GET(request) {
       query.$or = [{ 'movie.name': regex }, { userEmail: regex }];
     }
 
+    const hasFilter = Object.keys(query).length > 0;
+
     if (pageParam) {
       const page = Math.max(1, Math.min(10000, parseInt(pageParam, 10) || 1));
       const limit = Math.max(1, Math.min(50, parseInt(searchParams.get('limit') || '10', 10) || 10));
 
-      const [total, totalAll, data] = await Promise.all([
-        db.collection(COLLECTION_NAME).countDocuments(query),
-        db.collection(COLLECTION_NAME).countDocuments({}),
+      const [totalAll, filteredTotal, data] = await Promise.all([
+        db.collection(COLLECTION_NAME).estimatedDocumentCount(),
+        hasFilter ? db.collection(COLLECTION_NAME).countDocuments(query) : Promise.resolve(null),
         db.collection(COLLECTION_NAME)
-          .find(query)
+          .find(query, { projection: ADMIN_HISTORY_PROJECTION })
           .sort({ updatedAt: -1 })
           .skip((page - 1) * limit)
           .limit(limit)
           .toArray(),
       ]);
+      const total = hasFilter ? filteredTotal : totalAll;
 
       return NextResponse.json({
         success: true,
@@ -57,9 +72,11 @@ export async function GET(request) {
 
     const limit = Math.max(1, Math.min(200, parseInt(searchParams.get('limit') || '100', 10) || 100));
     const [total, data] = await Promise.all([
-      db.collection(COLLECTION_NAME).countDocuments(query),
+      hasFilter
+        ? db.collection(COLLECTION_NAME).countDocuments(query)
+        : db.collection(COLLECTION_NAME).estimatedDocumentCount(),
       db.collection(COLLECTION_NAME)
-        .find(query)
+        .find(query, { projection: ADMIN_HISTORY_PROJECTION })
         .sort({ updatedAt: -1 })
         .limit(limit)
         .toArray(),
