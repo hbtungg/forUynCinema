@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
 export const WATCH_PARTY_TTL_SECONDS = 14400; // 4 hours
+export const WATCH_PARTY_PARTICIPANT_TTL_MS = 25000; // 25s active presence window
 export const WATCH_PARTY_MAX_MESSAGE_LENGTH = 200;
 export const WATCH_PARTY_MAX_HISTORY = 100;
 export const WATCH_PARTY_MESSAGE_COOLDOWN_MS = 1500;
@@ -56,9 +57,36 @@ export function isRoomHost(room, user) {
   return false;
 }
 
+export function toParticipantKey(userId) {
+  const raw = typeof userId === 'string' && userId.trim() ? userId.trim() : 'guest';
+  return Buffer.from(raw, 'utf8').toString('hex').slice(0, 48);
+}
+
+export function serializeParticipants(room, nowMs = Date.now()) {
+  const map = room?.participants;
+  if (!map || typeof map !== 'object') return [];
+  const active = [];
+  for (const entry of Object.values(map)) {
+    if (!entry || typeof entry !== 'object' || !entry.id) continue;
+    const seenMs = entry.lastSeenAt ? new Date(entry.lastSeenAt).getTime() : 0;
+    if (!Number.isFinite(seenMs) || nowMs - seenMs > WATCH_PARTY_PARTICIPANT_TTL_MS) continue;
+    active.push({
+      id: String(entry.id),
+      name: sanitizeText(entry.name || 'Thành viên', 60) || 'Thành viên',
+      isHost: Boolean(room.hostId && entry.id === room.hostId),
+    });
+  }
+  active.sort((a, b) => {
+    if (a.isHost !== b.isHost) return a.isHost ? -1 : 1;
+    return a.name.localeCompare(b.name, 'vi');
+  });
+  return active;
+}
+
 export function serializeRoom(room, user = null) {
   if (!room) return null;
   const playback = room.playback || {};
+  const participants = serializeParticipants(room);
   return {
     roomCode: room.roomCode,
     hostId: room.hostId,
@@ -69,9 +97,17 @@ export function serializeRoom(room, user = null) {
     episodeSlug: room.episodeSlug || '',
     provider: room.provider || 'auto',
     serverName: room.serverName || '',
+    participants,
+    viewerCount: participants.length,
     playback: {
       isPlaying: Boolean(playback.isPlaying),
       currentTime: sanitizePlaybackTime(playback.currentTime),
+      seq: Number.isFinite(Number(playback.seq)) ? Math.max(0, Math.floor(Number(playback.seq))) : 0,
+      countdownAt: playback.countdownAt
+        ? (playback.countdownAt instanceof Date
+          ? playback.countdownAt.toISOString()
+          : new Date(playback.countdownAt).toISOString())
+        : null,
       updatedAt: playback.updatedAt instanceof Date
         ? playback.updatedAt.toISOString()
         : new Date(playback.updatedAt || Date.now()).toISOString(),

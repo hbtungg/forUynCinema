@@ -11,6 +11,7 @@ import {
   sanitizeText,
   serializeMessage,
   serializeRoom,
+  toParticipantKey,
 } from '@/lib/watchParty';
 
 export const maxDuration = 10;
@@ -27,6 +28,7 @@ const ROOM_PROJECTION = {
   episodeSlug: 1,
   provider: 1,
   serverName: 1,
+  participants: 1,
   playback: 1,
   lastActiveAt: 1,
 };
@@ -60,6 +62,8 @@ export async function GET(req, { params }) {
     }
 
     const db = await getDb();
+    const now = new Date();
+    const participantKey = toParticipantKey(user.id);
     const messagesCollection = db.collection(WATCH_ROOM_MESSAGES_COLLECTION);
     const messagesPromise = afterDate
       ? messagesCollection
@@ -74,7 +78,19 @@ export async function GET(req, { params }) {
           .toArray();
 
     const [room, rawMessages] = await Promise.all([
-      db.collection(WATCH_ROOMS_COLLECTION).findOne({ roomCode }, { projection: ROOM_PROJECTION }),
+      db.collection(WATCH_ROOMS_COLLECTION).findOneAndUpdate(
+        { roomCode },
+        {
+          $set: {
+            [`participants.${participantKey}`]: {
+              id: user.id,
+              name: user.name,
+              lastSeenAt: now,
+            },
+          },
+        },
+        { returnDocument: 'after', projection: ROOM_PROJECTION }
+      ),
       messagesPromise,
     ]);
 
@@ -135,6 +151,41 @@ export async function PATCH(req, { params }) {
     }
 
     const now = new Date();
+    const existingSeq = Number.isFinite(Number(room.playback?.seq))
+      ? Math.max(0, Math.floor(Number(room.playback.seq)))
+      : 0;
+    const rawClientSeq = body?.seq !== undefined ? Number(body.seq) : null;
+    const clientSeq = rawClientSeq !== null && Number.isFinite(rawClientSeq)
+      ? Math.max(0, Math.floor(rawClientSeq))
+      : null;
+
+    // Ignore stale out-of-order PATCHes (e.g. delayed heartbeat/pause arriving after a newer seek/play)
+    if (clientSeq !== null && clientSeq < existingSeq) {
+      return NextResponse.json(
+        {
+          status: 'active',
+          ignoredStale: true,
+          serverTime: now.toISOString(),
+          episodeSlug: room.episodeSlug || '',
+          serverName: room.serverName || '',
+          provider: room.provider || 'auto',
+          playback: {
+            isPlaying: Boolean(room.playback?.isPlaying),
+            currentTime: sanitizePlaybackTime(room.playback?.currentTime),
+            seq: existingSeq,
+            updatedAt: room.playback?.updatedAt instanceof Date
+              ? room.playback.updatedAt.toISOString()
+              : new Date(room.playback?.updatedAt || now).toISOString(),
+          },
+          lastActiveAt: room.lastActiveAt instanceof Date
+            ? room.lastActiveAt.toISOString()
+            : now.toISOString(),
+        },
+        { status: 200, headers: NO_STORE }
+      );
+    }
+
+    const nextSeq = clientSeq !== null ? Math.max(existingSeq + 1, clientSeq) : existingSeq + 1;
     const nextIsPlaying = typeof body?.isPlaying === 'boolean'
       ? body.isPlaying
       : Boolean(room.playback?.isPlaying);
@@ -142,10 +193,28 @@ export async function PATCH(req, { params }) {
       ? sanitizePlaybackTime(body.currentTime)
       : sanitizePlaybackTime(room.playback?.currentTime);
 
+    const rawCountdownSec = body?.countdownSec !== undefined ? Number(body.countdownSec) : null;
+    let nextCountdownAt = room.playback?.countdownAt || null;
+    let playbackUpdatedAt = now;
+
+    if (rawCountdownSec !== null && Number.isFinite(rawCountdownSec)) {
+      if (rawCountdownSec > 0) {
+        const countdownMs = Math.min(8000, Math.max(1500, Math.round(rawCountdownSec * 1000)));
+        nextCountdownAt = new Date(now.getTime() + countdownMs);
+        playbackUpdatedAt = nextCountdownAt;
+      } else {
+        nextCountdownAt = null;
+      }
+    } else {
+      nextCountdownAt = null;
+    }
+
     const nextPlayback = {
       isPlaying: nextIsPlaying,
       currentTime: nextCurrentTime,
-      updatedAt: now,
+      seq: nextSeq,
+      countdownAt: nextCountdownAt,
+      updatedAt: playbackUpdatedAt,
     };
 
     const updateFields = {
@@ -187,7 +256,9 @@ export async function PATCH(req, { params }) {
         playback: {
           isPlaying: nextPlayback.isPlaying,
           currentTime: nextPlayback.currentTime,
-          updatedAt: now.toISOString(),
+          seq: nextPlayback.seq,
+          countdownAt: nextPlayback.countdownAt ? nextPlayback.countdownAt.toISOString() : null,
+          updatedAt: nextPlayback.updatedAt.toISOString(),
         },
         lastActiveAt: now.toISOString(),
       },

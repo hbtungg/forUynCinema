@@ -84,9 +84,32 @@ function createMemoryDb() {
           const idx = rows.findIndex((doc) => matchesFilter(doc, filter));
           if (idx === -1) return { matchedCount: 0, modifiedCount: 0 };
           if (update?.$set) {
-            rows[idx] = { ...rows[idx], ...update.$set };
+            for (const [k, v] of Object.entries(update.$set)) {
+              if (k.includes('.')) {
+                const [head, tail] = k.split('.');
+                rows[idx][head] = { ...(rows[idx][head] || {}), [tail]: v };
+              } else {
+                rows[idx][k] = v;
+              }
+            }
           }
           return { matchedCount: 1, modifiedCount: 1 };
+        },
+        async findOneAndUpdate(filter, update) {
+          const rows = getRows(name);
+          const idx = rows.findIndex((doc) => matchesFilter(doc, filter));
+          if (idx === -1) return null;
+          if (update?.$set) {
+            for (const [k, v] of Object.entries(update.$set)) {
+              if (k.includes('.')) {
+                const [head, tail] = k.split('.');
+                rows[idx][head] = { ...(rows[idx][head] || {}), [tail]: v };
+              } else {
+                rows[idx][k] = v;
+              }
+            }
+          }
+          return { ...rows[idx] };
         },
         async deleteOne(filter) {
           const rows = getRows(name);
@@ -234,7 +257,7 @@ test('full lifecycle: create room, sync playback, send/poll messages, and wipe o
     new Request(`${ORIGIN}/api/watch-party/${roomCode}`, {
       method: 'PATCH',
       headers: { origin: ORIGIN, 'content-type': 'application/json' },
-      body: JSON.stringify({ isPlaying: true, currentTime: 125.5, episodeSlug: '2' }),
+      body: JSON.stringify({ isPlaying: true, currentTime: 125.5, episodeSlug: '2', seq: 5 }),
     }),
     { params: Promise.resolve({ code: roomCode }) }
   );
@@ -242,7 +265,24 @@ test('full lifecycle: create room, sync playback, send/poll messages, and wipe o
   const patched = await patchRes.json();
   assert.equal(patched.playback.isPlaying, true);
   assert.equal(patched.playback.currentTime, 125.5);
+  assert.equal(patched.playback.seq, 5);
   assert.equal(patched.episodeSlug, '2');
+
+  // Stale out-of-order PATCH with lower seq must be ignored
+  const stalePatchRes = await roomRoute.PATCH(
+    new Request(`${ORIGIN}/api/watch-party/${roomCode}`, {
+      method: 'PATCH',
+      headers: { origin: ORIGIN, 'content-type': 'application/json' },
+      body: JSON.stringify({ isPlaying: false, currentTime: 10, seq: 3 }),
+    }),
+    { params: Promise.resolve({ code: roomCode }) }
+  );
+  assert.equal(stalePatchRes.status, 200);
+  const stalePatched = await stalePatchRes.json();
+  assert.equal(stalePatched.ignoredStale, true);
+  assert.equal(stalePatched.playback.isPlaying, true);
+  assert.equal(stalePatched.playback.currentTime, 125.5);
+  assert.equal(stalePatched.playback.seq, 5);
 
   // 5. Messages: validate length, send message, anti-spam 429, incremental ?after polling
   activeUser = VIEWER;

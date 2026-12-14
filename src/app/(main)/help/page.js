@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, HelpCircle, Sparkles, Monitor, Cpu, History } from 'lucide-react';
+import { ArrowLeft, HelpCircle, Sparkles, Monitor, Cpu, History, Users } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import {
   GlassAccordion,
@@ -12,6 +12,12 @@ import {
 } from '@/components/liquid-glass/glass-accordion';
 
 const faqs = [
+  {
+    id: 'watch-party',
+    icon: <Users className="w-4 h-4 text-[#e8e8e8]" />,
+    question: 'Cách sử dụng tính năng Xem chung (Watch Party) để xem phim cùng bạn bè?',
+    answer: '1) Tạo phòng: Bấm "Xem chung" trên thanh menu để tìm phim và tạo phòng ngay, hoặc bấm "Xem chung" ngay trong trang đang xem phim (hệ thống tự giữ đúng tập/giây đang xem và tự copy link mời). 2) Mời bạn bè: Gửi link mời hoặc mã phòng 6 ký tự cho bạn bè nhập vào mục "Xem chung". 3) Đồng bộ phát phim: Chủ phòng (Host) toàn quyền bấm Phát/Tạm dừng/Tua/Đổi tập — mọi người sẽ tự đồng bộ mượt mà. Nếu phim chỉ có nguồn iframe, Chủ phòng bấm "Cùng bấm Play (3-2-1)" hoặc đặt mốc phút để cả phòng kéo khớp giờ. 4) Tương tác: Nhắn bình luận trôi (Danmaku), thả cảm xúc nhanh ❤️ 😂 🔥 😱 👏 😭, hoặc bấm nút "Bình luận" ngay trong chế độ Toàn màn hình.'
+  },
   {
     id: 'pwa',
     icon: <Monitor className="w-4 h-4 text-[#e8e8e8]" />,

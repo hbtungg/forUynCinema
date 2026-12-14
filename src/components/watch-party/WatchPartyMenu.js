@@ -1,12 +1,12 @@
 'use client';
 
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, Film, Loader2, Plus, Users } from 'lucide-react';
+import { ArrowRight, Film, Loader2, Plus, Search, Users } from 'lucide-react';
 import {
   GlassDialog,
-  GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogTitle,
@@ -15,12 +15,23 @@ import {
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { authHref } from '@/lib/authNavigation';
+import { searchMovies } from '@/lib/movies';
 
 function extractRoomCode(raw = '') {
   const trimmed = String(raw).trim();
   const urlMatch = trimmed.match(/\/watch-party\/([A-Za-z0-9]{6})/i);
   if (urlMatch) return urlMatch[1].toUpperCase();
   return trimmed.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+}
+
+async function copyInviteSilently(invitePath) {
+  if (typeof window === 'undefined' || !navigator?.clipboard?.writeText) return false;
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}${invitePath}`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function WatchPartyMenu() {
@@ -31,6 +42,10 @@ function WatchPartyMenu() {
   const [open, setOpen] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [creatingSlug, setCreatingSlug] = useState('');
+  const [movieQuery, setMovieQuery] = useState('');
+  const [movieResults, setMovieResults] = useState([]);
+  const [isSearchingMovies, setIsSearchingMovies] = useState(false);
 
   const activeMovieSlug = useMemo(() => {
     if (!pathname) return '';
@@ -39,6 +54,31 @@ function WatchPartyMenu() {
   }, [pathname]);
 
   const normalizedCode = useMemo(() => extractRoomCode(codeInput), [codeInput]);
+
+  useEffect(() => {
+    const trimmed = movieQuery.trim();
+    if (!open || trimmed.length < 2) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsSearchingMovies(true);
+      try {
+        const res = await searchMovies(trimmed, 1, { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setMovieResults(Array.isArray(res?.items) ? res.items.slice(0, 5) : []);
+        }
+      } catch {
+        if (!controller.signal.aborted) setMovieResults([]);
+      } finally {
+        if (!controller.signal.aborted) setIsSearchingMovies(false);
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [movieQuery, open]);
 
   const handleJoinRoom = useCallback((event) => {
     event.preventDefault();
@@ -51,8 +91,8 @@ function WatchPartyMenu() {
     router.push(`/watch-party/${normalizedCode}`);
   }, [normalizedCode, router]);
 
-  const handleCreateFromCurrentMovie = useCallback(async () => {
-    if (!activeMovieSlug || isCreating) return;
+  const createRoom = useCallback(async ({ movieSlug, movieName, episodeSlug = '1', provider = 'auto', serverName = '' }) => {
+    if (!movieSlug || isCreating) return;
     if (!session) {
       setOpen(false);
       toast('Vui lòng đăng nhập để tạo phòng xem chung.');
@@ -61,18 +101,17 @@ function WatchPartyMenu() {
     }
 
     setIsCreating(true);
+    setCreatingSlug(movieSlug);
     try {
-      const pageTitle = typeof document !== 'undefined'
-        ? document.title.replace(/\s*[-–·]\s*Uynflix$/i, '').replace(/^Xem phim\s+/i, '').trim()
-        : '';
-
       const res = await fetch('/api/watch-party', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          movieSlug: activeMovieSlug,
-          movieName: pageTitle || activeMovieSlug,
-          episodeSlug: '1',
+          movieSlug,
+          movieName: movieName || movieSlug,
+          episodeSlug,
+          provider,
+          serverName,
           currentTime: 0,
           isPlaying: false,
         }),
@@ -82,18 +121,63 @@ function WatchPartyMenu() {
         toast.error(data.error || 'Không thể tạo phòng xem chung.');
         return;
       }
+      const invitePath = data.invitePath || `/watch-party/${data.roomCode}`;
+      const copied = await copyInviteSilently(invitePath);
       setOpen(false);
-      toast.success(`Đã tạo phòng ${data.roomCode}!`);
-      router.push(data.invitePath || `/watch-party/${data.roomCode}`);
+      setMovieQuery('');
+      setMovieResults([]);
+      toast.success(
+        copied
+          ? `Đã tạo phòng ${data.roomCode} & copy link mời!`
+          : `Đã tạo phòng ${data.roomCode}!`
+      );
+      router.push(invitePath);
     } catch {
       toast.error('Lỗi kết nối, chưa tạo được phòng xem chung.');
     } finally {
       setIsCreating(false);
+      setCreatingSlug('');
     }
-  }, [activeMovieSlug, isCreating, session, router, pathname]);
+  }, [isCreating, session, router, pathname]);
+
+  const handleCreateFromCurrentMovie = useCallback(() => {
+    if (!activeMovieSlug) return;
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const episodeFromUrl = params?.get('tap') || params?.get('episode') || '1';
+    const providerFromUrl = params?.get('provider') || 'auto';
+    const serverFromUrl = params?.get('serverName') || '';
+    const pageTitle = typeof document !== 'undefined'
+      ? document.title.replace(/\s*[-–·]\s*Uynflix$/i, '').replace(/^Xem phim\s+/i, '').trim()
+      : '';
+    void createRoom({
+      movieSlug: activeMovieSlug,
+      movieName: pageTitle || activeMovieSlug,
+      episodeSlug: episodeFromUrl,
+      provider: providerFromUrl === 'kkphim' ? 'kkphim' : 'auto',
+      serverName: providerFromUrl === 'kkphim' ? serverFromUrl : '',
+    });
+  }, [activeMovieSlug, createRoom]);
+
+  const handleOpenChange = useCallback((nextOpen) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setMovieQuery('');
+      setMovieResults([]);
+      setIsSearchingMovies(false);
+    }
+  }, []);
+
+  const handleMovieQueryChange = useCallback((event) => {
+    const value = event.target.value;
+    setMovieQuery(value);
+    if (value.trim().length < 2) {
+      setMovieResults([]);
+      setIsSearchingMovies(false);
+    }
+  }, []);
 
   return (
-    <GlassDialog open={open} onOpenChange={setOpen}>
+    <GlassDialog open={open} onOpenChange={handleOpenChange}>
       <GlassDialogTrigger
         size="md"
         material="clear"
@@ -111,7 +195,7 @@ function WatchPartyMenu() {
           <span>Xem chung (Watch Party)</span>
         </GlassDialogTitle>
         <GlassDialogDescription>
-          Nhập mã phòng 6 ký tự từ bạn bè hoặc tạo phòng mới để xem phim đồng bộ và chạy bình luận trôi.
+          Nhập mã phòng từ bạn bè hoặc tìm nhanh một bộ phim để mở phòng xem đồng bộ ngay.
         </GlassDialogDescription>
 
         {/* JOIN BY CODE */}
@@ -149,31 +233,83 @@ function WatchPartyMenu() {
           <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
             Tạo phòng mới
           </span>
-          {activeMovieSlug ? (
+
+          {activeMovieSlug && (
             <GlassButton
               size="md"
               material="tinted"
               disabled={isCreating}
               onClick={handleCreateFromCurrentMovie}
-              className="w-full justify-center bg-white/14 text-white border border-white/15"
-              icon={isCreating ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+              className="w-full justify-center bg-white/16 text-white border border-white/18"
+              icon={isCreating && creatingSlug === activeMovieSlug ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
             >
-              {isCreating ? 'Đang tạo phòng…' : 'Tạo phòng cho phim đang mở'}
+              {isCreating && creatingSlug === activeMovieSlug ? 'Đang tạo phòng…' : 'Tạo phòng cho phim đang mở'}
             </GlassButton>
-          ) : (
-            <div className="rounded-2xl border border-white/12 bg-white/[0.05] p-3.5 text-xs text-white/75 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Film className="size-4 text-white/70 shrink-0" aria-hidden="true" />
-                <span className="leading-relaxed">Mở bất kỳ bộ phim nào rồi bấm nút <strong>Xem chung</strong> để tạo phòng.</span>
-              </div>
-              <GlassDialogClose
-                variant="quiet"
-                className="!h-9 !px-3.5 !text-xs shrink-0"
-                onClick={() => router.push('/danh-sach')}
-              >
-                Chọn phim
-              </GlassDialogClose>
+          )}
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-white/45" aria-hidden="true" />
+            <input
+              type="text"
+              value={movieQuery}
+              onChange={handleMovieQueryChange}
+              placeholder={activeMovieSlug ? 'Hoặc tìm phim khác để mở phòng…' : 'Tìm tên phim để tạo phòng ngay…'}
+              aria-label="Tìm phim tạo phòng xem chung"
+              className="min-h-[44px] w-full rounded-2xl border border-white/15 bg-white/[0.06] pl-10 pr-9 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none"
+            />
+            {isSearchingMovies && (
+              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 animate-spin text-white/60" aria-hidden="true" />
+            )}
+          </div>
+
+          {movieResults.length > 0 && (
+            <div className="max-h-52 overflow-y-auto overscroll-contain space-y-1.5 rounded-2xl border border-white/10 bg-black/35 p-1.5">
+              {movieResults.map((item) => {
+                const isItemCreating = isCreating && creatingSlug === item.slug;
+                return (
+                  <button
+                    key={`${item.provider || 'auto'}-${item.slug}`}
+                    type="button"
+                    disabled={isCreating}
+                    onClick={() => createRoom({
+                      movieSlug: item.slug,
+                      movieName: item.name || item.slug,
+                      provider: 'auto',
+                    })}
+                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+                  >
+                    {item.thumb_url || item.poster_url ? (
+                      <Image
+                        src={item.thumb_url || item.poster_url}
+                        alt=""
+                        width={32}
+                        height={44}
+                        unoptimized
+                        className="h-11 w-8 rounded-lg object-cover shrink-0 bg-white/10"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-8 items-center justify-center rounded-lg bg-white/10 shrink-0">
+                        <Film className="size-4 text-white/60" aria-hidden="true" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-white">{item.name}</p>
+                      <p className="truncate text-[11px] text-white/55">
+                        {[item.year, item.episode_current].filter(Boolean).join(' · ') || 'Sẵn sàng xem chung'}
+                      </p>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-white">
+                      {isItemCreating ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+                      Tạo
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+          )}
+
+          {movieQuery.trim().length >= 2 && !isSearchingMovies && movieResults.length === 0 && (
+            <p className="px-1 text-xs text-white/55">Không tìm thấy phim phù hợp. Thử từ khóa ngắn hơn nhé.</p>
           )}
         </div>
       </GlassDialogContent>

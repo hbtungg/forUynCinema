@@ -25,13 +25,19 @@ function DanmakuOverlay({ items, enabled, currentUserId, isMobile = false, onCom
         const isSelf = Boolean(currentUserId && item.userId === currentUserId);
         const duration = `${item.durationSec || (isMobile ? 8.2 : 9.5)}s`;
 
+        const isReaction = /^[\p{Emoji}\p{Extended_Pictographic}\s]{1,6}$/u.test(item.content || '');
+
         return (
           <div
             key={item.renderKey}
             onAnimationEnd={() => onComplete?.(item.renderKey)}
             style={{ top, animationDuration: duration }}
             className={`danmaku-item absolute inline-flex max-w-[82%] sm:max-w-[75%] items-center gap-1.5 whitespace-nowrap rounded-full backdrop-blur-md ${
-              isMobile ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs sm:text-sm'
+              isReaction
+                ? 'px-3 py-1 text-base sm:text-lg'
+                : isMobile
+                  ? 'px-2.5 py-0.5 text-[11px]'
+                  : 'px-3 py-1 text-xs sm:text-sm'
             } font-medium tracking-[0.01em] ${
               isSelf
                 ? 'bg-white/24 border border-white/50 text-white shadow-[0_4px_18px_rgba(0,0,0,0.55)]'

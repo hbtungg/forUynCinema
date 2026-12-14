@@ -7,6 +7,7 @@ import {
   sanitizePlaybackTime,
   sanitizeText,
   serializeRoom,
+  toParticipantKey,
 } from '@/lib/watchParty';
 
 export const maxDuration = 10;
@@ -57,7 +58,15 @@ export async function POST(req) {
         playback: {
           isPlaying,
           currentTime,
+          seq: 1,
           updatedAt: now,
+        },
+        participants: {
+          [toParticipantKey(user.id)]: {
+            id: user.id,
+            name: user.name,
+            lastSeenAt: now,
+          },
         },
         createdAt: now,
         lastActiveAt: now,

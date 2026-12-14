@@ -378,6 +378,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
     setIsCreatingParty(true);
     try {
+      const currentHasM3u8 = Boolean(currentEp?.m3u8 || currentEp?.link_m3u8);
       const res = await fetch("/api/watch-party", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -385,8 +386,8 @@ export default function WatchClient({ slug, initialDetail = null }) {
           movieSlug: slug,
           movieName: movie.name || slug,
           episodeSlug: currentEp?.name || currentEp?.slug || "1",
-          provider: movie.provider || selectedProvider,
-          serverName: currentServerName || "",
+          provider: currentHasM3u8 ? (movie.provider || selectedProvider) : "auto",
+          serverName: currentHasM3u8 ? (currentServerName || "") : "",
           currentTime: Number(playbackRef.current?.positionSeconds) || 0,
           isPlaying: false,
         }),
@@ -396,8 +397,18 @@ export default function WatchClient({ slug, initialDetail = null }) {
         toast.error(data.error || "Không thể tạo phòng xem chung.");
         return;
       }
-      toast.success(`Đã tạo phòng ${data.roomCode}!`);
-      router.push(data.invitePath || `/watch-party/${data.roomCode}`);
+      const invitePath = data.invitePath || `/watch-party/${data.roomCode}`;
+      let copied = false;
+      try {
+        if (typeof window !== "undefined" && navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(`${window.location.origin}${invitePath}`);
+          copied = true;
+        }
+      } catch {
+        copied = false;
+      }
+      toast.success(copied ? `Đã tạo phòng ${data.roomCode} & copy link mời!` : `Đã tạo phòng ${data.roomCode}!`);
+      router.push(invitePath);
     } catch {
       toast.error("Lỗi kết nối, không thể tạo phòng xem chung.");
     } finally {

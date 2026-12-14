@@ -1,19 +1,13 @@
 import { cache } from 'react';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
-import { getMovieDetail } from '@/lib/movies';
-import { WATCH_ROOMS_COLLECTION, normalizeRoomCode } from '@/lib/watchParty';
+import { getMovieDetailWithHls } from '@/lib/movies';
+import { WATCH_ROOMS_COLLECTION, isRoomHost, normalizeRoomCode, sanitizePlaybackTime } from '@/lib/watchParty';
 import WatchPartyClient from './WatchPartyClient';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 10;
-
-function movieHasM3u8(movie) {
-  const servers = movie?.episodes || [];
-  return servers.some((srv) => {
-    const items = srv?.server_data || srv?.items || [];
-    return items.some((ep) => Boolean(ep?.m3u8 || ep?.link_m3u8));
-  });
-}
 
 const loadRoomMeta = cache(async (rawCode) => {
   const roomCode = normalizeRoomCode(rawCode);
@@ -27,12 +21,15 @@ const loadRoomMeta = cache(async (rawCode) => {
         projection: {
           _id: 0,
           roomCode: 1,
+          hostId: 1,
+          hostEmail: 1,
           hostName: 1,
           movieSlug: 1,
           movieName: 1,
           episodeSlug: 1,
           provider: 1,
           serverName: 1,
+          playback: 1,
         },
       }
     );
@@ -44,40 +41,51 @@ const loadRoomMeta = cache(async (rawCode) => {
 });
 
 const loadRoomSnapshot = cache(async (rawCode) => {
-  const { roomCode, room } = await loadRoomMeta(rawCode);
+  const [{ roomCode, room }, session] = await Promise.all([
+    loadRoomMeta(rawCode),
+    getServerSession(authOptions).catch(() => null),
+  ]);
   if (!roomCode || !room) {
     return { roomCode, initialRoomMeta: null, initialMovieDetail: null };
   }
 
   let initialMovieDetail = null;
   try {
-    // Watch Party requires direct <video> (HLS/m3u8) for playback sync; prefer KKPhim first.
+    // Watch Party requires direct <video> (HLS/m3u8) for playback sync; always prefer KKPhim HLS (with title-search fallback).
     const preferred = room.provider === 'nguonc'
-      ? 'kkphim'
-      : (['nguonc', 'kkphim'].includes(room.provider) ? room.provider : 'kkphim');
-    let detail = await getMovieDetail(room.movieSlug, preferred);
-    if (detail?.movie && !movieHasM3u8(detail.movie)) {
-      const otherProvider = detail.movie.provider === 'kkphim' ? 'nguonc' : 'kkphim';
-      const fallback = await getMovieDetail(room.movieSlug, otherProvider);
-      if (fallback?.movie && movieHasM3u8(fallback.movie)) {
-        detail = fallback;
-      }
-    }
+      ? 'auto'
+      : (['kkphim', 'auto'].includes(room.provider) ? room.provider : 'auto');
+    const detail = await getMovieDetailWithHls(room.movieSlug, room.movieName || '', preferred);
     if (detail?.movie) initialMovieDetail = detail;
   } catch {
     initialMovieDetail = null;
   }
 
+  const sessionUser = session?.user?.email
+    ? { id: session.user.id || '', email: session.user.email }
+    : null;
+  const playback = room.playback || {};
+
   return {
     roomCode,
     initialRoomMeta: {
       roomCode: room.roomCode,
+      hostId: room.hostId || '',
       hostName: room.hostName || 'Chủ phòng',
+      isHost: sessionUser ? isRoomHost(room, sessionUser) : false,
       movieSlug: room.movieSlug,
       movieName: room.movieName || '',
       episodeSlug: room.episodeSlug || '',
       provider: initialMovieDetail?.movie?.provider || room.provider || 'kkphim',
       serverName: room.serverName || '',
+      playback: {
+        isPlaying: Boolean(playback.isPlaying),
+        currentTime: sanitizePlaybackTime(playback.currentTime),
+        seq: Number.isFinite(Number(playback.seq)) ? Math.max(0, Math.floor(Number(playback.seq))) : 0,
+        updatedAt: playback.updatedAt instanceof Date
+          ? playback.updatedAt.toISOString()
+          : new Date(playback.updatedAt || Date.now()).toISOString(),
+      },
     },
     initialMovieDetail,
   };

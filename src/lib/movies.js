@@ -3,6 +3,7 @@ import {
   getProviderCountries,
   getProviderList,
   getProviderMovieDetail,
+  getProviderMovieDetailWithHls,
   getProviderMovies,
   getProviderMoviesByCategory,
   getProviderMoviesByCountry,
@@ -20,6 +21,10 @@ export async function getMovies(page = 1) {
 
 export async function getMovieDetail(slug, preferredProvider = null) {
   return getProviderMovieDetail(slug, preferredProvider);
+}
+
+export async function getMovieDetailWithHls(slug, movieName = "", preferredProvider = null) {
+  return getProviderMovieDetailWithHls(slug, movieName, preferredProvider);
 }
 
 export async function getMovieList(typeList, page = 1) {

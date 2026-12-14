@@ -509,6 +509,72 @@ export async function getProviderMovies(page = 1) {
   );
 }
 
+function normalizeTitleForMatch(text = "") {
+  return String(text)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function normalizedMovieHasM3u8(detail) {
+  const servers = detail?.movie?.episodes || detail?.episodes || [];
+  return servers.some((srv) => {
+    const items = srv?.items || srv?.server_data || [];
+    return items.some((ep) => Boolean(ep?.m3u8 || ep?.link_m3u8));
+  });
+}
+
+export async function getProviderMovieDetailWithHls(slug, movieName = "", preferredProvider = null) {
+  const cacheKey = `detail-hls:${preferredProvider || "auto"}:${slug}`;
+  const result = await withClientCache(cacheKey, async () => {
+    // 1. Always try KKPhim direct slug first unless user explicitly forced nguonc
+    if (preferredProvider !== "nguonc") {
+      const kkDirect = await runProviderCall("kkphim", () => fetchKkphim(`phim/${slug}`), normalizeDetailResponse);
+      if (kkDirect.valid && normalizedMovieHasM3u8(kkDirect.normalized)) {
+        return kkDirect.normalized;
+      }
+
+      // 2. If KKPhim missed due to slug mismatch between NguonC & KKPhim, search KKPhim by title
+      const cleanName = String(movieName || "").trim();
+      if (cleanName && cleanName.toLowerCase() !== String(slug || "").toLowerCase()) {
+        const searchRaw = await fetchKkphim("v1/api/tim-kiem", { keyword: cleanName, page: 1, limit: 6 });
+        const searchNorm = searchRaw ? normalizeListResponse(searchRaw, "kkphim") : null;
+        const candidates = searchNorm?.items || [];
+        const targetNorm = normalizeTitleForMatch(cleanName);
+        const match = candidates.find((item) => {
+          const n1 = normalizeTitleForMatch(item.name);
+          const n2 = normalizeTitleForMatch(item.origin_name);
+          return (n1 && n1 === targetNorm) || (n2 && n2 === targetNorm);
+        }) || candidates.find((item) => {
+          const n1 = normalizeTitleForMatch(item.name);
+          return n1 && targetNorm && (n1.includes(targetNorm) || targetNorm.includes(n1));
+        });
+
+        if (match?.slug && match.slug !== slug) {
+          const kkByTitle = await runProviderCall("kkphim", () => fetchKkphim(`phim/${match.slug}`), normalizeDetailResponse);
+          if (kkByTitle.valid && normalizedMovieHasM3u8(kkByTitle.normalized)) {
+            return kkByTitle.normalized;
+          }
+        }
+      }
+
+      if (kkDirect.valid) {
+        return kkDirect.normalized;
+      }
+    }
+
+    // 3. Fallback to standard preferred provider lookup
+    return getProviderMovieDetail(slug, preferredProvider);
+  });
+
+  if (isBrowser() && result?.movie) {
+    primeMovieDetailCache(slug, result);
+  }
+  return result;
+}
+
 export async function getProviderMovieDetail(slug, preferredProvider = null) {
   const cacheKey = `detail:${preferredProvider || "auto"}:${slug}`;
   const result = await withClientCache(cacheKey, () =>

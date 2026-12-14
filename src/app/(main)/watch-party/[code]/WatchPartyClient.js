@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Check,
   Crown,
+  HelpCircle,
   Link2,
   ListVideo,
   Loader2,
@@ -17,9 +18,12 @@ import {
   MessagesSquare,
   Minimize2,
   MoreHorizontal,
+  Pause,
+  Play,
   Power,
   RefreshCw,
   Send,
+  Timer,
   Users,
   Volume2,
 } from 'lucide-react';
@@ -30,7 +34,7 @@ import DanmakuOverlay, {
   DANMAKU_LANE_COUNT,
   DANMAKU_MOBILE_LANE_COUNT,
 } from '@/components/watch-party/DanmakuOverlay';
-import WatchPartyChat from '@/components/watch-party/WatchPartyChat';
+import WatchPartyChat, { QUICK_REACTIONS } from '@/components/watch-party/WatchPartyChat';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import {
   GlassDialog,
@@ -48,17 +52,19 @@ import {
   GlassDropdownMenuTrigger,
 } from '@/components/liquid-glass/glass-dropdown-menu';
 import { toast } from '@/components/liquid-glass/glass-toast';
-import { getMovieDetail, primeMovieDetailCache } from '@/lib/movies';
+import { getMovieDetailWithHls, primeMovieDetailCache } from '@/lib/movies';
 import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 
-const POLL_INTERVAL_MS = 2500;
+const POLL_INTERVAL_MS = 1500;
 const POLL_MAX_BACKOFF_MS = 10000;
 const POLL_TIMEOUT_MS = 5000;
-const HOST_HEARTBEAT_MS = 6000;
-const HOST_SEEK_DEBOUNCE_MS = 350;
-const VIEWER_DRIFT_THRESHOLD_SEC = 2.5;
+const HOST_HEARTBEAT_MS = 4000;
+const HOST_PAUSE_DEBOUNCE_MS = 150;
+const HOST_SEEK_DEBOUNCE_MS = 250;
+const VIEWER_SYNC_OK_SEC = 0.35;
+const VIEWER_HARD_SEEK_SEC = 2.2;
 const MAX_CHAT_ITEMS = 120;
 const MAX_ACTIVE_DANMAKU = 36;
 
@@ -105,6 +111,29 @@ function movieHasM3u8(rawMovie) {
   });
 }
 
+function formatClockTime(totalSec = 0) {
+  const safe = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  const mm = String(mins).padStart(2, '0');
+  const ss = String(secs).padStart(2, '0');
+  return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function parseClockTime(raw = '') {
+  const parts = String(raw).trim().split(':').map((p) => Number(p));
+  if (!parts.length || parts.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  if (parts.length === 1) return Math.min(86400, parts[0]);
+  if (parts.length === 2) return Math.min(86400, parts[0] * 60 + parts[1]);
+  if (parts.length === 3) return Math.min(86400, parts[0] * 3600 + parts[1] * 60 + parts[2]);
+  return null;
+}
+
+function epHasM3u8(ep) {
+  return Boolean(ep?.m3u8 || ep?.link_m3u8);
+}
+
 function resolveEpisodeSelection(mappedServers, targetEpisode, targetServerName) {
   if (!mappedServers.length) return { serverIndex: 0, episodeIndex: 0 };
 
@@ -114,7 +143,7 @@ function resolveEpisodeSelection(mappedServers, targetEpisode, targetServerName)
 
   if (preferredServer !== -1) {
     const epIdx = findEpisodeIndex(mappedServers[preferredServer].items, targetEpisode);
-    if (epIdx !== -1 && mappedServers[preferredServer].items[epIdx]?.m3u8) {
+    if (epIdx !== -1 && epHasM3u8(mappedServers[preferredServer].items[epIdx])) {
       return { serverIndex: preferredServer, episodeIndex: epIdx };
     }
   }
@@ -122,7 +151,7 @@ function resolveEpisodeSelection(mappedServers, targetEpisode, targetServerName)
   // Prefer a matching episode that has a direct HLS (m3u8) stream for Watch Party sync
   for (let i = 0; i < mappedServers.length; i += 1) {
     const epIdx = findEpisodeIndex(mappedServers[i].items, targetEpisode);
-    if (epIdx !== -1 && mappedServers[i].items[epIdx]?.m3u8) {
+    if (epIdx !== -1 && epHasM3u8(mappedServers[i].items[epIdx])) {
       return { serverIndex: i, episodeIndex: epIdx };
     }
   }
@@ -137,7 +166,7 @@ function resolveEpisodeSelection(mappedServers, targetEpisode, targetServerName)
     if (epIdx !== -1) return { serverIndex: i, episodeIndex: epIdx };
   }
 
-  const firstHlsServer = mappedServers.findIndex((s) => s.items.some((ep) => Boolean(ep?.m3u8)));
+  const firstHlsServer = mappedServers.findIndex((s) => s.items.some(epHasM3u8));
   return {
     serverIndex: firstHlsServer !== -1 ? firstHlsServer : (preferredServer !== -1 ? preferredServer : 0),
     episodeIndex: 0,
@@ -176,9 +205,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const [roomStatus, setRoomStatus] = useState(() => (initialRoomMeta ? 'active' : 'closed'));
   const [room, setRoom] = useState(() => (initialRoomMeta ? {
     ...initialRoomMeta,
-    isHost: false,
-    playback: { isPlaying: false, currentTime: 0, updatedAt: new Date().toISOString() },
+    isHost: Boolean(initialRoomMeta.isHost),
+    playback: initialRoomMeta.playback || { isPlaying: false, currentTime: 0, seq: 0, updatedAt: new Date().toISOString() },
   } : null));
+  const [syncDriftSec, setSyncDriftSec] = useState(null);
 
   const [movie, setMovie] = useState(() => initialMovieDetail?.movie || null);
   const [servers, setServers] = useState(() => (initialMovieDetail?.movie ? mapMovieServers(initialMovieDetail.movie) : []));
@@ -201,19 +231,24 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const [activeChunk, setActiveChunk] = useState(() => Math.floor(initialSelection.episodeIndex / 20));
 
   const [messages, setMessages] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [danmakuItems, setDanmakuItems] = useState([]);
   const [danmakuEnabled, setDanmakuEnabled] = useState(true);
   const [chatOpen, setChatOpen] = useState(true);
+  const [fsChatOpen, setFsChatOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
   const [isClosingRoom, setIsClosingRoom] = useState(false);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [playerMode, setPlayerMode] = useState('hls');
   const [needsUnmuteSync, setNeedsUnmuteSync] = useState(false);
   const [isManualSyncing, setIsManualSyncing] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [embedClockInput, setEmbedClockInput] = useState('');
+  const [embedTickNow, setEmbedTickNow] = useState(() => Date.now());
 
   const playerFrameRef = useRef(null);
   const episodesSectionRef = useRef(null);
@@ -228,13 +263,29 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const latestRemotePlaybackRef = useRef(null);
   const hasInitialSyncedRef = useRef(false);
   const isApplyingRemoteSyncRef = useRef(false);
+  const chatOpenRef = useRef(chatOpen);
+  const viewerControlToastAtRef = useRef(0);
   const remoteSyncUnlockTimerRef = useRef(null);
-  const isHostRef = useRef(false);
+  const isHostRef = useRef(Boolean(initialRoomMeta?.isHost));
+  const hostSeqRef = useRef(Number(initialRoomMeta?.playback?.seq) || 1);
+  const hostPatchControllerRef = useRef(null);
+  const serverClockOffsetRef = useRef(0);
+  const loadedRoomSlugRef = useRef(initialMovieDetail?.movie ? (initialRoomMeta?.movieSlug || '') : '');
+  const syncedHostProviderRef = useRef('');
   const danmakuEnabledRef = useRef(danmakuEnabled);
 
   useEffect(() => {
     danmakuEnabledRef.current = danmakuEnabled;
   }, [danmakuEnabled]);
+
+  // Lightweight 250ms UI ticker for Iframe Virtual Clock & 3-2-1 Sync Countdown (client-only, zero network)
+  useEffect(() => {
+    if (playerMode !== 'embed' || roomStatus !== 'active') return;
+    const id = window.setInterval(() => {
+      setEmbedTickNow(Date.now() + serverClockOffsetRef.current);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [playerMode, roomStatus]);
 
   const currentUserId = session?.user?.id || session?.user?.email || '';
   const isHost = Boolean(room?.isHost);
@@ -321,7 +372,8 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   useEffect(() => {
     const slug = room?.movieSlug;
     if (!slug) return;
-    if (movie && movie.slug === slug && (selectedProvider === 'auto' || selectedProvider === movie.provider)) {
+    const alreadyLoadedForRoom = Boolean(movie && (movie.slug === slug || loadedRoomSlugRef.current === slug));
+    if (alreadyLoadedForRoom && (selectedProvider === 'auto' || selectedProvider === movie.provider)) {
       return;
     }
 
@@ -329,16 +381,11 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     const loadMovie = async () => {
       setIsLoadingMovie(true);
       try {
-        // Prefer KKPhim first in Watch Party when auto/nguonc lacks m3u8 so <video> + hls.js can sync.
-        const preferred = selectedProvider === 'auto' ? 'kkphim' : selectedProvider;
-        let detail = await getMovieDetail(slug, preferred);
-        if ((!detail?.movie || !movieHasM3u8(detail.movie)) && selectedProvider === 'auto') {
-          const fallback = await getMovieDetail(slug, preferred === 'kkphim' ? 'nguonc' : 'kkphim');
-          if (fallback?.movie && (movieHasM3u8(fallback.movie) || !detail?.movie)) {
-            detail = fallback;
-          }
-        }
+        // Always prefer KKPhim HLS (with title-search fallback if NguonC slug differs) unless user explicitly forced nguonc.
+        const preferred = selectedProvider === 'auto' ? null : selectedProvider;
+        const detail = await getMovieDetailWithHls(slug, room?.movieName || '', preferred);
         if (!active || !detail?.movie) return;
+        loadedRoomSlugRef.current = slug;
         primeMovieDetailCache(slug, detail);
         const mapped = mapMovieServers(detail.movie);
         const resolved = resolveEpisodeSelection(mapped, room?.episodeSlug || '', room?.serverName || '');
@@ -356,16 +403,18 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
 
     loadMovie();
     return () => { active = false; };
-  }, [room?.movieSlug, room?.episodeSlug, room?.serverName, selectedProvider, movie]);
+  }, [room?.movieSlug, room?.movieName, room?.episodeSlug, room?.serverName, selectedProvider, movie]);
 
-  // Apply remote playback state to viewer's <video> element with drift compensation & autoplay fallback
+  // Apply remote playback state to viewer's <video> element with RTT compensation,
+  // smooth playbackRate micro-sync (0.35s–2.2s), and hard-seek fallback (>2.2s)
   const syncViewerVideo = useCallback(async (playback, serverTimeIso, options = {}) => {
     if (!playback || isHostRef.current) return;
-    const { force = false, unmute = false } = options;
+    const { force = false, unmute = false, rttMs = 0 } = options;
 
     const serverMs = serverTimeIso ? new Date(serverTimeIso).getTime() : Date.now();
     const updatedMs = playback.updatedAt ? new Date(playback.updatedAt).getTime() : serverMs;
-    const elapsedSec = playback.isPlaying ? Math.max(0, (serverMs - updatedMs) / 1000) : 0;
+    const oneWayLatencySec = playback.isPlaying ? Math.min(1.5, Math.max(0, rttMs / 2000)) : 0;
+    const elapsedSec = playback.isPlaying ? Math.max(0, (serverMs - updatedMs) / 1000) + oneWayLatencySec : 0;
     const targetTime = Math.max(0, (Number(playback.currentTime) || 0) + elapsedSec);
 
     latestRemotePlaybackRef.current = {
@@ -383,18 +432,51 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       remoteSyncUnlockTimerRef.current = null;
     }
     isApplyingRemoteSyncRef.current = true;
+    let didSeek = false;
+
+    const unlockRemoteSync = () => {
+      if (remoteSyncUnlockTimerRef.current) {
+        clearTimeout(remoteSyncUnlockTimerRef.current);
+        remoteSyncUnlockTimerRef.current = null;
+      }
+      isApplyingRemoteSyncRef.current = false;
+    };
 
     try {
-      const drift = Math.abs(video.currentTime - targetTime);
-      const shouldSeek = force || (!hasInitialSyncedRef.current && drift > 0.5) || drift > VIEWER_DRIFT_THRESHOLD_SEC;
+      const signedDrift = targetTime - video.currentTime; // > 0: viewer is behind host
+      const absDrift = Math.abs(signedDrift);
+      setSyncDriftSec(Number(absDrift.toFixed(1)));
 
-      if (shouldSeek && Number.isFinite(targetTime) && !video.seeking) {
-        const clampedTime = Number.isFinite(video.duration) && video.duration > 1
-          ? Math.min(targetTime, Math.max(0, video.duration - 0.5))
-          : targetTime;
-        video.currentTime = clampedTime;
+      const needsHardSeek = force
+        || (!hasInitialSyncedRef.current && absDrift > 0.5)
+        || (!playback.isPlaying && absDrift > 0.5)
+        || absDrift > VIEWER_HARD_SEEK_SEC;
+
+      if (needsHardSeek && Number.isFinite(targetTime)) {
+        if (!video.seeking) {
+          const clampedTime = Number.isFinite(video.duration) && video.duration > 1
+            ? Math.min(targetTime, Math.max(0, video.duration - 0.5))
+            : targetTime;
+          if (video.playbackRate !== 1) video.playbackRate = 1;
+          didSeek = true;
+          video.addEventListener('seeked', unlockRemoteSync, { once: true });
+          video.currentTime = clampedTime;
+          hasInitialSyncedRef.current = true;
+          setSyncDriftSec(0);
+        }
+      } else {
+        hasInitialSyncedRef.current = true;
+        if (playback.isPlaying && !video.paused) {
+          if (absDrift <= VIEWER_SYNC_OK_SEC) {
+            if (video.playbackRate !== 1) video.playbackRate = 1;
+          } else {
+            const desiredRate = signedDrift > 0 ? 1.06 : 0.94;
+            if (video.playbackRate !== desiredRate) video.playbackRate = desiredRate;
+          }
+        } else if (video.playbackRate !== 1) {
+          video.playbackRate = 1;
+        }
       }
-      hasInitialSyncedRef.current = true;
 
       if (unmute) {
         video.muted = false;
@@ -420,13 +502,11 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         }
       } else if (!video.paused) {
         video.pause();
+        if (video.playbackRate !== 1) video.playbackRate = 1;
         setNeedsUnmuteSync(false);
       }
     } finally {
-      remoteSyncUnlockTimerRef.current = window.setTimeout(() => {
-        isApplyingRemoteSyncRef.current = false;
-        remoteSyncUnlockTimerRef.current = null;
-      }, 250);
+      remoteSyncUnlockTimerRef.current = window.setTimeout(unlockRemoteSync, didSeek ? 1500 : 250);
     }
   }, []);
 
@@ -452,9 +532,15 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       );
     };
 
+    const handleCanPlay = () => {
+      if (!hasInitialSyncedRef.current) applyLatestRemote();
+    };
+
     el.addEventListener('loadedmetadata', applyLatestRemote);
+    el.addEventListener('canplay', handleCanPlay);
     videoCleanupRef.current = () => {
       el.removeEventListener('loadedmetadata', applyLatestRemote);
+      el.removeEventListener('canplay', handleCanPlay);
     };
 
     if (el.readyState >= 1) {
@@ -466,37 +552,58 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     return () => {
       if (videoCleanupRef.current) videoCleanupRef.current();
       if (remoteSyncUnlockTimerRef.current) clearTimeout(remoteSyncUnlockTimerRef.current);
+      if (hostPatchControllerRef.current) hostPatchControllerRef.current.abort();
     };
   }, []);
 
   const hostPatchInFlightRef = useRef(false);
 
-  // Host PATCH helper (debounced for play/pause/seek, immediate for episode change / heartbeat)
+  // Host PATCH helper (cancels stale in-flight PATCHes and stamps monotonic seq)
   const sendHostPatch = useCallback(async (payload, { isHeartbeat = false } = {}) => {
     if (!roomCode) return;
-    if (isHeartbeat && hostPatchInFlightRef.current) return;
+    if (isHeartbeat && (hostPatchInFlightRef.current || pendingPatchRef.current || patchTimerRef.current)) return;
+
+    if (!isHeartbeat && hostPatchControllerRef.current) {
+      hostPatchControllerRef.current.abort();
+      hostPatchControllerRef.current = null;
+    }
+
+    const nextSeq = hostSeqRef.current + 1;
+    hostSeqRef.current = nextSeq;
     hostPatchInFlightRef.current = true;
     const controller = new AbortController();
+    hostPatchControllerRef.current = controller;
     const timeoutId = setTimeout(() => controller.abort(), POLL_TIMEOUT_MS);
     try {
       const res = await fetch(`/api/watch-party/${encodeURIComponent(roomCode)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, seq: nextSeq }),
         signal: controller.signal,
       });
       if (res.status === 404) {
         setRoomStatus('closed');
+      } else if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data?.serverTime) {
+          serverClockOffsetRef.current = new Date(data.serverTime).getTime() - Date.now();
+        }
+        if (data?.playback) {
+          setRoom((prev) => (prev ? { ...prev, playback: data.playback } : prev));
+        }
       }
     } catch {
       // Next heartbeat or action will re-sync
     } finally {
       clearTimeout(timeoutId);
-      hostPatchInFlightRef.current = false;
+      if (hostPatchControllerRef.current === controller) {
+        hostPatchControllerRef.current = null;
+        hostPatchInFlightRef.current = false;
+      }
     }
   }, [roomCode]);
 
-  const scheduleHostPatch = useCallback((payload, immediate = false) => {
+  const scheduleHostPatch = useCallback((payload, immediate = false, delayMs = HOST_SEEK_DEBOUNCE_MS) => {
     pendingPatchRef.current = { ...(pendingPatchRef.current || {}), ...payload };
     if (patchTimerRef.current) {
       clearTimeout(patchTimerRef.current);
@@ -515,7 +622,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       pendingPatchRef.current = null;
       patchTimerRef.current = null;
       if (next) sendHostPatch(next);
-    }, HOST_SEEK_DEBOUNCE_MS);
+    }, delayMs);
   }, [sendHostPatch]);
 
   useEffect(() => {
@@ -525,10 +632,26 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   }, []);
 
   const handlePlayStateChange = useCallback(({ isPlaying, currentTime, reason }) => {
-    if (!isHostRef.current || isApplyingRemoteSyncRef.current || roomStatus !== 'active') return;
+    if (isApplyingRemoteSyncRef.current || roomStatus !== 'active') return;
+    if (!isHostRef.current) {
+      if (reason === 'seek' || reason === 'pause') {
+        const now = Date.now();
+        if (now - viewerControlToastAtRef.current > 10000) {
+          viewerControlToastAtRef.current = now;
+          toast('Chủ phòng đang điều khiển phát phim — video sẽ tự đồng bộ lại.');
+        }
+      }
+      return;
+    }
     const safeTime = Number.isFinite(currentTime) ? currentTime : (videoElRef.current?.currentTime || 0);
-    const immediate = reason === 'play' || reason === 'pause';
-    scheduleHostPatch({ isPlaying: Boolean(isPlaying), currentTime: safeTime }, immediate);
+    if (reason === 'play') {
+      scheduleHostPatch({ isPlaying: true, currentTime: safeTime }, true);
+    } else if (reason === 'pause') {
+      // Brief debounce so scrubbing (pause -> seeked -> play) doesn't falsely pause viewers
+      scheduleHostPatch({ isPlaying: false, currentTime: safeTime }, false, HOST_PAUSE_DEBOUNCE_MS);
+    } else {
+      scheduleHostPatch({ isPlaying: Boolean(isPlaying), currentTime: safeTime }, false, HOST_SEEK_DEBOUNCE_MS);
+    }
   }, [roomStatus, scheduleHostPatch]);
 
   // Host heartbeat every 6s while playing and tab is visible (non-overlapping)
@@ -574,6 +697,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       ? AbortSignal.any([signal, timeoutController.signal])
       : timeoutController.signal;
     try {
+      const reqStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const afterQuery = lastMessageAtRef.current
         ? `?after=${encodeURIComponent(lastMessageAtRef.current)}`
         : '';
@@ -589,6 +713,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       if (!res.ok) return false;
 
       const data = await res.json();
+      const rttMs = Math.min(3000, Math.max(0, (typeof performance !== 'undefined' ? performance.now() : Date.now()) - reqStart));
+      if (data?.serverTime) {
+        serverClockOffsetRef.current = new Date(data.serverTime).getTime() + rttMs / 2 - Date.now();
+      }
       if (data.status === 'closed' || !data.room) {
         setRoomStatus('closed');
         return true;
@@ -596,33 +724,54 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
 
       setRoomStatus('active');
       isHostRef.current = Boolean(data.room.isHost);
+      const remoteSeq = Number(data.room.playback?.seq) || 0;
+      if (remoteSeq > hostSeqRef.current) hostSeqRef.current = remoteSeq;
       setRoom(data.room);
 
-      // Viewer sync: provider + episode + playback
+      // Viewer sync: provider (never downgrade active HLS to iframe) + server + episode + playback
       if (!data.room.isHost) {
-        if (
-          data.room.provider &&
-          ['nguonc', 'kkphim'].includes(data.room.provider) &&
-          data.room.provider !== selectedProvider &&
-          movie?.provider !== data.room.provider
-        ) {
-          setSelectedProvider(data.room.provider);
+        const remoteProvider = data.room.provider;
+        const viewerHasHls = Boolean(movie && movieHasM3u8(movie));
+        const shouldSwitchProvider = Boolean(
+          remoteProvider &&
+          ['nguonc', 'kkphim'].includes(remoteProvider) &&
+          remoteProvider !== selectedProvider &&
+          movie?.provider !== remoteProvider &&
+          (remoteProvider === 'kkphim' || !viewerHasHls)
+        );
+        if (shouldSwitchProvider) {
+          setSelectedProvider(remoteProvider);
         }
 
-        let switchedEpisode = false;
-        if (data.room.episodeSlug && servers.length > 0) {
+        let switchedSource = false;
+        if (servers.length > 0 && (data.room.episodeSlug || data.room.serverName)) {
           const currentMatchKey = normalizeEpisodeMatchKey(currentEp?.name || currentEp?.slug || '');
-          const remoteMatchKey = normalizeEpisodeMatchKey(data.room.episodeSlug);
-          if (remoteMatchKey && remoteMatchKey !== currentMatchKey) {
-            const resolved = resolveEpisodeSelection(servers, data.room.episodeSlug, data.room.serverName);
-            setSelectedServer(resolved.serverIndex);
-            setSelectedEpisode(resolved.episodeIndex);
-            setActiveChunk(Math.floor(resolved.episodeIndex / 20));
-            switchedEpisode = true;
-            toast(`Chủ phòng đã chuyển sang tập ${data.room.episodeSlug}`);
+          const remoteMatchKey = normalizeEpisodeMatchKey(data.room.episodeSlug || '');
+          const currentServerName = (servers[selectedServer]?.server_name || '').trim().toLowerCase();
+          const remoteServerName = (data.room.serverName || '').trim().toLowerCase();
+          const episodeChanged = Boolean(remoteMatchKey && remoteMatchKey !== currentMatchKey);
+          const serverChanged = Boolean(remoteServerName && currentServerName && remoteServerName !== currentServerName);
+
+          if (episodeChanged || serverChanged) {
+            const resolved = resolveEpisodeSelection(
+              servers,
+              data.room.episodeSlug || currentEp?.name || '',
+              data.room.serverName || ''
+            );
+            if (resolved.serverIndex !== selectedServer || resolved.episodeIndex !== selectedEpisode) {
+              setSelectedServer(resolved.serverIndex);
+              setSelectedEpisode(resolved.episodeIndex);
+              setActiveChunk(Math.floor(resolved.episodeIndex / 20));
+              switchedSource = true;
+              if (episodeChanged) {
+                toast(`Chủ phòng đã chuyển sang tập ${data.room.episodeSlug}`);
+              } else if (serverChanged) {
+                toast(`Chủ phòng đã đổi máy chủ sang ${data.room.serverName}`);
+              }
+            }
           }
         }
-        syncViewerVideo(data.room.playback, data.serverTime, { force: switchedEpisode });
+        syncViewerVideo(data.room.playback, data.serverTime, { force: switchedSource, rttMs });
       }
 
       // Messages + Danmaku
@@ -641,6 +790,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
           setMessages((prev) => [...prev, ...fresh].slice(-MAX_CHAT_ITEMS));
           if (initializedMessagesRef.current) {
             enqueueDanmaku(fresh);
+            if (!chatOpenRef.current) {
+              setUnreadCount((prev) => prev + fresh.length);
+            }
           }
         }
       }
@@ -739,9 +891,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     }, true);
   }, [isHost, selectedServer, servers, currentEp?.name, scheduleHostPatch]);
 
-  // Send chat / danmaku message
-  const handleSendMessage = useCallback(async () => {
-    const content = draft.trim();
+  // Send chat / danmaku message (supports optional overrideContent for quick emoji reactions)
+  const handleSendMessage = useCallback(async (overrideContent) => {
+    const isOverride = typeof overrideContent === 'string';
+    const content = (isOverride ? overrideContent : draft).trim();
     if (!content || isSending || roomStatus !== 'active') return;
     if (content.length > 200) {
       toast.error('Bình luận tối đa 200 ký tự.');
@@ -773,7 +926,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         setMessages((prev) => [...prev, data.message].slice(-MAX_CHAT_ITEMS));
         enqueueDanmaku([data.message]);
       }
-      setDraft('');
+      if (!isOverride) setDraft('');
       setSendError('');
     } catch {
       const msg = 'Mất kết nối mạng, chưa gửi được bình luận.';
@@ -783,6 +936,15 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       setIsSending(false);
     }
   }, [draft, isSending, roomStatus, roomCode, enqueueDanmaku]);
+
+  const handleToggleChat = useCallback(() => {
+    setChatOpen((prev) => {
+      const next = !prev;
+      chatOpenRef.current = next;
+      if (next) setUnreadCount(0);
+      return next;
+    });
+  }, []);
 
   // Copy invite link
   const handleCopyInvite = useCallback(async () => {
@@ -820,6 +982,21 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     }
   }, [isHost, isClosingRoom, roomCode]);
 
+  // Host automatically syncs resolved HLS provider back to room so Viewers stay on HLS
+  useEffect(() => {
+    if (!isHost || roomStatus !== 'active' || !movie || !movieHasM3u8(movie)) return;
+    const resolvedProvider = movie.provider;
+    if (!['kkphim', 'nguonc'].includes(resolvedProvider)) return;
+    if (room?.provider === resolvedProvider) return;
+    const syncKey = `${roomCode}:${resolvedProvider}`;
+    if (syncedHostProviderRef.current === syncKey) return;
+    syncedHostProviderRef.current = syncKey;
+    scheduleHostPatch({
+      provider: resolvedProvider,
+      serverName: servers[selectedServer]?.server_name || '',
+    }, true);
+  }, [isHost, roomStatus, movie, room?.provider, roomCode, servers, selectedServer, scheduleHostPatch]);
+
   const handleProviderChange = useCallback((nextProvider) => {
     setSelectedProvider(nextProvider);
     if (isHostRef.current && ['nguonc', 'kkphim', 'auto'].includes(nextProvider)) {
@@ -835,6 +1012,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     if (isHostRef.current || isManualSyncing) return;
     setIsManualSyncing(true);
     try {
+      const reqStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const afterQuery = lastMessageAtRef.current
         ? `?after=${encodeURIComponent(lastMessageAtRef.current)}`
         : '';
@@ -850,9 +1028,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         return;
       }
       const data = await res.json();
+      const rttMs = Math.min(3000, Math.max(0, (typeof performance !== 'undefined' ? performance.now() : Date.now()) - reqStart));
       if (data.room?.playback) {
         setRoom(data.room);
-        await syncViewerVideo(data.room.playback, data.serverTime, { force: true, unmute });
+        await syncViewerVideo(data.room.playback, data.serverTime, { force: true, unmute, rttMs });
         toast.success(unmute ? 'Đã bật tiếng và đồng bộ với chủ phòng!' : 'Đã đồng bộ đúng giây với chủ phòng!');
       }
     } catch {
@@ -936,6 +1115,70 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
 
   const genre = movie?.category?.['2']?.list?.[0]?.name || '';
   const country = movie?.category?.['4']?.list?.[0]?.name || '';
+  const participants = Array.isArray(room?.participants) ? room.participants : [];
+  const viewerCount = Math.max(participants.length, room?.viewerCount || 0);
+  const hostIsPlaying = Boolean(room?.playback?.isPlaying);
+  const initialResumeSeconds = Math.max(0, Number(initialRoomMeta?.playback?.currentTime) || 0);
+
+  // Virtual Watch Clock & 3-2-1 Countdown state for Iframe embed mode
+  const estServerNowMs = embedTickNow;
+  const countdownAtMs = room?.playback?.countdownAt ? new Date(room.playback.countdownAt).getTime() : 0;
+  const countdownRemainingMs = countdownAtMs ? countdownAtMs - estServerNowMs : -9999;
+  const countdownDisplayNumber = countdownRemainingMs > 0 ? Math.ceil(countdownRemainingMs / 1000) : 0;
+  const showPlayNowFlash = countdownAtMs > 0 && countdownRemainingMs <= 0 && countdownRemainingMs >= -1400;
+
+  const embedUpdatedAtMs = room?.playback?.updatedAt ? new Date(room.playback.updatedAt).getTime() : estServerNowMs;
+  const embedVirtualTimeSec = hostIsPlaying
+    ? Math.max(0, (Number(room?.playback?.currentTime) || 0) + Math.max(0, (estServerNowMs - embedUpdatedAtMs) / 1000))
+    : Math.max(0, Number(room?.playback?.currentTime) || 0);
+
+  const handleEmbedCountdownPlay = () => {
+    if (!isHost) return;
+    sendHostPatch({
+      isPlaying: true,
+      currentTime: Math.floor(embedVirtualTimeSec),
+      countdownSec: 3.5,
+    });
+    toast('Đang đếm ngược 3-2-1 cho cả phòng cùng bấm Play!');
+  };
+
+  const handleEmbedTogglePause = () => {
+    if (!isHost) return;
+    sendHostPatch({
+      isPlaying: !hostIsPlaying,
+      currentTime: Math.floor(embedVirtualTimeSec),
+      countdownSec: 0,
+    });
+  };
+
+  const handleEmbedNudge = (deltaSec) => {
+    if (!isHost) return;
+    const nextSec = Math.max(0, Math.floor(embedVirtualTimeSec + deltaSec));
+    sendHostPatch({
+      isPlaying: hostIsPlaying,
+      currentTime: nextSec,
+      countdownSec: 0,
+    });
+  };
+
+  const handleEmbedSetClock = (event) => {
+    event.preventDefault();
+    if (!isHost) return;
+    const parsed = parseClockTime(embedClockInput);
+    if (parsed === null) {
+      toast.error('Nhập mốc thời gian dạng MM:SS (VD: 14:30) hoặc HH:MM:SS.');
+      return;
+    }
+    sendHostPatch({
+      isPlaying: hostIsPlaying,
+      currentTime: parsed,
+      countdownSec: 0,
+    });
+    setEmbedClockInput('');
+    toast.success(`Đã cập nhật mốc chung tới ${formatClockTime(parsed)}!`);
+  };
+
+  const alternateProvider = movie?.provider === 'kkphim' ? 'nguonc' : 'kkphim';
 
   const playerOverlay = (
     <>
@@ -947,18 +1190,107 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         onComplete={handleDanmakuComplete}
       />
 
-      {/* Fullscreen Watch Party toggle — keeps Danmaku visible inside fullscreen */}
+      {/* 3-2-1 Synchronized Play Countdown Overlay for Iframe Embed Mode (never blocks clicking iframe Play) */}
+      {playerMode === 'embed' && (countdownDisplayNumber > 0 || showPlayNowFlash) && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-4">
+          <div className="rounded-3xl border border-white/25 bg-black/75 px-7 py-5 text-center backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.7)]">
+            {countdownDisplayNumber > 0 ? (
+              <>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+                  Chuẩn bị bấm Play cùng phòng
+                </p>
+                <p className="mt-1 text-5xl sm:text-6xl font-bold tabular-nums text-white">
+                  {countdownDisplayNumber}
+                </p>
+              </>
+            ) : (
+              <div className="flex items-center gap-2.5 text-emerald-300">
+                <Play className="size-6 fill-current" aria-hidden="true" />
+                <span className="text-xl sm:text-2xl font-bold tracking-wide">BẤM PLAY NGAY!</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Top-right player overlay controls (Fullscreen & Fullscreen Quick Chat) */}
       {playerMode === 'hls' && (
-        <div className="absolute right-2.5 top-2.5 z-30 pointer-events-auto">
+        <div className="absolute right-2.5 top-2.5 z-30 flex items-center gap-2 pointer-events-auto">
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={() => setFsChatOpen((prev) => !prev)}
+              aria-label={fsChatOpen ? 'Ẩn thanh bình luận nhanh' : 'Mở thanh bình luận trôi'}
+              title={fsChatOpen ? 'Ẩn thanh bình luận' : 'Nhắn bình luận trôi'}
+              className={`flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md transition-colors cursor-pointer ${
+                fsChatOpen
+                  ? 'border-white/40 bg-white text-black'
+                  : 'border-white/20 bg-black/55 text-white/90 hover:bg-black/75'
+              }`}
+            >
+              <MessageSquareText className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Bình luận</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Thoát toàn màn hình Xem chung' : 'Toàn màn hình kèm bình luận trôi'}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình kèm chữ trôi'}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-black/55 text-white/90 backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95 cursor-pointer"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-white/20 bg-black/55 text-white/90 backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95 cursor-pointer"
           >
             {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
+        </div>
+      )}
+
+      {/* Floating Fullscreen Danmaku & Reactions Bar */}
+      {isFullscreen && fsChatOpen && playerMode === 'hls' && (
+        <div className="absolute inset-x-0 bottom-16 z-30 flex justify-center px-3 pointer-events-none">
+          <div className="pointer-events-auto w-full max-w-xl rounded-2xl border border-white/20 bg-black/75 p-2.5 backdrop-blur-xl shadow-2xl space-y-2">
+            <div className="flex items-center justify-between gap-1">
+              {QUICK_REACTIONS.map((emoji) => (
+                <button
+                  key={`fs-${emoji}`}
+                  type="button"
+                  disabled={isSending}
+                  onClick={() => handleSendMessage(emoji)}
+                  aria-label={`Thả cảm xúc ${emoji}`}
+                  className="flex h-8 flex-1 items-center justify-center rounded-lg bg-white/[0.08] text-sm hover:bg-white/20 active:scale-90 disabled:opacity-40 cursor-pointer"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSendMessage();
+              }}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={draft}
+                maxLength={200}
+                onChange={(event) => {
+                  if (sendError) setSendError('');
+                  setDraft(event.target.value);
+                }}
+                placeholder="Bắn bình luận trôi ngay trong toàn màn hình…"
+                aria-label="Nhập bình luận toàn màn hình"
+                className="min-h-[40px] flex-1 min-w-0 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white placeholder:text-white/50 focus:border-white/45 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isSending || draft.trim().length === 0}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-black disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                <Send className="size-3.5" aria-hidden="true" />
+                Gửi
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
@@ -994,7 +1326,41 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       className="w-full min-h-[100dvh] bg-transparent text-white font-sans antialiased pb-6"
       style={{ fontFamily: 'var(--font-main)' }}
     >
-      {/* HOST CLOSE ROOM CONFIRMATION DIALOG (SHARED BY DESKTOP BUTTON & MOBILE MENU) */}
+      {/* WATCH PARTY USER GUIDE DIALOG */}
+      <GlassDialog open={guideOpen} onOpenChange={setGuideOpen}>
+        <GlassDialogContent className="text-white max-w-lg">
+          <GlassDialogTitle className="flex items-center gap-2">
+            <HelpCircle className="size-5 text-white/90" aria-hidden="true" />
+            <span>Hướng dẫn Xem chung</span>
+          </GlassDialogTitle>
+          <GlassDialogDescription>
+            Mẹo nhỏ giúp cả phòng xem phim đồng bộ mượt mà nhất.
+          </GlassDialogDescription>
+          <div className="space-y-3 text-xs sm:text-[13px] text-white/80 leading-relaxed pt-1">
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 space-y-1">
+              <p className="font-semibold text-white">1. Mời bạn bè vào phòng</p>
+              <p>Bấm nút <strong>Mời bạn</strong> (hoặc bấm vào mã phòng <strong className="font-mono text-white">{roomCode}</strong>) để copy link gửi bạn bè. Bạn bè chỉ cần mở link hoặc nhập mã 6 ký tự tại mục <strong>Xem chung</strong> trên thanh menu.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 space-y-1">
+              <p className="font-semibold text-white">2. Đồng bộ tiến trình xem (Chế độ HLS)</p>
+              <p><strong>Chủ phòng (Host)</strong> là người điều khiển Phát / Tạm dừng / Tua / Đổi tập. Máy người xem sẽ tự động bắt kịp mượt mà. Nếu trình duyệt chặn âm thanh tự phát, hãy bấm nút <strong>Bấm để bật tiếng &amp; đồng bộ</strong> trên màn hình.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 space-y-1">
+              <p className="font-semibold text-white">3. Khi phim chỉ có nguồn Iframe</p>
+              <p>Chủ phòng có thể bấm <strong>Thử nguồn KKPhim/NguonC</strong> để tìm bản HLS, hoặc dùng nút <strong>Cùng bấm Play (3-2-1)</strong> và <strong>Đặt mốc (MM:SS)</strong> ngay dưới video để cả phòng bấm Play khớp cùng một nhịp.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 space-y-1">
+              <p className="font-semibold text-white">4. Bình luận trôi &amp; Toàn màn hình</p>
+              <p>Gõ bình luận hoặc bấm các nút cảm xúc nhanh (❤️ 😂 🔥 😱 👏 😭) để bắn chữ trôi lên màn hình. Khi bật <strong>Toàn màn hình</strong>, bấm nút <strong>Bình luận</strong> ở góc phải trên để nhắn tin mà không cần thoát.</p>
+            </div>
+          </div>
+          <GlassDialogFooter>
+            <GlassDialogClose variant="quiet">Đã hiểu</GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+
+      {/* HOST CLOSE ROOM CONFIRMATION DIALOG (SHARED BY DESKTOP & MOBILE MENU) */}
       {isHost && (
         <GlassDialog alert open={closeDialogOpen} onOpenChange={setCloseDialogOpen}>
           <GlassDialogContent>
@@ -1012,91 +1378,145 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         </GlassDialog>
       )}
 
-      {/* DESKTOP & TABLET TOP BAR (SINGLE ROW ON DESKTOP, ZERO LAYOUT SHIFT) */}
-      <div className="max-w-[1720px] mx-auto pt-1 md:pt-2 pb-3 md:pb-4 space-y-2.5">
-        <div className="hidden md:flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
+      {/* COMPACT CINEMA TOP BAR (SINGLE UNIFIED ROW ON DESKTOP — MAXIMIZES VIDEO AREA) */}
+      <div className="max-w-[1720px] mx-auto pt-1 pb-2.5 md:pb-3">
+        <div className="hidden md:flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <GlassButton
               asChild
-              size="md"
+              size="sm"
               material="tinted"
-              className="min-h-[44px] bg-white/10 text-white"
+              aria-label="Quay lại xem thường"
+              title="Quay lại xem thường"
+              className="min-h-[38px] min-w-[38px] !px-0 justify-center bg-white/10 text-white shrink-0"
               icon={<ArrowLeft className="size-4" />}
             >
-              <Link href={returnWatchUrl}>Xem thường</Link>
+              <Link href={returnWatchUrl} />
             </GlassButton>
 
-            <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-3 text-xs font-semibold tracking-wider text-white">
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-              <span className="font-mono">{roomCode}</span>
-            </span>
+            <div className="min-w-0 flex items-baseline gap-2">
+              <h1 className="truncate text-base lg:text-lg font-semibold text-white">
+                {movie?.name || room?.movieName || 'Đang tải phim…'}
+              </h1>
+              {epName && (
+                <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55 shrink-0">
+                  Tập {epName}
+                </span>
+              )}
+            </div>
 
-            <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 text-xs font-medium text-white/85 max-w-[200px]">
+            <button
+              type="button"
+              onClick={handleCopyInvite}
+              title="Bấm để sao chép link mời"
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-2.5 text-[11px] font-semibold font-mono tracking-wider text-white/95 hover:bg-white/12 transition-colors shrink-0 cursor-pointer"
+            >
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              {roomCode}
+            </button>
+
+            {viewerCount > 0 && (
+              <span
+                title={participants.map((p) => p.name).join(', ')}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 text-[11px] font-medium text-white/85 shrink-0"
+              >
+                <Users className="size-3.5 text-emerald-300" aria-hidden="true" />
+                <span className="tabular-nums">{viewerCount} đang xem</span>
+              </span>
+            )}
+
+            <span className="hidden xl:inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-[11px] text-white/75 shrink-0">
               {isHost ? (
                 <>
-                  <Crown className="size-3.5 text-amber-300 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Chủ phòng</span>
+                  <Crown className="size-3 text-amber-300" aria-hidden="true" />
+                  <span>Bạn là Host</span>
                 </>
               ) : (
                 <>
-                  <Users className="size-3.5 text-white/70 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Host: {room?.hostName || 'Chủ phòng'}</span>
+                  <span
+                    className={`size-1.5 rounded-full ${hostIsPlaying ? 'bg-emerald-400' : 'bg-amber-300'}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {hostIsPlaying
+                      ? syncDriftSec !== null && syncDriftSec <= VIEWER_SYNC_OK_SEC
+                        ? `Khớp ${syncDriftSec}s`
+                        : syncDriftSec !== null
+                          ? `Đang bắt kịp (${syncDriftSec}s)`
+                          : `Đang đồng bộ theo ${room?.hostName || 'Host'}`
+                      : `${room?.hostName || 'Host'} đang tạm dừng`}
+                  </span>
                 </>
               )}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {!isHost && playerMode === 'hls' && (
               <GlassButton
-                size="md"
+                size="sm"
                 material="tinted"
                 disabled={isManualSyncing}
                 onClick={() => handleManualViewerSync({ unmute: true })}
-                className="min-h-[44px] bg-white text-black"
-                icon={<RefreshCw className={`size-4 ${isManualSyncing ? 'animate-spin' : ''}`} />}
+                className="min-h-[38px] bg-white text-black"
+                icon={<RefreshCw className={`size-3.5 ${isManualSyncing ? 'animate-spin' : ''}`} />}
               >
-                Đồng bộ ngay
+                Đồng bộ
               </GlassButton>
             )}
 
             <GlassButton
-              size="md"
+              size="sm"
+              material="tinted"
+              onClick={handleCopyInvite}
+              className="min-h-[38px] bg-white/12 text-white"
+              icon={copiedLink ? <Check className="size-3.5 text-emerald-300" /> : <Link2 className="size-3.5" />}
+            >
+              {copiedLink ? 'Đã copy' : 'Mời bạn'}
+            </GlassButton>
+
+            <GlassButton
+              size="sm"
               material="tinted"
               onClick={toggleDanmaku}
-              className={`min-h-[44px] ${danmakuEnabled ? 'bg-white/15 text-white' : 'bg-white/[0.05] text-white/60'}`}
-              icon={danmakuEnabled ? <MessageSquareText className="size-4" /> : <MessageSquareOff className="size-4" />}
+              className={`min-h-[38px] ${danmakuEnabled ? 'bg-white/15 text-white' : 'bg-white/[0.05] text-white/55'}`}
+              icon={danmakuEnabled ? <MessageSquareText className="size-3.5" /> : <MessageSquareOff className="size-3.5" />}
             >
               Chữ trôi
             </GlassButton>
 
             <GlassButton
-              size="md"
+              size="sm"
               material="tinted"
-              onClick={handleCopyInvite}
-              className="min-h-[44px] bg-white/12 text-white"
-              icon={copiedLink ? <Check className="size-4 text-emerald-300" /> : <Link2 className="size-4" />}
+              onClick={handleToggleChat}
+              className={`min-h-[38px] ${chatOpen ? 'bg-white/15 text-white' : 'bg-white/[0.06] text-white/85'}`}
+              icon={<MessagesSquare className="size-3.5" />}
             >
-              {copiedLink ? 'Đã copy' : 'Copy link'}
+              <span>{chatOpen ? 'Ẩn chat' : 'Chat'}</span>
+              {!chatOpen && unreadCount > 0 && (
+                <span className="ml-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-black tabular-nums">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </GlassButton>
 
             <GlassButton
-              size="md"
+              size="sm"
               material="tinted"
-              onClick={() => setChatOpen((prev) => !prev)}
-              className={`min-h-[44px] ${chatOpen ? 'bg-white/15 text-white' : 'bg-white/[0.05] text-white/80'}`}
-              icon={<MessagesSquare className="size-4" />}
-            >
-              {chatOpen ? 'Thu gọn chat' : 'Mở chat'}
-            </GlassButton>
+              onClick={() => setGuideOpen(true)}
+              aria-label="Hướng dẫn xem chung"
+              title="Hướng dẫn xem chung"
+              className="min-h-[38px] min-w-[38px] !px-0 justify-center bg-white/[0.06] text-white/80"
+              icon={<HelpCircle className="size-4" />}
+            />
 
             {isHost && (
               <GlassButton
-                size="md"
+                size="sm"
                 material="tinted"
                 onClick={() => setCloseDialogOpen(true)}
-                className="min-h-[44px] bg-red-500/20 text-red-200 border border-red-400/30"
-                icon={<Power className="size-4" />}
+                className="min-h-[38px] bg-red-500/18 text-red-200 border border-red-400/25"
+                icon={<Power className="size-3.5" />}
               >
                 Đóng phòng
               </GlassButton>
@@ -1104,29 +1524,37 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
           </div>
         </div>
 
-        {/* MOVIE TITLE + EPISODE ROW (COMPACT ON MOBILE) */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-            <h1 className="truncate text-base sm:text-lg md:text-2xl font-semibold">
+        {/* MOBILE COMPACT HEADER ROW (< 768px) */}
+        <div className="flex md:hidden items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+            <h1 className="truncate text-base font-semibold">
               {movie?.name || room?.movieName || 'Đang tải phim…'}
             </h1>
             {epName && (
-              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55 shrink-0">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55 shrink-0">
                 Tập {epName}
               </span>
             )}
           </div>
-          <span className="md:hidden inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-1 text-[11px] font-semibold font-mono text-white/90 shrink-0">
-            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-            {roomCode}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {viewerCount > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.06] px-2 py-1 text-[11px] font-semibold tabular-nums text-emerald-200">
+                <Users className="size-3" aria-hidden="true" />
+                {viewerCount}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-1 text-[11px] font-semibold font-mono text-white/90">
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              {roomCode}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* MAIN RESPONSIVE GRID: DESKTOP 2-COL | TABLET LANDSCAPE 2-COL | MOBILE & TABLET PORTRAIT STICKY VIDEO + CHAT */}
       <div className="wp-main-grid w-full max-w-[1720px] mx-auto" data-chat-open={chatOpen ? 'true' : 'false'}>
-        {/* LEFT / TOP COLUMN: STICKY VIDEO + MOBILE THUMB BAR + QUICK DANMAKU + EPISODES */}
-        <div className="min-w-0 w-full space-y-3.5 md:space-y-4">
+        {/* LEFT / TOP COLUMN: STICKY VIDEO + MOBILE THUMB BAR + COLLAPSED QUICK DANMAKU + EPISODES */}
+        <div className="min-w-0 w-full space-y-3 md:space-y-3.5">
           <div className="wp-player-sticky rounded-xl bg-black shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
             {isLoadingMovie || !movie ? (
               <div className="w-full aspect-video rounded-xl border border-white/10 bg-white/[0.04] flex items-center justify-center gap-2 text-sm text-white/70">
@@ -1139,7 +1567,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 currentEp={currentEp}
                 epName={epName}
                 loginHref={loginHref}
-                resumeSeconds={0}
+                resumeSeconds={initialResumeSeconds}
                 overlay={playerOverlay}
                 frameRef={playerFrameRef}
                 onVideoElement={handleVideoElement}
@@ -1201,9 +1629,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             <GlassDropdownMenu tempo="quick">
               <GlassDropdownMenuTrigger
                 aria-label="Thêm tùy chọn phòng"
-                className="min-h-[44px] min-w-[44px] !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.12] !text-white shrink-0"
+                className="min-h-[44px] min-w-[44px] !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.12] !text-white shrink-0 relative"
               >
                 <MoreHorizontal className="size-4" />
+                {!chatOpen && unreadCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                )}
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="end" className="w-56">
                 <GlassDropdownMenuItem onSelect={handleCopyInvite}>
@@ -1212,8 +1643,11 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                     <span className="font-mono font-semibold">{roomCode}</span>
                   </span>
                 </GlassDropdownMenuItem>
-                <GlassDropdownMenuItem onSelect={() => setChatOpen((prev) => !prev)}>
-                  {chatOpen ? 'Thu gọn khung chat' : `Mở khung chat (${messages.length})`}
+                <GlassDropdownMenuItem onSelect={handleToggleChat}>
+                  {chatOpen ? 'Thu gọn khung chat' : `Mở khung chat${unreadCount > 0 ? ` (${unreadCount} mới)` : ''}`}
+                </GlassDropdownMenuItem>
+                <GlassDropdownMenuItem onSelect={() => setGuideOpen(true)}>
+                  Hướng dẫn xem chung
                 </GlassDropdownMenuItem>
                 <GlassDropdownMenuItem onSelect={() => { window.location.href = returnWatchUrl; }}>
                   Chuyển sang xem thường
@@ -1233,64 +1667,173 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             </GlassDropdownMenu>
           </div>
 
-          {/* QUICK DANMAKU BAR (SHOWN ON DESKTOP/TABLET, OR ON MOBILE WHEN CHAT IS COLLAPSED) */}
-          <div className={`${chatOpen ? 'hidden md:flex' : 'flex'} cinema-panel rounded-2xl p-3 flex-col sm:flex-row items-stretch sm:items-center gap-2.5`}>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                handleSendMessage();
-              }}
-              className="flex items-center gap-2 flex-1 min-w-0"
-            >
-              <input
-                type="text"
-                value={draft}
-                maxLength={200}
-                onChange={(event) => {
-                  if (sendError) setSendError('');
-                  setDraft(event.target.value);
-                }}
-                placeholder="Bắn bình luận trôi lên màn hình…"
-                aria-label="Gửi bình luận trôi nhanh"
-                className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
-              />
+          {/* HOST INVITE CALLOUT (AUTO-HIDES AS SOON AS ANOTHER VIEWER JOINS) */}
+          {isHost && viewerCount <= 1 && (
+            <div className="rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 text-xs text-white/80">
+                <Users className="size-4 text-emerald-300 shrink-0" aria-hidden="true" />
+                <span>
+                  Đang chờ bạn bè vào phòng <strong className="font-mono text-white">{roomCode}</strong> — gửi link để xem đồng bộ cùng nhau!
+                </span>
+              </div>
               <GlassButton
-                type="submit"
-                size="md"
+                size="sm"
                 material="tinted"
-                disabled={isSending || draft.trim().length === 0}
-                className="min-h-[44px] bg-white text-black shrink-0"
-                icon={<Send className="size-4" />}
+                onClick={handleCopyInvite}
+                className="min-h-[34px] bg-white text-black shrink-0"
+                icon={copiedLink ? <Check className="size-3.5 text-emerald-600" /> : <Link2 className="size-3.5" />}
               >
-                Gửi
+                {copiedLink ? 'Đã copy link' : 'Copy link mời'}
               </GlassButton>
-            </form>
-            <div className="text-[11px] text-white/55 px-1 sm:text-right shrink-0">
-              {playerMode === 'embed'
-                ? 'Nguồn iframe: tự bấm Play để khớp giờ'
-                : isHost
-                  ? 'Bạn là Chủ phòng — toàn quyền điều khiển'
-                  : 'Đang tự động đồng bộ theo Chủ phòng'}
-            </div>
-          </div>
-
-          {/* EMBED IFRAME NOTICE */}
-          {playerMode === 'embed' && (
-            <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 leading-relaxed">
-              <strong>Lưu ý nguồn phát:</strong> Tập phim này hiện chỉ có nguồn nhúng <code>iframe</code> (không có link HLS trực tiếp <code>m3u8</code>). Do chính sách bảo mật cross-origin của trình duyệt, tiến độ Play/Pause/Tua không thể tự đồng bộ trên iframe — hãy thử chuyển sang nguồn <strong>KKPhim</strong> nếu có; khung chat và bình luận trôi vẫn hoạt động bình thường.
             </div>
           )}
 
-          {/* ROLE INDICATOR FOR VIEWER */}
-          {movie && !isHost && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs text-white/75 flex items-center justify-between gap-3">
-              <span className="leading-snug">
-                Đang đồng bộ theo Chủ phòng <strong className="text-white">{room?.hostName}</strong>. Nếu bị lệch, bấm <strong>Đồng bộ</strong>.
-              </span>
-              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/12 border border-emerald-400/25 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
-                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                Live Sync
-              </span>
+          {/* QUICK DANMAKU BAR — ONLY SHOWN WHEN CHAT PANEL IS COLLAPSED (ELIMINATES DUPLICATE INPUTS) */}
+          {!chatOpen && (
+            <div className="cinema-panel rounded-2xl p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="flex items-center gap-1 shrink-0">
+                {QUICK_REACTIONS.map((emoji) => (
+                  <button
+                    key={`bar-${emoji}`}
+                    type="button"
+                    disabled={isSending}
+                    onClick={() => handleSendMessage(emoji)}
+                    aria-label={`Thả cảm xúc ${emoji}`}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-sm hover:bg-white/15 active:scale-90 disabled:opacity-40 cursor-pointer"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleSendMessage();
+                }}
+                className="flex items-center gap-2 flex-1 min-w-0"
+              >
+                <input
+                  type="text"
+                  value={draft}
+                  maxLength={200}
+                  onChange={(event) => {
+                    if (sendError) setSendError('');
+                    setDraft(event.target.value);
+                  }}
+                  placeholder="Bắn bình luận trôi lên màn hình…"
+                  aria-label="Gửi bình luận trôi nhanh"
+                  className="min-h-[40px] flex-1 min-w-0 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
+                />
+                <GlassButton
+                  type="submit"
+                  size="sm"
+                  material="tinted"
+                  disabled={isSending || draft.trim().length === 0}
+                  className="min-h-[40px] bg-white text-black shrink-0"
+                  icon={<Send className="size-3.5" />}
+                >
+                  Gửi
+                </GlassButton>
+              </form>
+            </div>
+          )}
+
+          {/* EMBED IFRAME VIRTUAL SYNC BAR (3-2-1 COUNTDOWN + VIRTUAL WATCH CLOCK) */}
+          {playerMode === 'embed' && (
+            <div className="cinema-panel rounded-2xl border border-amber-400/25 bg-amber-500/[0.06] p-3.5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 shrink-0">
+                    <Timer className="size-3.5" aria-hidden="true" />
+                    <span>Chế độ Iframe</span>
+                  </span>
+                  <div className="flex items-center gap-2 text-xs text-white/90">
+                    <span
+                      className={`size-2 rounded-full shrink-0 ${hostIsPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-amber-300'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="text-white/70">Mốc phòng:</span>
+                    <span className="font-mono text-sm font-bold tabular-nums text-white">
+                      {formatClockTime(embedVirtualTimeSec)}
+                    </span>
+                    <span className="text-[11px] text-white/55">
+                      ({hostIsPlaying ? 'Đang chạy' : 'Tạm dừng'})
+                    </span>
+                  </div>
+                </div>
+
+                {isHost && (
+                  <button
+                    type="button"
+                    onClick={() => handleProviderChange(alternateProvider)}
+                    className="rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-white/85 hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+                  >
+                    Thử nguồn {alternateProvider === 'kkphim' ? 'KKPhim' : 'NguonC'} (tìm HLS)
+                  </button>
+                )}
+              </div>
+
+              {isHost ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <GlassButton
+                    size="sm"
+                    material="tinted"
+                    onClick={handleEmbedCountdownPlay}
+                    className="min-h-[38px] bg-white text-black"
+                    icon={<Play className="size-3.5 fill-current" />}
+                  >
+                    Cùng bấm Play (3-2-1)
+                  </GlassButton>
+
+                  <GlassButton
+                    size="sm"
+                    material="tinted"
+                    onClick={handleEmbedTogglePause}
+                    className="min-h-[38px] bg-white/12 text-white"
+                    icon={hostIsPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+                  >
+                    {hostIsPlaying ? 'Tạm dừng mốc' : 'Chạy tiếp mốc'}
+                  </GlassButton>
+
+                  <div className="inline-flex items-center rounded-full border border-white/12 bg-white/[0.05] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => handleEmbedNudge(-10)}
+                      className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/12 cursor-pointer"
+                    >
+                      -10s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleEmbedNudge(10)}
+                      className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/12 cursor-pointer"
+                    >
+                      +10s
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleEmbedSetClock} className="flex items-center gap-1.5 ml-auto">
+                    <input
+                      type="text"
+                      value={embedClockInput}
+                      onChange={(event) => setEmbedClockInput(event.target.value)}
+                      placeholder="VD: 14:30"
+                      aria-label="Đặt mốc thời gian phòng"
+                      className="h-[36px] w-24 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-mono text-white placeholder:font-sans placeholder:text-white/40 focus:border-white/35 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="h-[36px] rounded-full border border-white/18 bg-white/12 px-3 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer shrink-0"
+                    >
+                      Đặt mốc
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <p className="text-xs text-white/75 leading-relaxed">
+                  Nguồn phim này dùng <strong>iframe</strong> nên trình duyệt không tự kéo giây được. Hãy kéo thanh video tới mốc <strong className="font-mono text-white">{formatClockTime(embedVirtualTimeSec)}</strong> hoặc chờ Chủ phòng bấm <strong>Đếm ngược 3-2-1</strong> để cùng Play nhé!
+                </p>
+              )}
             </div>
           )}
 
@@ -1299,15 +1842,17 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             <div className="wp-chat-stacked">
               <WatchPartyChat
                 messages={messages}
+                participants={participants}
                 hostId={room?.hostId}
                 currentUserId={currentUserId}
                 draft={draft}
                 onDraftChange={setDraft}
                 onSend={handleSendMessage}
+                onQuickReaction={handleSendMessage}
                 isSending={isSending}
                 sendError={sendError}
                 onClearError={() => setSendError('')}
-                onClose={() => setChatOpen(false)}
+                onClose={handleToggleChat}
               />
             </div>
           )}
@@ -1349,15 +1894,17 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
           <aside className="wp-chat-aside min-w-0 w-full sticky top-[calc(var(--header-clearance)+16px)]">
             <WatchPartyChat
               messages={messages}
+              participants={participants}
               hostId={room?.hostId}
               currentUserId={currentUserId}
               draft={draft}
               onDraftChange={setDraft}
               onSend={handleSendMessage}
+              onQuickReaction={handleSendMessage}
               isSending={isSending}
               sendError={sendError}
               onClearError={() => setSendError('')}
-              onClose={() => setChatOpen(false)}
+              onClose={handleToggleChat}
             />
           </aside>
         )}
