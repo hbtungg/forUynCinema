@@ -827,60 +827,138 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 
 /* ========================================================================= */
-/* AVATAR FRAMES — LIGHTWEIGHT PURE CSS RINGS & LIMITED EFFECTS              */
+/* AVATAR FRAMES — ANIMATED SPINNING, SPARKLING & BLINKING CSS RINGS         */
 /* ========================================================================= */
-@keyframes uyn-frame-spin {
-  0% { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
+@keyframes uyn-ring-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
-@keyframes uyn-frame-pulse {
+@keyframes uyn-frame-silver-pulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(226, 232, 240, 0.45), 0 0 14px rgba(148, 163, 184, 0.25); }
+  50% { box-shadow: 0 0 12px rgba(255, 255, 255, 0.85), 0 0 22px rgba(186, 230, 253, 0.5); }
+}
+
+@keyframes uyn-frame-neon-blink {
+  0%, 100% { box-shadow: 0 0 8px rgba(34, 211, 238, 0.85), 0 0 20px rgba(168, 85, 247, 0.55); }
+  45% { box-shadow: 0 0 14px rgba(236, 72, 153, 0.95), 0 0 26px rgba(34, 211, 238, 0.75); }
+  55% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.5), 0 0 12px rgba(236, 72, 153, 0.4); }
+}
+
+@keyframes uyn-frame-fire-blink {
+  0%, 100% { box-shadow: 0 0 8px rgba(249, 115, 22, 0.85), 0 0 18px rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 16px rgba(253, 224, 71, 0.95), 0 0 28px rgba(249, 115, 22, 0.85); }
+}
+
+@keyframes uyn-frame-gold-blink {
+  0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.7), 0 0 18px rgba(245, 158, 11, 0.4); }
+  50% { box-shadow: 0 0 16px rgba(254, 240, 138, 0.98), 0 0 28px rgba(250, 204, 21, 0.75); }
+}
+
+@keyframes uyn-frame-noel-blink {
+  0%, 100% { box-shadow: 0 0 10px rgba(34, 197, 94, 0.9), 0 0 22px rgba(239, 68, 68, 0.65); }
+  50% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.95), 0 0 26px rgba(253, 224, 71, 0.75); }
+}
+
+@keyframes uyn-frame-admin-blink {
+  0% { box-shadow: 0 0 10px rgba(253, 224, 71, 0.9), 0 0 22px rgba(255, 42, 133, 0.65); }
+  33% { box-shadow: 0 0 14px rgba(0, 240, 255, 0.95), 0 0 26px rgba(168, 85, 247, 0.7); }
+  66% { box-shadow: 0 0 14px rgba(244, 114, 182, 0.95), 0 0 26px rgba(74, 222, 128, 0.7); }
+  100% { box-shadow: 0 0 10px rgba(253, 224, 71, 0.9), 0 0 22px rgba(255, 42, 133, 0.65); }
+}
+
+@keyframes uyn-frame-royal-love-blink {
   0%, 100% {
-    box-shadow: 0 0 8px rgba(244, 114, 182, 0.75), 0 0 18px rgba(253, 224, 71, 0.45);
+    box-shadow:
+      0 0 10px rgba(255, 105, 180, 0.95),
+      0 0 22px rgba(253, 224, 71, 0.75),
+      0 0 34px rgba(244, 63, 94, 0.55);
   }
-  50% {
-    box-shadow: 0 0 14px rgba(253, 224, 71, 0.9), 0 0 26px rgba(244, 114, 182, 0.7);
+  35% {
+    box-shadow:
+      0 0 16px rgba(254, 240, 138, 1),
+      0 0 30px rgba(255, 105, 180, 0.9),
+      0 0 42px rgba(232, 121, 249, 0.65);
   }
+  70% {
+    box-shadow:
+      0 0 14px rgba(255, 255, 255, 0.95),
+      0 0 26px rgba(244, 114, 182, 0.9),
+      0 0 38px rgba(253, 224, 71, 0.6);
+  }
+}
+
+.uyn-avatar-ring {
+  will-change: transform;
 }
 
 .uyn-frame-silver-moon {
-  background: conic-gradient(from 0deg, #94a3b8, #f8fafc, #cbd5e1, #e2e8f0, #94a3b8);
-  box-shadow: 0 0 10px rgba(226, 232, 240, 0.45);
+  animation: uyn-frame-silver-pulse 2.2s ease-in-out infinite;
+}
+.uyn-frame-silver-moon .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #64748b, #ffffff, #cbd5e1, #f8fafc, #64748b);
+  animation: uyn-ring-rotate 3.8s linear infinite;
 }
 
 .uyn-frame-neon-cinema {
-  background: conic-gradient(from 45deg, #22d3ee, #a855f7, #ec4899, #22d3ee);
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.55), 0 0 20px rgba(168, 85, 247, 0.35);
+  animation: uyn-frame-neon-blink 1.6s ease-in-out infinite;
+}
+.uyn-frame-neon-cinema .uyn-avatar-ring {
+  background: conic-gradient(from 45deg, #22d3ee, #a855f7, #ec4899, #ffffff, #22d3ee);
+  animation: uyn-ring-rotate 2.6s linear infinite;
 }
 
 .uyn-frame-streak-fire {
-  background: conic-gradient(from 0deg, #ef4444, #f97316, #fde047, #f97316, #ef4444);
-  box-shadow: 0 0 12px rgba(249, 115, 22, 0.65), 0 0 22px rgba(239, 68, 68, 0.4);
+  animation: uyn-frame-fire-blink 1.2s ease-in-out infinite;
+}
+.uyn-frame-streak-fire .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #dc2626, #f97316, #fde047, #ffffff, #f97316, #dc2626);
+  animation: uyn-ring-rotate 2.2s linear infinite;
 }
 
 .uyn-frame-golden-legend {
-  background: conic-gradient(from 0deg, #b45309, #fde047, #ffffff, #f59e0b, #b45309);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65), 0 0 22px rgba(245, 158, 11, 0.35);
+  animation: uyn-frame-gold-blink 1.8s ease-in-out infinite;
+}
+.uyn-frame-golden-legend .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #92400e, #fbbf24, #fef08a, #ffffff, #f59e0b, #92400e);
+  animation: uyn-ring-rotate 2.8s linear infinite;
 }
 
 .uyn-frame-noel-wreath {
-  background: conic-gradient(from 0deg, #16a34a, #ef4444, #fef08a, #22c55e, #ef4444, #16a34a);
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.55), 0 0 20px rgba(239, 68, 68, 0.45);
+  animation: uyn-frame-noel-blink 1.3s ease-in-out infinite;
+}
+.uyn-frame-noel-wreath .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #16a34a, #ef4444, #fef08a, #ffffff, #22c55e, #ef4444, #16a34a);
+  animation: uyn-ring-rotate 3s linear infinite;
+}
+.uyn-frame-noel-wreath .uyn-frame-badge {
+  animation: uyn-icon-bounce 1.2s ease-in-out infinite;
 }
 
 .uyn-frame-admin-sovereign {
-  background: conic-gradient(from 0deg, #fde047, #ff2a85, #00f0ff, #4ade80, #c084fc, #fde047);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.55), 0 0 22px rgba(255, 42, 133, 0.45);
-  animation: uyn-frame-spin 6s linear infinite;
+  animation: uyn-frame-admin-blink 1.6s linear infinite;
+}
+.uyn-frame-admin-sovereign .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #fde047, #ff2a85, #00f0ff, #4ade80, #c084fc, #ffffff, #fde047);
+  animation: uyn-ring-rotate 2s linear infinite;
+}
+.uyn-frame-admin-sovereign .uyn-frame-badge {
+  animation: uyn-icon-bounce 0.9s ease-in-out infinite;
 }
 
 /* Supreme #1 Avatar Frame: "Hoàng Hậu Hoa Hồng" (Vợ iu của Tùng) */
 .uyn-frame-vo-iu-tung {
-  background: conic-gradient(from 0deg, #ff69b4, #fde047, #ffffff, #f472b6, #e879f9, #ff69b4);
-  animation: uyn-frame-pulse 2s ease-in-out infinite;
+  animation: uyn-frame-royal-love-blink 1.5s ease-in-out infinite;
+}
+.uyn-frame-vo-iu-tung .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #ff2a85, #fde047, #ffffff, #f472b6, #e879f9, #fef08a, #ff2a85);
+  animation: uyn-ring-rotate 2.2s linear infinite;
 }
 .uyn-frame-vo-iu-tung .uyn-frame-badge {
-  animation: uyn-heart-beat 1.4s ease-in-out infinite;
+  animation: uyn-heart-beat 1.2s ease-in-out infinite;
+}
+.uyn-frame-vo-iu-tung .uyn-frame-bottom-badge {
+  animation: uyn-heart-beat 1.2s ease-in-out 0.35s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -890,7 +968,9 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   .uyn-title-badge .uyn-title-icon,
   .uyn-noel-snow,
   .uyn-avatar-frame,
-  .uyn-frame-badge {
+  .uyn-avatar-ring,
+  .uyn-frame-badge,
+  .uyn-frame-bottom-badge {
     animation: none !important;
   }
 }
