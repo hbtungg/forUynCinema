@@ -10,7 +10,8 @@ import {
   ThemeInput as GlassInput,
 } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
-import { LIMITED_TITLE_LIST } from '@/lib/gamification';
+import UserAvatar from '@/components/UserAvatar';
+import { LIMITED_FRAME_LIST, LIMITED_TITLE_LIST } from '@/lib/gamification';
 
 function AdminUsersContent() {
   const searchParams = useSearchParams();
@@ -38,7 +39,59 @@ function AdminUsersContent() {
   const [grantMessage, setGrantMessage] = useState('');
   const [autoEquipLimited, setAutoEquipLimited] = useState(true);
   const [grantingTitleId, setGrantingTitleId] = useState(null);
+  const [grantingFrameId, setGrantingFrameId] = useState(null);
   const [titleFeedback, setTitleFeedback] = useState(null);
+
+  const handleToggleLimitedFrame = async (frameId, hasFrame) => {
+    if (!selectedUser || grantingFrameId) return;
+    setGrantingFrameId(frameId);
+    setTitleFeedback(null);
+    try {
+      const action = hasFrame ? 'revoke' : 'grant';
+      const res = await fetch('/api/admin/users/frames', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: selectedUser.id,
+          frameId,
+          action,
+          autoEquip: autoEquipLimited,
+          message: grantMessage.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Không thể cập nhật khung avatar');
+      }
+
+      const patchUser = (u) =>
+        u.id === selectedUser.id
+          ? {
+              ...u,
+              grantedFrameIds: data.grantedFrameIds,
+              equippedFrameId: data.equippedFrameId,
+            }
+          : u;
+
+      setUsers((prev) => prev.map(patchUser));
+      setSelectedUser((prev) => (prev ? patchUser(prev) : prev));
+      if (action === 'grant') setGrantMessage('');
+      setTitleFeedback({
+        type: 'success',
+        message:
+          action === 'grant'
+            ? 'Đã trao Khung Avatar Limited & gửi thông báo tới thành viên!'
+            : 'Đã thu hồi Khung Avatar Limited.',
+      });
+    } catch (error) {
+      setTitleFeedback({
+        type: 'error',
+        message: error?.message || 'Lỗi khi cập nhật khung avatar.',
+      });
+    } finally {
+      setGrantingFrameId(null);
+    }
+  };
 
   const handleToggleLimitedTitle = async (titleId, hasTitle) => {
     if (!selectedUser || grantingTitleId) return;
@@ -645,6 +698,42 @@ function AdminUsersContent() {
                           }`}
                         >
                           {busy ? 'Đang xử lý...' : hasTitle ? 'Thu hồi' : 'Trao & Thông báo'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 space-y-2 border-t border-white/[0.04]">
+                  <p className="text-[9px] font-semibold text-cyan-300 uppercase tracking-widest pl-0.5">
+                    🖼️ Khung Avatar Limited (Chỉ Admin thấy)
+                  </p>
+                  {LIMITED_FRAME_LIST.map((frame) => {
+                    const hasFrame = Array.isArray(selectedUser.grantedFrameIds) && selectedUser.grantedFrameIds.includes(frame.id);
+                    const busy = grantingFrameId === frame.id;
+                    return (
+                      <div
+                        key={frame.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <UserAvatar name={selectedUser.name || 'U'} frameId={frame.id} size="sm" />
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold text-white truncate">{frame.label}</p>
+                            <p className="text-[10px] text-zinc-500 truncate max-w-[180px]">{frame.description}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleToggleLimitedFrame(frame.id, hasFrame)}
+                          className={`shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-semibold transition-all disabled:opacity-50 ${
+                            hasFrame
+                              ? 'bg-rose-500/15 border border-rose-400/35 text-rose-300 hover:bg-rose-500/25'
+                              : 'bg-cyan-500/20 border border-cyan-400/40 text-cyan-100 hover:bg-cyan-500/30'
+                          }`}
+                        >
+                          {busy ? 'Đang xử lý...' : hasFrame ? 'Thu hồi' : 'Trao & Thông báo'}
                         </button>
                       </div>
                     );

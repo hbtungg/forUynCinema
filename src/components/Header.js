@@ -68,9 +68,12 @@ function Header() {
       setUnreadCount(data.unreadCount || 0);
       setNoelClaimedToday(Boolean(data.noelGiftClaimedToday));
 
-      // Pop celebratory toast for any unread Limited title grants not yet announced this session
+      // Pop celebratory toast for any unread Limited title or avatar frame grants
       const freshGrants = list.filter(
-        (n) => !n.read && n.type === 'limited_title_granted' && !announcedNotifIdsRef.current.has(n.id)
+        (n) =>
+          !n.read &&
+          (n.type === 'limited_title_granted' || n.type === 'limited_frame_granted') &&
+          !announcedNotifIdsRef.current.has(n.id)
       );
       if (freshGrants.length > 0) {
         freshGrants.forEach((n) => announcedNotifIdsRef.current.add(n.id));
@@ -78,10 +81,13 @@ function Header() {
           new CustomEvent('uyn:achievement-unlocked', {
             detail: freshGrants.map((n) => ({
               kind: 'limited_title',
-              badgeHeading: 'Quà tặng Danh Hiệu Limited!',
-              name: n.titleLabel || 'Danh hiệu mới',
+              badgeHeading:
+                n.type === 'limited_frame_granted'
+                  ? 'Quà tặng Khung Avatar Limited!'
+                  : 'Quà tặng Danh Hiệu Limited!',
+              name: n.frameLabel || n.titleLabel || 'Quà tặng Limited',
               description: n.message,
-              titleId: n.titleId,
+              titleId: n.titleId || null,
             })),
           })
         );

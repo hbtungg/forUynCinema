@@ -19,6 +19,8 @@ const USER_LIST_PROJECTION = {
   createdAt: 1,
   'gamification.grantedTitleIds': 1,
   'gamification.equippedTitleId': 1,
+  'gamification.grantedFrameIds': 1,
+  'gamification.equippedFrameId': 1,
 };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALLOWED_ROLES = new Set(['user', 'admin']);
@@ -43,6 +45,10 @@ function formatUser(user, now) {
       ? user.gamification.grantedTitleIds
       : [],
     equippedTitleId: user.gamification?.equippedTitleId || null,
+    grantedFrameIds: Array.isArray(user.gamification?.grantedFrameIds)
+      ? user.gamification.grantedFrameIds
+      : [],
+    equippedFrameId: user.gamification?.equippedFrameId || null,
   };
 }
 

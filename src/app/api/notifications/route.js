@@ -33,6 +33,8 @@ export async function GET(request) {
       type: doc.type || 'info',
       titleId: doc.titleId || null,
       titleLabel: doc.titleLabel || null,
+      frameId: doc.frameId || null,
+      frameLabel: doc.frameLabel || null,
       message: doc.message || '',
       grantedBy: doc.grantedBy || null,
       read: Boolean(doc.read),

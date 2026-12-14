@@ -37,6 +37,7 @@ export async function PATCH(req) {
     const db = await getDb();
     const result = await updateUserGamificationSettings(db, email, {
       equippedTitleId: body?.equippedTitleId,
+      equippedFrameId: body?.equippedFrameId,
       hideFromLeaderboard: body?.hideFromLeaderboard,
     });
 

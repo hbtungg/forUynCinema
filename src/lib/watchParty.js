@@ -159,6 +159,7 @@ export function serializeMessage(doc) {
     userId: doc.userId,
     userName: doc.userName || 'Thành viên',
     userTitleId: doc.userTitleId || null,
+    userFrameId: doc.userFrameId || null,
     isAdmin: Boolean(doc.isAdmin),
     content: doc.content,
     danmakuStyle: sanitizeDanmakuStyle(doc.danmakuStyle),

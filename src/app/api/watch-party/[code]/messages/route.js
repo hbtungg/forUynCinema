@@ -87,6 +87,7 @@ export async function POST(req, { params }) {
       userId: user.id,
       userName: user.name,
       userTitleId: gamResult.equippedTitleId || null,
+      userFrameId: gamResult.equippedFrameId || null,
       isAdmin: Boolean(gamResult.isAdmin),
       content,
       danmakuStyle: sanitizeDanmakuStyle(body?.danmakuStyle),

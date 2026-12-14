@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Clock, Crown, Flame, Medal, Sparkles, Trophy, User } from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
+import UserAvatar from '@/components/UserAvatar';
 import { formatWatchDuration } from '@/lib/gamification';
 
 const PERIODS = [
@@ -222,9 +223,12 @@ export default function LeaderboardPage() {
                     <span className="w-8 shrink-0 text-center font-mono text-xs font-bold text-white/50">
                       #{entry.rank}
                     </span>
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/10 font-mono text-xs font-bold text-white uppercase">
-                      {entry.name.charAt(0)}
-                    </div>
+                    <UserAvatar
+                      name={entry.name}
+                      frameId={entry.equippedFrameId || null}
+                      size="sm"
+                      isAdmin={entry.isAdmin}
+                    />
                     <div className="min-w-0 flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white truncate">
                         {entry.name}

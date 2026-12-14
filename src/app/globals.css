@@ -826,12 +826,71 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-noel-fall 14s linear infinite;
 }
 
+/* ========================================================================= */
+/* AVATAR FRAMES — LIGHTWEIGHT PURE CSS RINGS & LIMITED EFFECTS              */
+/* ========================================================================= */
+@keyframes uyn-frame-spin {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes uyn-frame-pulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(244, 114, 182, 0.75), 0 0 18px rgba(253, 224, 71, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(253, 224, 71, 0.9), 0 0 26px rgba(244, 114, 182, 0.7);
+  }
+}
+
+.uyn-frame-silver-moon {
+  background: conic-gradient(from 0deg, #94a3b8, #f8fafc, #cbd5e1, #e2e8f0, #94a3b8);
+  box-shadow: 0 0 10px rgba(226, 232, 240, 0.45);
+}
+
+.uyn-frame-neon-cinema {
+  background: conic-gradient(from 45deg, #22d3ee, #a855f7, #ec4899, #22d3ee);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.55), 0 0 20px rgba(168, 85, 247, 0.35);
+}
+
+.uyn-frame-streak-fire {
+  background: conic-gradient(from 0deg, #ef4444, #f97316, #fde047, #f97316, #ef4444);
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.65), 0 0 22px rgba(239, 68, 68, 0.4);
+}
+
+.uyn-frame-golden-legend {
+  background: conic-gradient(from 0deg, #b45309, #fde047, #ffffff, #f59e0b, #b45309);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65), 0 0 22px rgba(245, 158, 11, 0.35);
+}
+
+.uyn-frame-noel-wreath {
+  background: conic-gradient(from 0deg, #16a34a, #ef4444, #fef08a, #22c55e, #ef4444, #16a34a);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.55), 0 0 20px rgba(239, 68, 68, 0.45);
+}
+
+.uyn-frame-admin-sovereign {
+  background: conic-gradient(from 0deg, #fde047, #ff2a85, #00f0ff, #4ade80, #c084fc, #fde047);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.55), 0 0 22px rgba(255, 42, 133, 0.45);
+  animation: uyn-frame-spin 6s linear infinite;
+}
+
+/* Supreme #1 Avatar Frame: "Hoàng Hậu Hoa Hồng" (Vợ iu của Tùng) */
+.uyn-frame-vo-iu-tung {
+  background: conic-gradient(from 0deg, #ff69b4, #fde047, #ffffff, #f472b6, #e879f9, #ff69b4);
+  animation: uyn-frame-pulse 2s ease-in-out infinite;
+}
+.uyn-frame-vo-iu-tung .uyn-frame-badge {
+  animation: uyn-heart-beat 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .uyn-title-badge,
   .uyn-title-badge::after,
   .uyn-title-badge .uyn-title-text,
   .uyn-title-badge .uyn-title-icon,
-  .uyn-noel-snow {
+  .uyn-noel-snow,
+  .uyn-avatar-frame,
+  .uyn-frame-badge {
     animation: none !important;
   }
 }

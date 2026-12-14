@@ -19,7 +19,8 @@ import {
 import { authHref } from '@/lib/authNavigation';
 import { ThemeButton as GlassButton } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
-import { RARITY_META, TITLES, formatWatchDuration } from '@/lib/gamification';
+import UserAvatar from '@/components/UserAvatar';
+import { AVATAR_FRAMES, RARITY_META, TITLES, formatWatchDuration } from '@/lib/gamification';
 
 const CATEGORY_TABS = [
   { id: 'all', label: 'Tất cả' },
@@ -133,6 +134,15 @@ export default function AccountPage() {
   };
   const equippedTitleId = profile?.equippedTitleId || null;
   const isAdmin = Boolean(profile?.user?.isAdmin || session?.user?.role === 'admin');
+  const equippedFrameId = profile?.equippedFrameId || null;
+  const unlockedFrameIds = Array.isArray(profile?.unlockedFrameIds) ? profile.unlockedFrameIds : [];
+  const visibleFrames = Object.values(AVATAR_FRAMES)
+    .filter((f) => {
+      if (f.limited) return unlockedFrameIds.includes(f.id);
+      if (f.special === 'admin') return isAdmin || unlockedFrameIds.includes(f.id);
+      return true;
+    })
+    .sort((a, b) => (RARITY_META[b.rarity]?.order || 0) - (RARITY_META[a.rarity]?.order || 0));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
@@ -140,14 +150,13 @@ export default function AccountPage() {
       <section className="rounded-2xl cinema-panel p-5 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className={`relative shrink-0 rounded-full p-[2px] ${
-              isAdmin
-                ? 'bg-gradient-to-tr from-amber-300 via-fuchsia-500 to-cyan-400 shadow-[0_0_20px_rgba(250,204,21,0.35)]'
-                : 'bg-gradient-to-tr from-white/40 via-white/15 to-white/5'
-            }`}>
-              <div className="flex size-16 items-center justify-center rounded-full bg-[#0d0d10] text-xl font-bold uppercase font-mono text-white">
-                {session.user?.name?.charAt(0)?.toUpperCase() || 'U'}
-              </div>
+            <div className="relative shrink-0">
+              <UserAvatar
+                name={session.user?.name || 'U'}
+                frameId={equippedFrameId}
+                size="xl"
+                isAdmin={isAdmin}
+              />
               <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black shadow">
                 Lv.{levelInfo.level}
               </span>
@@ -334,6 +343,95 @@ export default function AccountPage() {
             })}
           </div>
         )}
+      </section>
+
+      {/* 2B. KHO KHUNG AVATAR (AVATAR FRAMES SHOWCASE) */}
+      <section className="rounded-2xl cinema-panel p-5 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+              <Sparkles className="size-5 text-pink-300" />
+              Kho Khung Avatar ({unlockedFrameIds.length}/{visibleFrames.length})
+            </h2>
+            <p className="text-xs text-white/55 mt-0.5">
+              Khung avatar hiển thị đồng bộ trên Menu tài khoản, Bảng xếp hạng và Phòng Xem Chung.
+            </p>
+          </div>
+          {equippedFrameId && (
+            <button
+              type="button"
+              disabled={savingKey === 'unequip-frame'}
+              onClick={() => updateSettings({ equippedFrameId: null }, 'unequip-frame', 'Đã tháo khung avatar')}
+              className="text-xs font-semibold text-white/60 hover:text-white underline underline-offset-4 cursor-pointer"
+            >
+              Tháo khung
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {visibleFrames.map((frame) => {
+            const isUnlocked = unlockedFrameIds.includes(frame.id);
+            const isEquipped = equippedFrameId === frame.id;
+            return (
+              <div
+                key={frame.id}
+                className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
+                  isEquipped
+                    ? 'border-pink-400/60 bg-pink-500/[0.08]'
+                    : isUnlocked
+                      ? 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                      : 'border-white/[0.06] bg-white/[0.015] opacity-70'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <UserAvatar
+                    name={session.user?.name || 'U'}
+                    frameId={frame.id}
+                    size="md"
+                    isAdmin={isAdmin}
+                  />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white truncate">{frame.label}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/45 shrink-0">
+                        {RARITY_META[frame.rarity]?.label || frame.rarity}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-white/60 leading-snug">{frame.description}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!isUnlocked || isEquipped || savingKey === frame.id}
+                  onClick={() =>
+                    updateSettings(
+                      { equippedFrameId: frame.id },
+                      frame.id,
+                      `Đã đeo khung "${frame.label}"!`
+                    )
+                  }
+                  className={`w-full rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                    isEquipped
+                      ? 'bg-pink-400/20 text-pink-200 cursor-default'
+                      : isUnlocked
+                        ? 'bg-white/10 text-white hover:bg-white/20 cursor-pointer'
+                        : 'bg-white/[0.04] text-white/40 cursor-not-allowed'
+                  }`}
+                >
+                  {isEquipped
+                    ? '✓ Đang đeo'
+                    : !isUnlocked
+                      ? '🔒 Chưa mở khóa'
+                      : savingKey === frame.id
+                        ? 'Đang lưu…'
+                        : 'Đeo khung'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* 3. THÀNH TỰU (ACHIEVEMENTS) */}

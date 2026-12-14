@@ -201,6 +201,111 @@ export const TITLES = {
 export const LIMITED_TITLE_LIST = Object.values(TITLES).filter((t) => t.limited);
 export const LIMITED_TITLE_IDS = LIMITED_TITLE_LIST.map((t) => t.id);
 
+export const AVATAR_FRAMES = {
+  frame_silver_moon: {
+    id: 'frame_silver_moon',
+    label: 'Ánh Trăng Bạc',
+    rarity: 'rare',
+    effectClass: 'uyn-frame-silver-moon',
+    unlockLevel: 3,
+    description: 'Mở khóa khi đạt Cấp 3 trên Uynflix.',
+  },
+  frame_neon_cinema: {
+    id: 'frame_neon_cinema',
+    label: 'Neon Rạp Đêm',
+    rarity: 'epic',
+    effectClass: 'uyn-frame-neon-cinema',
+    unlockLevel: 6,
+    description: 'Mở khóa khi đạt Cấp 6 trên Uynflix.',
+  },
+  frame_streak_fire: {
+    id: 'frame_streak_fire',
+    label: 'Lửa Cày Phim',
+    rarity: 'epic',
+    effectClass: 'uyn-frame-streak-fire',
+    unlockAchievementId: 'streak_7',
+    description: 'Mở khóa khi đạt thành tựu chuỗi 7 ngày xem phim liên tiếp.',
+  },
+  frame_golden_legend: {
+    id: 'frame_golden_legend',
+    label: 'Hoàng Kim Huyền Thoại',
+    rarity: 'legendary',
+    effectClass: 'uyn-frame-golden-legend',
+    unlockLevel: 10,
+    description: 'Mở khóa khi đạt Cấp 10 trên Uynflix.',
+  },
+  frame_admin_sovereign: {
+    id: 'frame_admin_sovereign',
+    label: 'Chí Tôn Admin',
+    rarity: 'mythic',
+    effectClass: 'uyn-frame-admin-sovereign',
+    badge: '⚡',
+    special: 'admin',
+    description: 'Khung avatar đa sắc độc quyền của Quản trị viên Uynflix.',
+  },
+  frame_noel_wreath: {
+    id: 'frame_noel_wreath',
+    label: 'Vòng Nguyệt Quế Noel',
+    rarity: 'limited',
+    effectClass: 'uyn-frame-noel-wreath',
+    badge: '🎄',
+    limited: true,
+    special: 'limited',
+    description: 'Khung Limited mùa Giáng Sinh — Mở khóa khi nhận Quà Noel.',
+  },
+  frame_vo_iu_tung: {
+    id: 'frame_vo_iu_tung',
+    label: 'Hoàng Hậu Hoa Hồng',
+    rarity: 'limited',
+    effectClass: 'uyn-frame-vo-iu-tung',
+    badge: '👑',
+    bottomBadge: '💖',
+    limited: true,
+    special: 'limited',
+    description: 'Khung Độc Bản Tối Thượng — Dành riêng cho Vợ iu của Tùng.',
+  },
+};
+
+export const LIMITED_FRAME_LIST = Object.values(AVATAR_FRAMES).filter((f) => f.limited);
+export const LIMITED_FRAME_IDS = LIMITED_FRAME_LIST.map((f) => f.id);
+
+export function getAvatarFrameById(frameId) {
+  if (!frameId || typeof frameId !== 'string') return null;
+  return AVATAR_FRAMES[frameId] || null;
+}
+
+export function buildUnlockedFrameIds(
+  unlockedAchievementIds = [],
+  { level = 1, isAdmin = false, grantedFrameIds = [] } = {}
+) {
+  const achSet = new Set(unlockedAchievementIds || []);
+  const set = new Set();
+
+  for (const frame of Object.values(AVATAR_FRAMES)) {
+    if (frame.limited) continue;
+    if (frame.special === 'admin') {
+      if (isAdmin) set.add(frame.id);
+      continue;
+    }
+    if (typeof frame.unlockLevel === 'number' && level >= frame.unlockLevel) {
+      set.add(frame.id);
+    }
+    if (frame.unlockAchievementId && achSet.has(frame.unlockAchievementId)) {
+      set.add(frame.id);
+    }
+  }
+
+  if (Array.isArray(grantedFrameIds)) {
+    for (const frameId of grantedFrameIds) {
+      if (typeof frameId === 'string' && AVATAR_FRAMES[frameId]) {
+        set.add(frameId);
+      }
+    }
+  }
+
+  return Array.from(set);
+}
+
 export const ACHIEVEMENTS = [
   {
     id: 'first_watch',

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
+import UserAvatar from '@/components/UserAvatar';
 import { DANMAKU_COLOR_PRESETS, DEFAULT_DANMAKU_STYLE } from '@/lib/watchParty';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😱', '👏', '😭'];
@@ -397,19 +398,14 @@ function WatchPartyChat({
                   key={msg.id}
                   className={`flex items-start gap-2 ${isSelf ? 'flex-row-reverse' : 'flex-row'}`}
                 >
-                  {/* Avatar tròn nhỏ */}
-                  <div
-                    aria-hidden="true"
-                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold border ${
-                      isHostMsg
-                        ? 'bg-amber-400/20 border-amber-300/45 text-amber-200'
-                        : isSelf
-                          ? 'bg-white/18 border-white/35 text-white'
-                          : 'bg-white/[0.07] border-white/15 text-white/80'
-                    }`}
-                  >
-                    {getInitial(msg.userName)}
-                  </div>
+                  {/* Avatar tròn (hỗ trợ khung avatar) */}
+                  <UserAvatar
+                    name={msg.userName}
+                    frameId={msg.userFrameId || null}
+                    size="xs"
+                    isAdmin={msg.isAdmin}
+                    className="mt-0.5"
+                  />
 
                   {/* Bong bóng tin nhắn */}
                   <div

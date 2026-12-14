@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Clock, Flame, ShieldAlert, LogOut, Palette, RotateCcw, Trophy, User } from "lucide-react";
 import TitleBadge from "./TitleBadge";
+import UserAvatar from "./UserAvatar";
 import { useTheme } from "@/components/theme";
 
 const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
@@ -55,18 +56,13 @@ export default function UserMenu() {
   return (
     <div className="flex flex-col gap-2.5 font-sans select-none" style={{ fontFamily: "var(--font-main)" }}>
       <div className="flex items-center gap-3 px-1 pb-3.5 border-b border-white/5 mb-1">
-        <div className="relative flex-shrink-0">
-          <div className={`p-[1.5px] rounded-full bg-gradient-to-br ${
-            isAdmin
-              ? 'from-[#e8e8e8] via-[#ffffff] to-neutral-800'
-              : 'from-[#e8e8e8]/40 via-white/10 to-[#0b0b0b]'
-          }`}>
-            <div className="w-9 h-9 text-xs rounded-full bg-[#0b0b0b] flex items-center justify-center font-bold text-white uppercase font-mono">
-              {session.user.name?.charAt(0).toUpperCase() ?? "U"}
-            </div>
-          </div>
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#0b0b0b] animate-pulse" />
-        </div>
+        <UserAvatar
+          name={session.user.name || "U"}
+          frameId={gamProfile?.equippedFrameId || null}
+          size="md"
+          isAdmin={isAdmin}
+          online
+        />
 
         <div className="flex flex-col overflow-hidden min-w-0">
           <span className="text-sm font-bold text-white group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase">
