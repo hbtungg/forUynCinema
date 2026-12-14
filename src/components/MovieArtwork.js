@@ -23,7 +23,7 @@ export default function MovieArtwork({ movie, landscape = false, sizes, classNam
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img {...(failedUrl === src ? { src } : responsive)} alt={decorative ? '' : movie.name}
-      className={className} decoding="async" loading={eager ? 'eager' : 'lazy'}
+      className={className} decoding="async" loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined}
       onError={() => failedUrl === src || !responsive.srcSet ? setFailedOriginal(src) : setFailedUrl(src)} />
   );
 }

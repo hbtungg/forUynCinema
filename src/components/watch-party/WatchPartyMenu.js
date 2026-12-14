@@ -188,7 +188,7 @@ function WatchPartyMenu() {
         tint={0.14}
         aria-label="Xem chung"
         icon={<Users className="size-4" />}
-        className="w-10 !px-0 sm:w-auto sm:!px-3.5 justify-center [--glass-tint:#ffffff] !text-white"
+        className="min-h-11 min-w-11 w-11 !px-0 sm:min-h-10 sm:min-w-0 sm:w-auto sm:!px-3.5 justify-center [--glass-tint:#ffffff] !text-white"
       >
         <span className="hidden sm:inline">Xem chung</span>
       </GlassDialogTrigger>
@@ -222,7 +222,7 @@ function WatchPartyMenu() {
               size="md"
               material="tinted"
               disabled={normalizedCode.length !== 6}
-              className="bg-white text-black shrink-0"
+              className="min-h-[44px] bg-white text-black shrink-0"
               icon={<ArrowRight className="size-4" />}
             >
               Vào

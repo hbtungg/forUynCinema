@@ -84,8 +84,8 @@ function Header() {
           </Link>
         </div>
 
-        {/* KHỐI PHẢI: 48px control row (GlassSearch + GlassPopoverTrigger + GlassButton lg), gap >= 8px */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* KHỐI PHẢI: 44px touch targets trên mobile, 40px gọn gàng trên desktop */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
 
           <div className="hidden md:block">
             {isMd ? <SearchBox /> : <div className="h-10 w-56 xl:w-64" aria-hidden="true" />}
@@ -98,7 +98,7 @@ function Header() {
           <GlassDropdownMenu tempo="quick">
             <GlassDropdownMenuTrigger
               aria-label="Thông báo"
-              className="w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
+              className="min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
             >
               <Bell />
             </GlassDropdownMenuTrigger>
@@ -124,7 +124,7 @@ function Header() {
             <GlassDropdownMenu tempo="quick">
               <GlassDropdownMenuTrigger
                 aria-label="Tài khoản"
-                className="w-10 !px-0 justify-center font-mono text-xs font-bold uppercase [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
+                className="min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center font-mono text-xs font-bold uppercase [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
               >
                 {session.user?.name?.charAt(0) || "U"}
               </GlassDropdownMenuTrigger>
@@ -137,7 +137,7 @@ function Header() {
               size="md"
               material="clear"
               tint={0.14}
-              className="[--glass-tint:#ffffff] !text-white"
+              className="min-h-11 min-w-11 !px-0 md:min-h-10 md:min-w-0 md:!px-5 [--glass-tint:#ffffff] !text-white"
               aria-label="Đăng nhập"
               icon={<User />}
               onClick={() => router.push('/login')}

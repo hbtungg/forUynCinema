@@ -3,15 +3,18 @@
 import { memo } from 'react';
 
 const DESKTOP_LANES = [5, 17, 29, 41, 53, 65];
-const MOBILE_LANES = [6, 22, 38];
+const MOBILE_PORTRAIT_LANES = [6, 21, 36];
+const MOBILE_FULLSCREEN_LANES = [6, 20, 34, 48];
 
 export const DANMAKU_LANE_COUNT = DESKTOP_LANES.length;
-export const DANMAKU_MOBILE_LANE_COUNT = MOBILE_LANES.length;
+export const DANMAKU_MOBILE_LANE_COUNT = MOBILE_PORTRAIT_LANES.length;
 
-function DanmakuOverlay({ items, enabled, currentUserId, isMobile = false, onComplete }) {
+function DanmakuOverlay({ items, enabled, currentUserId, isMobile = false, isFullscreen = false, onComplete }) {
   if (!enabled || !items.length) return null;
 
-  const lanes = isMobile ? MOBILE_LANES : DESKTOP_LANES;
+  const lanes = isMobile
+    ? (isFullscreen ? MOBILE_FULLSCREEN_LANES : MOBILE_PORTRAIT_LANES)
+    : DESKTOP_LANES;
   const laneCount = lanes.length;
 
   return (
@@ -32,7 +35,9 @@ function DanmakuOverlay({ items, enabled, currentUserId, isMobile = false, onCom
             key={item.renderKey}
             onAnimationEnd={() => onComplete?.(item.renderKey)}
             style={{ top, animationDuration: duration }}
-            className={`danmaku-item absolute inline-flex max-w-[82%] sm:max-w-[75%] items-center gap-1.5 whitespace-nowrap rounded-full backdrop-blur-md ${
+            className={`danmaku-item absolute inline-flex max-w-[82%] sm:max-w-[75%] items-center gap-1.5 whitespace-nowrap rounded-full ${
+              isMobile ? 'backdrop-blur-sm' : 'backdrop-blur-md'
+            } ${
               isReaction
                 ? 'px-3 py-1 text-base sm:text-lg'
                 : isMobile

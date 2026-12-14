@@ -241,7 +241,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
             material="tinted"
             disabled={currentPage <= 1}
             onClick={() => handlePageChange(currentPage - 1)}
-            className="bg-white/10 text-white"
+            className="min-h-11 sm:min-h-10 bg-white/10 text-white"
           >
             ← Trước
           </GlassButton>
@@ -258,7 +258,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
                   key={num}
                   type="button"
                   onClick={() => handlePageChange(num)}
-                  className={`w-10 h-10 rounded-full text-xs font-bold font-mono transition-all duration-200 cursor-pointer ${
+                  className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-full text-xs font-bold font-mono transition-all duration-200 cursor-pointer ${
                     isActive
                       ? 'bg-white text-black'
                       : 'border border-white/10 bg-white/[0.04] text-[#b8b8b8] hover:text-white hover:bg-white/10'
@@ -279,7 +279,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
             material="tinted"
             disabled={currentPage >= pagination.totalPages}
             onClick={() => handlePageChange(currentPage + 1)}
-            className="bg-white/10 text-white"
+            className="min-h-11 sm:min-h-10 bg-white/10 text-white"
           >
             Sau →
           </GlassButton>

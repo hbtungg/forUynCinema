@@ -47,7 +47,7 @@ export default function HelpPage() {
 
   return (
     <div 
-      className="w-full min-h-screen bg-transparent text-[#ffffff] select-none pb-24 font-sans animate-in fade-in duration-300" 
+      className="w-full min-h-dvh bg-transparent text-[#ffffff] select-none pb-24 font-sans animate-in fade-in duration-300" 
       style={{ fontFamily: "var(--font-main)" }}
     >
       {/* ── NÚT QUAY LẠI ── */}

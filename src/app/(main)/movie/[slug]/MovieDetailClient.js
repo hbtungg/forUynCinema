@@ -253,7 +253,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
     : 'N/A';
 
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] pb-4 md:pb-6 font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-dvh bg-transparent text-[#ffffff] pb-4 md:pb-6 font-sans" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* ── 1. CINEMATIC BACKDROP DEEP SPACE ── */}
       {isMd === true && (

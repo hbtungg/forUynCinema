@@ -54,7 +54,7 @@ export default function SearchPage({ searchParams }) {
   };
 
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff]" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-dvh bg-transparent text-[#ffffff]" style={{ fontFamily: "var(--font-main)" }}>
 
       <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
         

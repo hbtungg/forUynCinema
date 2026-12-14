@@ -18,6 +18,7 @@ let glassRefreshFrame = 0;
 
 function refreshGlassChrome() {
   if (typeof document === 'undefined' || glassRefreshFrame) return;
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) return;
   glassRefreshFrame = requestAnimationFrame(() => {
     glassRefreshFrame = 0;
     document.querySelectorAll('.app-header [data-glass-host], .app-sidebar [data-glass-host], .cinema-hero [data-glass-host]').forEach((el) => {
@@ -58,6 +59,7 @@ export default function HeroSlider({ movies }) {
   const [hovered, setHovered] = useState(false);
   const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
   const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
 
   const safeActive = total > 0 ? activeIndex % total : 0;
 
@@ -103,12 +105,15 @@ export default function HeroSlider({ movies }) {
       onMouseLeave={() => setHovered(false)}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]?.clientX ?? null;
+        touchStartY.current = e.touches[0]?.clientY ?? null;
       }}
       onTouchEnd={(e) => {
         if (touchStartX.current === null || total < 2) return;
         const deltaX = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+        const deltaY = (e.changedTouches[0]?.clientY ?? touchStartY.current ?? 0) - (touchStartY.current ?? 0);
         touchStartX.current = null;
-        if (Math.abs(deltaX) > 48) {
+        touchStartY.current = null;
+        if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
           if (deltaX < 0) slideNext();
           else slidePrev();
         }
@@ -162,7 +167,7 @@ export default function HeroSlider({ movies }) {
               material="clear"
               aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
               icon={paused ? <Play /> : <Pause />}
-              className="!w-10 !px-0 sm:!w-auto sm:!px-4"
+              className="min-h-11 !w-11 !px-0 sm:min-h-10 sm:!w-auto sm:!px-4"
               onClick={() => setPaused(value => !value)}
             >
               <span className="hidden sm:inline">{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
@@ -175,12 +180,14 @@ export default function HeroSlider({ movies }) {
           >
             <GlassButtonGroupItem
               aria-label="Phim trước"
+              className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
               onClick={slidePrev}
             >
               <ChevronLeft />
             </GlassButtonGroupItem>
             <GlassButtonGroupItem
               aria-label="Phim tiếp theo"
+              className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0"
               onClick={slideNext}
             >
               <ChevronRight />

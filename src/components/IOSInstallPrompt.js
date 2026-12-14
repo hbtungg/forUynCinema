@@ -15,16 +15,26 @@ import { toast } from '@/components/liquid-glass/glass-toast';
 export default function IOSInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
 
+  const markDismissed = () => {
+    try {
+      localStorage.setItem('uynflix_ios_prompt_dismissed', 'true');
+    } catch {}
+  };
+
   const handleDismiss = () => {
     setShowPrompt(false);
-    localStorage.setItem('uynflix_ios_prompt_dismissed', 'true');
+    markDismissed();
   };
 
   useEffect(() => {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const ua = navigator.userAgent || '';
+    const isIOS = (/iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1)) && !window.MSStream;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-      || window.navigator.standalone;
-    const isDismissed = localStorage.getItem('uynflix_ios_prompt_dismissed');
+      || window.navigator.standalone === true;
+    let isDismissed = false;
+    try {
+      isDismissed = Boolean(localStorage.getItem('uynflix_ios_prompt_dismissed'));
+    } catch {}
 
     if (isIOS && !isStandalone && !isDismissed) {
       const timer = setTimeout(() => {
@@ -35,7 +45,7 @@ export default function IOSInstallPrompt() {
             label: 'Hướng dẫn',
             onClick: () => setShowPrompt(true),
           },
-          onDismiss: () => localStorage.setItem('uynflix_ios_prompt_dismissed', 'true'),
+          onDismiss: markDismissed,
         });
       }, 3000);
       return () => clearTimeout(timer);

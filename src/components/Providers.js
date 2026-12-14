@@ -22,6 +22,38 @@ export default function Providers({ children }) {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    let rafId = 0;
+
+    const updateKeyboardInset = () => {
+      rafId = 0;
+      const isCompact = window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
+      if (!isCompact) {
+        root.style.setProperty("--keyboard-inset", "0px");
+        return;
+      }
+      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      root.style.setProperty("--keyboard-inset", inset > 80 ? `${inset}px` : "0px");
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateKeyboardInset);
+    };
+
+    updateKeyboardInset();
+    vv.addEventListener("resize", schedule);
+    vv.addEventListener("scroll", schedule);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      vv.removeEventListener("resize", schedule);
+      vv.removeEventListener("scroll", schedule);
+      root.style.setProperty("--keyboard-inset", "0px");
+    };
+  }, []);
+
   return (
     <SessionProvider refetchOnWindowFocus={false}>
       <PresenceHeartbeat />

@@ -9,7 +9,7 @@ export const metadata = {
 export default function TermsPage() {
   return (
     /* 🚀 FIX CHÍ MẠNG: Đổi sang bg-transparent lộ Shader, gạt bỏ hoàn toàn Header/Footer thừa nội bộ */
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] select-none font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-dvh bg-transparent text-[#ffffff] select-none font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
       <div className="w-full px-4 md:px-12 py-6 max-w-6xl mx-auto flex flex-col items-center">
         

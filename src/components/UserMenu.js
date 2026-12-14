@@ -89,7 +89,7 @@ export default function UserMenu() {
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: '/home' })}
-          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15 group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/15"
+          className="inline-flex min-h-11 sm:h-10 sm:min-h-0 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15 group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/15"
         >
           <LogOut className="size-3.5" />
           <span>Đăng xuất</span>
@@ -100,7 +100,7 @@ export default function UserMenu() {
 }
 
 function NavItem({ href, icon, label, admin = false, pulse = false }) {
-  const base = "flex items-center gap-3 px-2.5 py-2 rounded-xl border transition-all duration-300 text-xs font-semibold cursor-pointer";
+  const base = "flex min-h-11 sm:min-h-0 items-center gap-3 px-2.5 py-2 rounded-xl border transition-all duration-300 text-xs font-semibold cursor-pointer";
 
   const cls = admin
     ? `${base} text-neutral-300/80 hover:text-[#ffffff] bg-[#e8e8e8]/5 hover:bg-[#e8e8e8]/10 border-dashed border-[#e8e8e8]/20 hover:border-[#e8e8e8]/40 shadow-sm shadow-neutral-800/20 group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:bg-black/5 group-data-[glass-tone=light]/glass:border-black/20`

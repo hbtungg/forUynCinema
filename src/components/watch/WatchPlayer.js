@@ -83,7 +83,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
         </div>
       )}
       {mode === 'embed' && stream && state !== 'error' && (
-        <GlassButton size="sm" material="clear" onClick={() => restart('hls')} className="absolute right-2 top-2">
+        <GlassButton size="sm" material="clear" onClick={() => restart('hls')} className="absolute right-2 top-2 min-h-11 sm:min-h-8">
           Thử nguồn HLS
         </GlassButton>
       )}

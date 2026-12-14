@@ -179,14 +179,16 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
     [optics],
   )
   const place = inline ? 'absolute z-50' : 'fixed'
-  const within = inline ? 'max-h-[calc(100%-2rem)]' : 'max-h-[calc(100dvh-2rem)]'
+  const within = inline
+    ? 'max-h-[calc(100%-2rem)]'
+    : 'max-h-[calc(100dvh-2rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))]'
   return (
     <>
       {modal !== false && dim > 0 && (
         <DialogBackdrop
           // The glass pictures the page as it is, not its dim.
           data-glass-skip=""
-          className={`${place} inset-0 m-0 size-auto border-0 bg-black/(--glass-dialog-dim) p-0 transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:opacity-0`}
+          className={`${place} inset-0 m-0 size-auto border-0 bg-black/(--glass-dialog-dim) p-0 overscroll-contain transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:opacity-0`}
           style={{ '--glass-dialog-dim': `${Math.min(1, dim) * 100}%` } as CSSProperties}
         />
       )}
@@ -206,7 +208,7 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
             tint={tint}
             blur={blur}
             optics={glass}
-            className={`group/glass ${place} inset-0 m-auto flex h-fit ${within} ${WIDTH[parts === ALERT ? 'alert' : 'dialog']} ${PANE_LAYOUT} overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}
+            className={`group/glass ${place} inset-0 m-auto flex h-fit ${within} ${WIDTH[parts === ALERT ? 'alert' : 'dialog']} ${PANE_LAYOUT} overscroll-contain overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}
           />
         }
         {...rest}

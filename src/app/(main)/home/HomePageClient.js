@@ -105,7 +105,7 @@ export default function HomePageClient({ initialLists = {} }) {
               key={slug}
               prefetch={false}
               href={'/danh-sach?type=' + slug}
-              className="cinema-panel inline-flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-sm font-medium text-white/90 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
+              className="cinema-panel snap-start inline-flex min-h-11 md:min-h-0 md:h-10 shrink-0 items-center justify-center rounded-full px-4 text-sm font-medium text-white/90 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
             >
               {label}
             </Link>

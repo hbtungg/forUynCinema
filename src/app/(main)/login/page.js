@@ -58,7 +58,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-[65svh] bg-transparent flex items-center justify-center py-6 font-sans relative overflow-x-clip" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="min-h-[65dvh] bg-transparent flex items-center justify-center py-6 font-sans relative overflow-x-clip" style={{ fontFamily: "var(--font-main)" }}>
       <div className="w-full max-w-md cinema-panel p-5 sm:p-8 md:p-10 rounded-2xl relative z-10 animate-in fade-in zoom-in-95 duration-300">
         <header className="flex flex-col items-center justify-center mb-10">
           <Link href="/home" aria-label="Uynflix — Trang chủ" className="inline-flex select-none transition-transform duration-300 hover:scale-[1.03]">

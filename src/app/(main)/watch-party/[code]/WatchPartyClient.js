@@ -1053,7 +1053,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   // 2. Unauthenticated visitor
   if (!session) {
     return (
-      <div data-glass-lite="" className="w-full min-h-[70vh] flex items-center justify-center px-4 py-10">
+      <div data-glass-lite="" className="w-full min-h-[70dvh] flex items-center justify-center px-4 py-10">
         <div className="cinema-panel w-full max-w-md rounded-3xl p-6 sm:p-8 text-center space-y-5">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-white/10 border border-white/15">
             <Lock className="size-6 text-white" aria-hidden="true" />
@@ -1087,7 +1087,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   // 3. Room closed or not found
   if (roomStatus === 'closed') {
     return (
-      <div data-glass-lite="" className="w-full min-h-[70vh] flex items-center justify-center px-4 py-10">
+      <div data-glass-lite="" className="w-full min-h-[70dvh] flex items-center justify-center px-4 py-10">
         <div className="cinema-panel w-full max-w-md rounded-3xl p-6 sm:p-8 text-center space-y-5">
           <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-white/[0.07] border border-white/12">
             <Power className="size-6 text-white/75" aria-hidden="true" />
@@ -1187,6 +1187,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         enabled={danmakuEnabled}
         currentUserId={currentUserId}
         isMobile={isMobile}
+        isFullscreen={isFullscreen}
         onComplete={handleDanmakuComplete}
       />
 
@@ -1222,7 +1223,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
               onClick={() => setFsChatOpen((prev) => !prev)}
               aria-label={fsChatOpen ? 'Ẩn thanh bình luận nhanh' : 'Mở thanh bình luận trôi'}
               title={fsChatOpen ? 'Ẩn thanh bình luận' : 'Nhắn bình luận trôi'}
-              className={`flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md transition-colors cursor-pointer ${
+              className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md transition-colors cursor-pointer ${
                 fsChatOpen
                   ? 'border-white/40 bg-white text-black'
                   : 'border-white/20 bg-black/55 text-white/90 hover:bg-black/75'
@@ -1237,7 +1238,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? 'Thoát toàn màn hình Xem chung' : 'Toàn màn hình kèm bình luận trôi'}
             title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình kèm chữ trôi'}
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-white/20 bg-black/55 text-white/90 backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95 cursor-pointer"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/20 bg-black/55 text-white/90 backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95 cursor-pointer"
           >
             {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
@@ -1256,7 +1257,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                   disabled={isSending}
                   onClick={() => handleSendMessage(emoji)}
                   aria-label={`Thả cảm xúc ${emoji}`}
-                  className="flex h-8 flex-1 items-center justify-center rounded-lg bg-white/[0.08] text-sm hover:bg-white/20 active:scale-90 disabled:opacity-40 cursor-pointer"
+                  className="flex h-10 sm:h-8 flex-1 items-center justify-center rounded-lg bg-white/[0.08] text-base sm:text-sm hover:bg-white/20 active:scale-90 disabled:opacity-40 cursor-pointer"
                 >
                   {emoji}
                 </button>
@@ -1279,12 +1280,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 }}
                 placeholder="Bắn bình luận trôi ngay trong toàn màn hình…"
                 aria-label="Nhập bình luận toàn màn hình"
-                className="min-h-[40px] flex-1 min-w-0 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm text-white placeholder:text-white/50 focus:border-white/45 focus:outline-none"
+                className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/50 focus:border-white/45 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={isSending || draft.trim().length === 0}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-black disabled:opacity-40 cursor-pointer shrink-0"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-black disabled:opacity-40 cursor-pointer shrink-0"
               >
                 <Send className="size-3.5" aria-hidden="true" />
                 Gửi
@@ -1699,7 +1700,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                     disabled={isSending}
                     onClick={() => handleSendMessage(emoji)}
                     aria-label={`Thả cảm xúc ${emoji}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-sm hover:bg-white/15 active:scale-90 disabled:opacity-40 cursor-pointer"
+                    className="flex h-11 flex-1 sm:h-9 sm:w-9 sm:flex-none items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-base sm:text-sm hover:bg-white/15 active:scale-90 disabled:opacity-40 cursor-pointer"
                   >
                     {emoji}
                   </button>
@@ -1722,14 +1723,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                   }}
                   placeholder="Bắn bình luận trôi lên màn hình…"
                   aria-label="Gửi bình luận trôi nhanh"
-                  className="min-h-[40px] flex-1 min-w-0 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
+                  className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
                 />
                 <GlassButton
                   type="submit"
                   size="sm"
                   material="tinted"
                   disabled={isSending || draft.trim().length === 0}
-                  className="min-h-[40px] bg-white text-black shrink-0"
+                  className="min-h-[44px] bg-white text-black shrink-0"
                   icon={<Send className="size-3.5" />}
                 >
                   Gửi
@@ -1779,7 +1780,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                     size="sm"
                     material="tinted"
                     onClick={handleEmbedCountdownPlay}
-                    className="min-h-[38px] bg-white text-black"
+                    className="min-h-[44px] sm:min-h-[38px] bg-white text-black"
                     icon={<Play className="size-3.5 fill-current" />}
                   >
                     Cùng bấm Play (3-2-1)
@@ -1789,7 +1790,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                     size="sm"
                     material="tinted"
                     onClick={handleEmbedTogglePause}
-                    className="min-h-[38px] bg-white/12 text-white"
+                    className="min-h-[44px] sm:min-h-[38px] bg-white/12 text-white"
                     icon={hostIsPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                   >
                     {hostIsPlaying ? 'Tạm dừng mốc' : 'Chạy tiếp mốc'}
@@ -1799,14 +1800,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                     <button
                       type="button"
                       onClick={() => handleEmbedNudge(-10)}
-                      className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/12 cursor-pointer"
+                      className="min-h-[40px] sm:min-h-0 rounded-full px-3 sm:px-2.5 py-1.5 text-xs sm:text-[11px] font-semibold text-white/85 hover:bg-white/12 cursor-pointer"
                     >
                       -10s
                     </button>
                     <button
                       type="button"
                       onClick={() => handleEmbedNudge(10)}
-                      className="rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/12 cursor-pointer"
+                      className="min-h-[40px] sm:min-h-0 rounded-full px-3 sm:px-2.5 py-1.5 text-xs sm:text-[11px] font-semibold text-white/85 hover:bg-white/12 cursor-pointer"
                     >
                       +10s
                     </button>
@@ -1819,11 +1820,11 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                       onChange={(event) => setEmbedClockInput(event.target.value)}
                       placeholder="VD: 14:30"
                       aria-label="Đặt mốc thời gian phòng"
-                      className="h-[36px] w-24 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-mono text-white placeholder:font-sans placeholder:text-white/40 focus:border-white/35 focus:outline-none"
+                      className="min-h-[44px] sm:min-h-0 sm:h-[36px] w-28 sm:w-24 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[16px] sm:text-xs font-mono text-white placeholder:font-sans placeholder:text-white/40 focus:border-white/35 focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="h-[36px] rounded-full border border-white/18 bg-white/12 px-3 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer shrink-0"
+                      className="min-h-[44px] sm:min-h-0 sm:h-[36px] rounded-full border border-white/18 bg-white/12 px-3.5 sm:px-3 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer shrink-0"
                     >
                       Đặt mốc
                     </button>

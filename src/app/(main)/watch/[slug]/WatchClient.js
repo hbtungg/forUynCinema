@@ -49,7 +49,7 @@ function findEpisodeIndex(items = [], target = "") {
 // 🚀 SỬA CHÍ MẠNG: Skeleton trong suốt đón Shader, gọt bỏ Header/Sidebar thừa
 function WatchSkeleton() {
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] py-6 font-sans">
+    <div className="w-full min-h-dvh bg-transparent text-[#ffffff] py-6 font-sans">
       <div className="max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6">
         <div className="space-y-4">
           <div className="w-full aspect-video bg-white/[0.04] border border-white/5 rounded-2xl animate-pulse" />
@@ -443,7 +443,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   return (
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
-    <div data-glass-lite="" className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased pb-4 md:pb-6" style={{ fontFamily: "var(--font-main)" }}>
+    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans antialiased pb-4 md:pb-6" style={{ fontFamily: "var(--font-main)" }}>
 
       {/* NÚT QUAY LẠI, XEM CHUNG & TIÊU ĐỀ PHIM (NẰM TRÊN GRID 2 CỘT ĐỂ PLAYER & ASIDE THẲNG ĐỈNH) */}
       <div className="max-w-[1720px] mx-auto pt-2 pb-4 space-y-3">

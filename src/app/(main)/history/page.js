@@ -83,7 +83,10 @@ export default function HistoryPage() {
   }, [status, userEmail, currentPage]);
 
   useEffect(() => {
-    loadHistory(currentPage);
+    const timer = window.setTimeout(() => {
+      void loadHistory(currentPage);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadHistory, currentPage]);
 
   useEffect(() => {
@@ -211,7 +214,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
       <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
 
         <Link
@@ -296,7 +299,7 @@ export default function HistoryPage() {
                 const episodeLabel = /^full$/i.test(episode.trim()) ? 'Trọn phim' : `Tập ${getEpisodeLabel(episode)}`;
 
                 return (
-                  <article key={item.slug} className="group/card flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-2.5">
+                  <article key={item.slug} className="movie-card-cv group/card flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-2.5">
                     <Link href={watchHref({ ...item, episode })}
                       className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-xl sm:grid-cols-1 sm:items-start">
                       <div className="aspect-video overflow-hidden rounded-xl bg-surface-container">
@@ -343,7 +346,7 @@ export default function HistoryPage() {
                   material="tinted"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  className="!w-10 !px-0 bg-white/10 text-white"
+                  className="min-h-11 min-w-11 !w-11 !px-0 sm:min-h-10 sm:min-w-10 sm:!w-10 bg-white/10 text-white"
                   aria-label="Trang trước"
                   title="Trang trước"
                 >
@@ -355,7 +358,7 @@ export default function HistoryPage() {
                     key={page}
                     type="button"
                     onClick={() => setCurrentPage(page)}
-                    className={`w-10 h-10 rounded-full font-bold text-xs transition-all cursor-pointer ${currentPage === page
+                    className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-full font-bold text-xs transition-all cursor-pointer ${currentPage === page
                         ? 'bg-white text-black'
                         : 'bg-white/[0.04] border border-white/10 text-[#b8b8b8] hover:border-white/25 hover:text-white'
                       }`}
@@ -369,7 +372,7 @@ export default function HistoryPage() {
                   material="tinted"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  className="!w-10 !px-0 bg-white/10 text-white"
+                  className="min-h-11 min-w-11 !w-11 !px-0 sm:min-h-10 sm:min-w-10 sm:!w-10 bg-white/10 text-white"
                   aria-label="Trang sau"
                   title="Trang sau"
                 >

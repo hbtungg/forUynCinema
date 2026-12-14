@@ -95,14 +95,14 @@ function WatchPartyChat({
             material="clear"
             aria-label="Thu gọn khung chat"
             onClick={onClose}
-            className="min-h-[36px] min-w-[36px] !px-0 justify-center text-white/80"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] !px-0 justify-center text-white/80"
             icon={<X className="size-4" />}
           />
         )}
       </div>
 
       {participants.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] border-b border-white/[0.06] bg-white/[0.015] px-3.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {participants.map((member) => (
             <span
               key={member.id}
@@ -199,7 +199,7 @@ function WatchPartyChat({
                 disabled={isSending}
                 onClick={() => onQuickReaction(emoji)}
                 aria-label={`Thả cảm xúc ${emoji}`}
-                className="flex h-8 flex-1 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.04] text-sm transition-transform hover:bg-white/12 active:scale-90 disabled:opacity-40 cursor-pointer"
+                className="flex h-11 sm:h-8 flex-1 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.04] text-base sm:text-sm transition-transform hover:bg-white/12 active:scale-90 disabled:opacity-40 cursor-pointer"
               >
                 {emoji}
               </button>
@@ -238,7 +238,7 @@ function WatchPartyChat({
             }}
             placeholder="Nhập bình luận trôi…"
             aria-label="Nhập bình luận xem chung"
-            className="min-h-[42px] flex-1 min-w-0 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
+            className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
           />
           <GlassButton
             type="submit"
@@ -246,7 +246,7 @@ function WatchPartyChat({
             material="tinted"
             disabled={isSending || trimmedLength === 0}
             aria-label="Gửi bình luận"
-            className="min-h-[42px] min-w-[42px] bg-white text-black shrink-0"
+            className="min-h-[44px] min-w-[44px] bg-white text-black shrink-0"
             icon={<Send className="size-4" />}
           />
         </div>

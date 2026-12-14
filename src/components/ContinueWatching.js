@@ -109,10 +109,10 @@ export default function ContinueWatching() {
           </div>
         )}
       </div>
-      <div ref={scrollRef} className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth px-1">
-        <div className="flex gap-3 md:gap-5 pb-4" style={{ width: 'max-content' }}>
+      <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain snap-x snap-proximity [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth px-1.5">
+        <div className="flex gap-3 md:gap-5 pb-4 pt-1" style={{ width: 'max-content' }}>
           {history.map((item) => (
-            <div key={item.slug} className="w-[min(72vw,240px)] md:w-[300px] flex-shrink-0 relative group/card animate-in fade-in duration-300">
+            <div key={item.slug} className="snap-start w-[min(72vw,240px)] md:w-[300px] flex-shrink-0 relative group/card animate-in fade-in duration-300">
 
               {/* NÚT XÓA LỊCH SỬ TẦNG 4 / POSTER-CONTROL (KHÔNG WEBGL2, TOUCH >= 44px) */}
               <button

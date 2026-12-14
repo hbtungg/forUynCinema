@@ -87,7 +87,7 @@ const WatchComments = memo(function WatchComments({ comments, onAddComment }) {
           start={<span className="text-sm">😊</span>}
           className="flex-1"
         />
-        <GlassButton type="submit" size="md" material="tinted" disabled={!commentInput.trim()} className="w-10 !px-0 bg-white text-black" aria-label="Gửi bình luận">
+        <GlassButton type="submit" size="md" material="tinted" disabled={!commentInput.trim()} className="min-h-11 min-w-11 !w-11 !px-0 sm:min-h-10 sm:min-w-10 sm:!w-10 bg-white text-black" aria-label="Gửi bình luận">
           <Send />
         </GlassButton>
       </form>
@@ -287,7 +287,7 @@ function WatchTabs({
 
           {/* KHO LƯU TRÚ DẠNG THẺ THUMBNAIL NGANG MƯỢT MÀ */}
           <div className="w-full relative">
-            <div ref={episodeRailRef} className="w-full overflow-x-auto flex items-center gap-3 md:gap-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
+            <div ref={episodeRailRef} className="w-full overflow-x-auto overscroll-x-contain snap-x snap-proximity [touch-action:pan-x_pan-y] flex items-center gap-3 md:gap-4 px-1 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth">
               {displayEpisodes.map((ep, localIdx) => {
                 const idx = chunkOffset + localIdx;
                 const isActive = selectedEpisode === idx;
@@ -300,7 +300,7 @@ function WatchTabs({
                     type="button"
                     aria-current={isActive ? "true" : undefined}
                     onClick={() => handleEpisodeChange(idx, ep.name)}
-                    className={`shrink-0 w-[144px] sm:w-[164px] aspect-[16/10] rounded-xl overflow-hidden relative border transition-all duration-300 group flex flex-col justify-end text-left cursor-pointer ${
+                    className={`snap-start shrink-0 w-[144px] sm:w-[164px] aspect-[16/10] rounded-xl overflow-hidden relative border transition-all duration-300 group flex flex-col justify-end text-left cursor-pointer ${
                       isActive
                         ? 'border-white/60 ring-1 ring-white/30'
                         : 'border-white/10 hover:border-white/25'

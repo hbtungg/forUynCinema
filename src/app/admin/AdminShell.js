@@ -8,7 +8,7 @@ export default function AdminShell({ user, children }) {
   const pathname = usePathname();
 
   return (
-    <div data-glass-lite="" className="min-h-screen bg-[#070709] text-zinc-100 flex flex-col lg:flex-row font-sans select-none overflow-hidden">
+    <div data-glass-lite="" className="min-h-dvh bg-[#070709] text-zinc-100 flex flex-col lg:flex-row font-sans select-none overflow-x-clip">
       {/* ── SIDEBAR TRÊN PC ── */}
       <aside className="hidden lg:flex w-64 h-screen sticky top-0 border-r border-zinc-900 bg-[#0c0c0e] flex-col p-5 space-y-6 flex-shrink-0 z-30 justify-between">
         <div className="space-y-6">
@@ -50,7 +50,7 @@ export default function AdminShell({ user, children }) {
       </aside>
 
       {/* ── NAVIGATION DOCK TRÊN MOBILE ── */}
-      <div className="floating-navigation lg:hidden fixed bottom-0 left-0 right-0 h-16 cinema-panel flex items-center justify-around px-2 z-50">
+      <div className="floating-navigation lg:hidden fixed bottom-0 left-0 right-0 h-16 mobile-liquid-glass flex items-center justify-around px-2 z-50">
         <MobileNavLink href="/admin" label="Tổng quan" icon="📊" active={pathname === '/admin'} />
         <MobileNavLink href="/admin/users" label="Thành viên" icon="👥" active={pathname === '/admin/users'} />
         <MobileNavLink href="/admin/history" label="Giám sát" icon="👁️" active={pathname === '/admin/history'} />
@@ -65,7 +65,7 @@ export default function AdminShell({ user, children }) {
       </div>
 
       {/* ── NỘI DUNG CHÍNH ── */}
-      <main className="flex-1 overflow-y-auto p-5 sm:p-8 lg:p-10 pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10 bg-gradient-to-b from-[#0b0b0d] to-[#070709]">
+      <main className="flex-1 min-w-0 overflow-y-auto px-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:p-8 lg:p-10 pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10 bg-gradient-to-b from-[#0b0b0d] to-[#070709]">
         {children}
       </main>
     </div>
