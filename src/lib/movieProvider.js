@@ -198,13 +198,29 @@ function logNguoncProxyError(data, context = {}) {
   }
 }
 
+function extractM3u8FromEmbed(embedUrl = "") {
+  if (!embedUrl || typeof embedUrl !== "string") return "";
+  try {
+    const parsed = new URL(embedUrl);
+    const inner = parsed.searchParams.get("url");
+    if (inner && /^https:\/\//i.test(inner) && /\.m3u8(\?|$)/i.test(inner)) {
+      return inner;
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 function normalizeEpisode(ep = {}) {
+  const embed = ep.embed || ep.link_embed || ep.link || ep.url || "";
+  const m3u8 = ep.m3u8 || ep.link_m3u8 || extractM3u8FromEmbed(embed);
   return {
     ...ep,
     name: ep.name || ep.title || ep.episode || "1",
     slug: ep.slug || ep.name || ep.title || "1",
-    embed: ep.embed || ep.link_embed || ep.link || ep.url || "",
-    m3u8: ep.m3u8 || ep.link_m3u8 || "",
+    embed,
+    m3u8,
   };
 }
 

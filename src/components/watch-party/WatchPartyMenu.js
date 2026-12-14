@@ -147,7 +147,11 @@ function WatchPartyMenu() {
     const providerFromUrl = params?.get('provider') || 'auto';
     const serverFromUrl = params?.get('serverName') || '';
     const pageTitle = typeof document !== 'undefined'
-      ? document.title.replace(/\s*[-–·]\s*Uynflix$/i, '').replace(/^Xem phim\s+/i, '').trim()
+      ? document.title
+        .replace(/\s*[-–·]\s*Uynflix$/i, '')
+        .replace(/^Xem phim\s+/i, '')
+        .replace(/\s*·\s*Tập\s+.*$/i, '')
+        .trim()
       : '';
     void createRoom({
       movieSlug: activeMovieSlug,

@@ -93,7 +93,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
 
 function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const { data: session, status } = useSession();
-  const stream = currentEp?.m3u8;
+  const stream = currentEp?.m3u8 || currentEp?.link_m3u8 || '';
   const embedUrl = currentEp?.embed;
   const embed = embedUrl && embedUrl + (embedUrl.includes('?') ? '&' : '?') + 't=0&autoplay=1';
   const title = [movie.name, epName].filter(Boolean).join(' · ');
