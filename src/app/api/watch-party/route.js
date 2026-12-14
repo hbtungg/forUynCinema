@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession, validMovieKey } from '@/lib/userApi';
 import { checkDbRateLimit } from '@/lib/rateLimit';
+import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_ROOMS_COLLECTION,
   generateRoomCode,
@@ -103,6 +104,18 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Không thể tạo mã phòng, vui lòng thử lại' }, { status: 500, headers: NO_STORE });
     }
 
+    let newlyUnlocked = [];
+    try {
+      const gam = await recordWatchPartyEvent(db, {
+        userEmail: user.email,
+        type: 'create_room',
+        now,
+      });
+      newlyUnlocked = gam?.newlyUnlocked || [];
+    } catch (gamErr) {
+      console.error('[watch-party/POST] gamification error:', gamErr);
+    }
+
     const invitePath = `/watch-party/${createdDoc.roomCode}`;
     const origin = new URL(req.url).origin;
 
@@ -112,6 +125,7 @@ export async function POST(req) {
         invitePath,
         inviteUrl: `${origin}${invitePath}`,
         room: serializeRoom(createdDoc, user),
+        newlyUnlocked,
       },
       { status: 201, headers: NO_STORE }
     );

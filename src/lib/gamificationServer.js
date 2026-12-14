@@ -1,0 +1,738 @@
+import { isBootstrapAdminEmail } from '@/lib/auth';
+import {
+  ACHIEVEMENTS,
+  LEADERBOARD_BUCKETS_COLLECTION,
+  LEADERBOARD_BUCKET_TTL_SECONDS,
+  TITLES,
+  buildUnlockedTitleIds,
+  computeLevelInfo,
+  getVietnamDateKey,
+  getVietnamHour,
+  getVietnamMonthKey,
+  getVietnamWeekKey,
+  getVietnamYesterdayKey,
+} from '@/lib/gamification';
+
+const MAX_WATCH_DELTA_PER_CALL = 120; // cap at 2 min per sync to prevent abuse
+const MAX_DAILY_WATCH_SECONDS = 14 * 3600; // cap at 14h/day
+const COMPLETION_RATIO = 0.85;
+const MIN_COMPLETION_DURATION_SEC = 120;
+const XP_PER_MINUTE = 1;
+const XP_PER_COMPLETION = 25;
+const XP_PER_STREAK_DAY = 15;
+const MAX_RECENT_COMPLETED_EPISODES = 250;
+const MAX_COMPLETED_MOVIES_TRACKED = 500;
+
+const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
+globalThis._uynLeaderboardCache ??= new Map();
+
+function createDefaultGamification() {
+  return {
+    xp: 0,
+    totalWatchSeconds: 0,
+    unconvertedWatchSeconds: 0,
+    completedEpisodesCount: 0,
+    completedMoviesCount: 0,
+    completedEpisodeKeys: [],
+    completedMovieKeys: [],
+    currentStreak: 0,
+    longestStreak: 0,
+    lastWatchDate: '',
+    dailyWatchDate: '',
+    dailyWatchSeconds: 0,
+    maxDailyWatchSeconds: 0,
+    nightOwlCount: 0,
+    roomsHosted: 0,
+    chatMessagesSent: 0,
+    maxPartySize: 0,
+    achievements: [], // [{ id, unlockedAt }]
+    equippedTitleId: null,
+    hideFromLeaderboard: false,
+  };
+}
+
+function normalizeGamification(raw) {
+  const base = createDefaultGamification();
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    ...base,
+    ...raw,
+    completedEpisodeKeys: Array.isArray(raw.completedEpisodeKeys) ? raw.completedEpisodeKeys : [],
+    completedMovieKeys: Array.isArray(raw.completedMovieKeys) ? raw.completedMovieKeys : [],
+    achievements: Array.isArray(raw.achievements) ? raw.achievements : [],
+  };
+}
+
+function isUserAdminDoc(userDoc, email) {
+  return userDoc?.role === 'admin' || isBootstrapAdminEmail(email);
+}
+
+function evaluateAchievements(g, now) {
+  const unlockedSet = new Set((g.achievements || []).map((a) => a.id));
+  const newlyUnlocked = [];
+  let bonusXp = 0;
+
+  for (const ach of ACHIEVEMENTS) {
+    if (unlockedSet.has(ach.id)) continue;
+    const current = ach.getValue(g);
+    if (current >= ach.target) {
+      unlockedSet.add(ach.id);
+      g.achievements.push({ id: ach.id, unlockedAt: now });
+      bonusXp += ach.xp;
+      const title = TITLES[ach.titleId] || null;
+      newlyUnlocked.push({
+        id: ach.id,
+        name: ach.name,
+        description: ach.description,
+        xp: ach.xp,
+        titleId: ach.titleId,
+        titleLabel: title?.label || '',
+        titleIcon: title?.icon || '',
+        titleRarity: title?.rarity || 'common',
+        titleEffectClass: title?.effectClass || 'uyn-title-common',
+      });
+    }
+  }
+
+  if (bonusXp > 0) {
+    g.xp += bonusXp;
+  }
+
+  return { newlyUnlocked, bonusXp };
+}
+
+async function upsertLeaderboardBuckets(db, {
+  userEmail,
+  userName,
+  isAdmin,
+  equippedTitleId,
+  hideFromLeaderboard,
+  watchSecondsDelta = 0,
+  xpDelta = 0,
+  completedDelta = 0,
+  now = new Date(),
+}) {
+  if (!watchSecondsDelta && !xpDelta && !completedDelta) return;
+
+  const expiresAt = new Date(now.getTime() + LEADERBOARD_BUCKET_TTL_SECONDS * 1000);
+  const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
+  const buckets = db.collection(LEADERBOARD_BUCKETS_COLLECTION);
+
+  const incFields = {};
+  if (watchSecondsDelta > 0) incFields.watchSeconds = watchSecondsDelta;
+  if (xpDelta > 0) incFields.xp = xpDelta;
+  if (completedDelta > 0) incFields.completedCount = completedDelta;
+
+  await Promise.all(
+    periods.map((periodKey) =>
+      buckets.updateOne(
+        { periodKey, userEmail },
+        {
+          $inc: incFields,
+          $set: {
+            userName: userName || 'Thành viên',
+            equippedTitleId: equippedTitleId || null,
+            isAdmin: Boolean(isAdmin),
+            hideFromLeaderboard: Boolean(hideFromLeaderboard),
+            updatedAt: now,
+            expiresAt,
+          },
+          $setOnInsert: {
+            createdAt: now,
+          },
+        },
+        { upsert: true }
+      )
+    )
+  );
+}
+
+export async function getWeeklyKingEmail(db, now = new Date()) {
+  const weekKey = getVietnamWeekKey(now);
+  const top = await db
+    .collection(LEADERBOARD_BUCKETS_COLLECTION)
+    .find({ periodKey: weekKey, hideFromLeaderboard: { $ne: true }, watchSeconds: { $gt: 0 } })
+    .sort({ watchSeconds: -1, xp: -1 })
+    .limit(1)
+    .project({ userEmail: 1 })
+    .toArray();
+  return top[0]?.userEmail || null;
+}
+
+export async function recordWatchProgress(db, {
+  userEmail,
+  watchedDeltaSeconds = 0,
+  canonicalKey = '',
+  episode = '1',
+  positionSeconds = 0,
+  durationSeconds = 0,
+  now = new Date(),
+}) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  if (!email) return { newlyUnlocked: [], xpGained: 0 };
+
+  const rawDelta = Number(watchedDeltaSeconds);
+  const clampedDelta = Number.isFinite(rawDelta) && rawDelta > 0
+    ? Math.min(Math.floor(rawDelta), MAX_WATCH_DELTA_PER_CALL)
+    : 0;
+
+  const isCompletedNow =
+    Boolean(canonicalKey) &&
+    Number.isFinite(durationSeconds) &&
+    durationSeconds >= MIN_COMPLETION_DURATION_SEC &&
+    Number.isFinite(positionSeconds) &&
+    positionSeconds / durationSeconds >= COMPLETION_RATIO;
+
+  if (clampedDelta <= 0 && !isCompletedNow) {
+    return { newlyUnlocked: [], xpGained: 0 };
+  }
+
+  const users = db.collection('users');
+  const userDoc = await users.findOne(
+    { email },
+    { projection: { name: 1, role: 1, gamification: 1 } }
+  );
+  if (!userDoc) return { newlyUnlocked: [], xpGained: 0 };
+
+  const isAdmin = isUserAdminDoc(userDoc, email);
+  const g = normalizeGamification(userDoc.gamification);
+
+  const todayKey = getVietnamDateKey(now);
+  const yesterdayKey = getVietnamYesterdayKey(now);
+  const vnHour = getVietnamHour(now);
+
+  // Daily watch tracking + cap
+  if (g.dailyWatchDate !== todayKey) {
+    g.dailyWatchDate = todayKey;
+    g.dailyWatchSeconds = 0;
+  }
+  const remainingDailyBudget = Math.max(0, MAX_DAILY_WATCH_SECONDS - g.dailyWatchSeconds);
+  const acceptedDelta = Math.min(clampedDelta, remainingDailyBudget);
+
+  let xpGained = 0;
+  let completedDelta = 0;
+
+  if (acceptedDelta > 0) {
+    g.totalWatchSeconds += acceptedDelta;
+    g.dailyWatchSeconds += acceptedDelta;
+    if (g.dailyWatchSeconds > g.maxDailyWatchSeconds) {
+      g.maxDailyWatchSeconds = g.dailyWatchSeconds;
+    }
+
+    // Convert accumulated seconds to XP (1 XP / 60s)
+    const carry = g.unconvertedWatchSeconds + acceptedDelta;
+    const wholeMinutes = Math.floor(carry / 60);
+    g.unconvertedWatchSeconds = carry % 60;
+    if (wholeMinutes > 0) {
+      const watchXp = wholeMinutes * XP_PER_MINUTE;
+      g.xp += watchXp;
+      xpGained += watchXp;
+    }
+
+    // Night owl (00:00 - 04:59 VN time, at least 60s watched in session)
+    if (vnHour >= 0 && vnHour <= 4 && g.dailyWatchSeconds >= 60) {
+      g.nightOwlCount = Math.max(g.nightOwlCount || 0, 1);
+    }
+
+    // Streak update (once per VN calendar day when user watches >= 60s today)
+    if (g.lastWatchDate !== todayKey && g.dailyWatchSeconds >= 60) {
+      if (g.lastWatchDate === yesterdayKey) {
+        g.currentStreak = (g.currentStreak || 0) + 1;
+      } else {
+        g.currentStreak = 1;
+      }
+      g.lastWatchDate = todayKey;
+      if (g.currentStreak > (g.longestStreak || 0)) {
+        g.longestStreak = g.currentStreak;
+      }
+      g.xp += XP_PER_STREAK_DAY;
+      xpGained += XP_PER_STREAK_DAY;
+    }
+  }
+
+  // Completion check
+  if (isCompletedNow) {
+    const epKey = `${canonicalKey}#${String(episode || '1').slice(0, 40)}`.slice(0, 220);
+    if (!g.completedEpisodeKeys.includes(epKey)) {
+      g.completedEpisodeKeys.push(epKey);
+      if (g.completedEpisodeKeys.length > MAX_RECENT_COMPLETED_EPISODES) {
+        g.completedEpisodeKeys = g.completedEpisodeKeys.slice(-MAX_RECENT_COMPLETED_EPISODES);
+      }
+      g.completedEpisodesCount += 1;
+      g.xp += XP_PER_COMPLETION;
+      xpGained += XP_PER_COMPLETION;
+      completedDelta += 1;
+    }
+
+    const movieKey = String(canonicalKey).slice(0, 180);
+    if (!g.completedMovieKeys.includes(movieKey)) {
+      g.completedMovieKeys.push(movieKey);
+      if (g.completedMovieKeys.length > MAX_COMPLETED_MOVIES_TRACKED) {
+        g.completedMovieKeys = g.completedMovieKeys.slice(-MAX_COMPLETED_MOVIES_TRACKED);
+      }
+      g.completedMoviesCount += 1;
+    }
+  }
+
+  const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
+  xpGained += bonusXp;
+
+  // Auto-equip admin sovereign if admin has no title equipped yet
+  if (isAdmin && !g.equippedTitleId) {
+    g.equippedTitleId = 'admin_sovereign';
+  }
+
+  await users.updateOne(
+    { email },
+    { $set: { gamification: g } }
+  );
+
+  await upsertLeaderboardBuckets(db, {
+    userEmail: email,
+    userName: userDoc.name || email.split('@')[0],
+    isAdmin,
+    equippedTitleId: g.equippedTitleId,
+    hideFromLeaderboard: g.hideFromLeaderboard,
+    watchSecondsDelta: acceptedDelta,
+    xpDelta: xpGained,
+    completedDelta,
+    now,
+  });
+
+  return {
+    newlyUnlocked,
+    xpGained,
+    level: computeLevelInfo(g.xp).level,
+    currentStreak: g.currentStreak,
+  };
+}
+
+export async function recordWatchPartyEvent(db, {
+  userEmail,
+  type,
+  viewerCount = 1,
+  now = new Date(),
+}) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  if (!email) return { newlyUnlocked: [], equippedTitleId: null, isAdmin: false };
+
+  const users = db.collection('users');
+  const userDoc = await users.findOne(
+    { email },
+    { projection: { name: 1, role: 1, gamification: 1 } }
+  );
+  if (!userDoc) return { newlyUnlocked: [], equippedTitleId: null, isAdmin: false };
+
+  const isAdmin = isUserAdminDoc(userDoc, email);
+  const g = normalizeGamification(userDoc.gamification);
+  let dirty = false;
+
+  if (type === 'create_room') {
+    g.roomsHosted += 1;
+    dirty = true;
+  } else if (type === 'chat_message') {
+    g.chatMessagesSent += 1;
+    dirty = true;
+  } else if (type === 'crowd_join') {
+    const count = Math.max(1, Math.floor(Number(viewerCount) || 1));
+    if (count > g.maxPartySize) {
+      g.maxPartySize = count;
+      dirty = true;
+    }
+  }
+
+  if (isAdmin && !g.equippedTitleId) {
+    g.equippedTitleId = 'admin_sovereign';
+    dirty = true;
+  }
+
+  if (!dirty) {
+    return {
+      newlyUnlocked: [],
+      equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+      isAdmin,
+    };
+  }
+
+  const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
+
+  await users.updateOne(
+    { email },
+    { $set: { gamification: g } }
+  );
+
+  if (bonusXp > 0) {
+    await upsertLeaderboardBuckets(db, {
+      userEmail: email,
+      userName: userDoc.name || email.split('@')[0],
+      isAdmin,
+      equippedTitleId: g.equippedTitleId,
+      hideFromLeaderboard: g.hideFromLeaderboard,
+      xpDelta: bonusXp,
+      now,
+    });
+  }
+
+  return {
+    newlyUnlocked,
+    equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+    isAdmin,
+  };
+}
+
+export async function getUserEquippedTitle(db, userEmail) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  if (!email) return { equippedTitleId: null, isAdmin: false };
+  const userDoc = await db.collection('users').findOne(
+    { email },
+    { projection: { role: 1, 'gamification.equippedTitleId': 1 } }
+  );
+  const isAdmin = isUserAdminDoc(userDoc, email);
+  const equippedTitleId = userDoc?.gamification?.equippedTitleId || (isAdmin ? 'admin_sovereign' : null);
+  return { equippedTitleId, isAdmin };
+}
+
+export async function getUserGamificationProfile(db, userEmail) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  const [userDoc, weeklyKingEmail] = await Promise.all([
+    db.collection('users').findOne(
+      { email },
+      { projection: { name: 1, email: 1, role: 1, createdAt: 1, gamification: 1 } }
+    ),
+    getWeeklyKingEmail(db),
+  ]);
+
+  if (!userDoc) return null;
+
+  const isAdmin = isUserAdminDoc(userDoc, email);
+  const isWeeklyKing = Boolean(weeklyKingEmail && weeklyKingEmail === email);
+  const g = normalizeGamification(userDoc.gamification);
+
+  // Check if streak is still active (watched today or yesterday)
+  const todayKey = getVietnamDateKey();
+  const yesterdayKey = getVietnamYesterdayKey();
+  const activeStreak =
+    g.lastWatchDate === todayKey || g.lastWatchDate === yesterdayKey ? g.currentStreak : 0;
+
+  const unlockedMap = new Map((g.achievements || []).map((a) => [a.id, a.unlockedAt]));
+  const unlockedAchievementIds = Array.from(unlockedMap.keys());
+  const unlockedTitleIds = buildUnlockedTitleIds(unlockedAchievementIds, { isAdmin, isWeeklyKing });
+
+  let equippedTitleId = g.equippedTitleId || null;
+  if (!equippedTitleId && isAdmin) {
+    equippedTitleId = 'admin_sovereign';
+  }
+  if (equippedTitleId && !unlockedTitleIds.includes(equippedTitleId)) {
+    equippedTitleId = isAdmin ? 'admin_sovereign' : null;
+  }
+
+  const achievements = ACHIEVEMENTS.map((ach) => {
+    const rawVal = ach.getValue(g);
+    const unlockedAt = unlockedMap.get(ach.id) || null;
+    const progressPct = unlockedAt ? 100 : Math.min(100, Math.round((rawVal / ach.target) * 100));
+    const title = TITLES[ach.titleId] || null;
+    return {
+      id: ach.id,
+      name: ach.name,
+      description: ach.description,
+      category: ach.category,
+      xp: ach.xp,
+      unlocked: Boolean(unlockedAt),
+      unlockedAt: unlockedAt ? new Date(unlockedAt).toISOString() : null,
+      currentDisplay: ach.formatValue(Math.min(rawVal, ach.target)),
+      targetDisplay: ach.formatTarget(),
+      unit: ach.unit,
+      progressPct,
+      titleId: ach.titleId,
+      title,
+    };
+  });
+
+  return {
+    user: {
+      name: userDoc.name || email.split('@')[0],
+      email: userDoc.email,
+      isAdmin,
+      isWeeklyKing,
+      createdAt: userDoc.createdAt ? new Date(userDoc.createdAt).toISOString() : null,
+    },
+    levelInfo: computeLevelInfo(g.xp),
+    stats: {
+      totalWatchSeconds: g.totalWatchSeconds,
+      completedEpisodesCount: g.completedEpisodesCount,
+      completedMoviesCount: g.completedMoviesCount,
+      currentStreak: activeStreak,
+      longestStreak: g.longestStreak,
+      roomsHosted: g.roomsHosted,
+      chatMessagesSent: g.chatMessagesSent,
+      unlockedCount: unlockedAchievementIds.length,
+      totalAchievements: ACHIEVEMENTS.length,
+    },
+    equippedTitleId,
+    unlockedTitleIds,
+    hideFromLeaderboard: Boolean(g.hideFromLeaderboard),
+    achievements,
+  };
+}
+
+export async function updateUserGamificationSettings(db, userEmail, { equippedTitleId, hideFromLeaderboard }) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  const [userDoc, weeklyKingEmail] = await Promise.all([
+    db.collection('users').findOne(
+      { email },
+      { projection: { role: 1, gamification: 1 } }
+    ),
+    getWeeklyKingEmail(db),
+  ]);
+
+  if (!userDoc) return { error: 'Không tìm thấy tài khoản', status: 404 };
+
+  const isAdmin = isUserAdminDoc(userDoc, email);
+  const isWeeklyKing = Boolean(weeklyKingEmail && weeklyKingEmail === email);
+  const g = normalizeGamification(userDoc.gamification);
+  const unlockedAchievementIds = (g.achievements || []).map((a) => a.id);
+  const unlockedTitleIds = buildUnlockedTitleIds(unlockedAchievementIds, { isAdmin, isWeeklyKing });
+
+  const setUser = {};
+  const setBucket = {};
+
+  if (equippedTitleId !== undefined) {
+    if (equippedTitleId === null || equippedTitleId === '') {
+      setUser['gamification.equippedTitleId'] = null;
+      setBucket.equippedTitleId = null;
+    } else if (typeof equippedTitleId === 'string' && unlockedTitleIds.includes(equippedTitleId)) {
+      setUser['gamification.equippedTitleId'] = equippedTitleId;
+      setBucket.equippedTitleId = equippedTitleId;
+    } else {
+      return { error: 'Bạn chưa mở khóa danh hiệu này', status: 400 };
+    }
+  }
+
+  if (typeof hideFromLeaderboard === 'boolean') {
+    setUser['gamification.hideFromLeaderboard'] = hideFromLeaderboard;
+    setBucket.hideFromLeaderboard = hideFromLeaderboard;
+  }
+
+  if (Object.keys(setUser).length > 0) {
+    await db.collection('users').updateOne({ email }, { $set: setUser });
+
+    const now = new Date();
+    const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
+    await db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
+      { userEmail: email, periodKey: { $in: periods } },
+      { $set: setBucket }
+    );
+
+    // Clear leaderboard cache so title / privacy changes show up promptly
+    globalThis._uynLeaderboardCache.clear();
+  }
+
+  return { ok: true };
+}
+
+export async function getLeaderboard(db, {
+  period = 'week',
+  metric = 'watchSeconds',
+  currentUserEmail = '',
+}) {
+  const safePeriod = ['week', 'month', 'all'].includes(period) ? period : 'week';
+  const safeMetric = ['watchSeconds', 'xp'].includes(metric) ? metric : 'watchSeconds';
+  const now = new Date();
+  const periodKey = safePeriod === 'week'
+    ? getVietnamWeekKey(now)
+    : safePeriod === 'month'
+      ? getVietnamMonthKey(now)
+      : 'all';
+
+  const cacheKey = `${periodKey}:${safeMetric}`;
+  const cached = globalThis._uynLeaderboardCache.get(cacheKey);
+  let entries;
+  let weeklyKingEmail;
+
+  if (cached && cached.expiresAt > Date.now()) {
+    entries = cached.entries;
+    weeklyKingEmail = cached.weeklyKingEmail;
+  } else {
+    weeklyKingEmail = await getWeeklyKingEmail(db, now);
+
+    if (safePeriod === 'all') {
+      const sortField = safeMetric === 'xp' ? 'gamification.xp' : 'gamification.totalWatchSeconds';
+      const docs = await db
+        .collection('users')
+        .find(
+          {
+            'gamification.hideFromLeaderboard': { $ne: true },
+            [sortField]: { $gt: 0 },
+          },
+          {
+            projection: {
+              email: 1,
+              name: 1,
+              role: 1,
+              'gamification.xp': 1,
+              'gamification.totalWatchSeconds': 1,
+              'gamification.completedMoviesCount': 1,
+              'gamification.currentStreak': 1,
+              'gamification.equippedTitleId': 1,
+              'gamification.achievements': 1,
+            },
+          }
+        )
+        .sort({ [sortField]: -1, 'gamification.xp': -1 })
+        .limit(50)
+        .toArray();
+
+      entries = docs.map((doc, idx) => {
+        const g = doc.gamification || {};
+        const isAdmin = isUserAdminDoc(doc, doc.email);
+        const xp = g.xp || 0;
+        const levelInfo = computeLevelInfo(xp);
+        return {
+          rank: idx + 1,
+          email: doc.email,
+          name: doc.name || doc.email?.split('@')[0] || 'Thành viên',
+          isAdmin,
+          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.email),
+          equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+          watchSeconds: g.totalWatchSeconds || 0,
+          xp,
+          level: levelInfo.level,
+          rankName: levelInfo.rankName,
+          completedCount: g.completedMoviesCount || 0,
+          achievementsCount: Array.isArray(g.achievements) ? g.achievements.length : 0,
+        };
+      });
+    } else {
+      const sortField = safeMetric === 'xp' ? 'xp' : 'watchSeconds';
+      const docs = await db
+        .collection(LEADERBOARD_BUCKETS_COLLECTION)
+        .find(
+          {
+            periodKey,
+            hideFromLeaderboard: { $ne: true },
+            [sortField]: { $gt: 0 },
+          },
+          {
+            projection: {
+              userEmail: 1,
+              userName: 1,
+              isAdmin: 1,
+              equippedTitleId: 1,
+              watchSeconds: 1,
+              xp: 1,
+              completedCount: 1,
+            },
+          }
+        )
+        .sort({ [sortField]: -1, xp: -1 })
+        .limit(50)
+        .toArray();
+
+      entries = docs.map((doc, idx) => {
+        const xp = doc.xp || 0;
+        const levelInfo = computeLevelInfo(xp);
+        return {
+          rank: idx + 1,
+          email: doc.userEmail,
+          name: doc.userName || 'Thành viên',
+          isAdmin: Boolean(doc.isAdmin),
+          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.userEmail),
+          equippedTitleId: doc.equippedTitleId || (doc.isAdmin ? 'admin_sovereign' : null),
+          watchSeconds: doc.watchSeconds || 0,
+          xp,
+          level: levelInfo.level,
+          rankName: levelInfo.rankName,
+          completedCount: doc.completedCount || 0,
+        };
+      });
+    }
+
+    globalThis._uynLeaderboardCache.set(cacheKey, {
+      entries,
+      weeklyKingEmail,
+      expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
+    });
+  }
+
+  // Strip raw emails from public response, keep isMe flag
+  const normalizedCurrent = String(currentUserEmail || '').trim().toLowerCase();
+  const publicEntries = entries.map(({ email, ...rest }) => ({
+    ...rest,
+    isMe: Boolean(normalizedCurrent && email === normalizedCurrent),
+  }));
+
+  let myStanding = publicEntries.find((e) => e.isMe) || null;
+  if (!myStanding && normalizedCurrent) {
+    if (safePeriod === 'all') {
+      const meDoc = await db.collection('users').findOne(
+        { email: normalizedCurrent },
+        { projection: { name: 1, role: 1, gamification: 1 } }
+      );
+      if (meDoc) {
+        const g = meDoc.gamification || {};
+        const isAdmin = isUserAdminDoc(meDoc, normalizedCurrent);
+        const sortField = safeMetric === 'xp' ? 'gamification.xp' : 'gamification.totalWatchSeconds';
+        const myVal = safeMetric === 'xp' ? (g.xp || 0) : (g.totalWatchSeconds || 0);
+        const higherCount = myVal > 0 && !g.hideFromLeaderboard
+          ? await db.collection('users').countDocuments({
+              'gamification.hideFromLeaderboard': { $ne: true },
+              [sortField]: { $gt: myVal },
+            })
+          : null;
+        const levelInfo = computeLevelInfo(g.xp || 0);
+        myStanding = {
+          rank: higherCount !== null ? higherCount + 1 : null,
+          name: meDoc.name || normalizedCurrent.split('@')[0],
+          isAdmin,
+          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === normalizedCurrent),
+          equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+          watchSeconds: g.totalWatchSeconds || 0,
+          xp: g.xp || 0,
+          level: levelInfo.level,
+          rankName: levelInfo.rankName,
+          completedCount: g.completedMoviesCount || 0,
+          hidden: Boolean(g.hideFromLeaderboard),
+          isMe: true,
+        };
+      }
+    } else {
+      const meBucket = await db.collection(LEADERBOARD_BUCKETS_COLLECTION).findOne(
+        { periodKey, userEmail: normalizedCurrent }
+      );
+      if (meBucket) {
+        const sortField = safeMetric === 'xp' ? 'xp' : 'watchSeconds';
+        const myVal = meBucket[sortField] || 0;
+        const higherCount = myVal > 0 && !meBucket.hideFromLeaderboard
+          ? await db.collection(LEADERBOARD_BUCKETS_COLLECTION).countDocuments({
+              periodKey,
+              hideFromLeaderboard: { $ne: true },
+              [sortField]: { $gt: myVal },
+            })
+          : null;
+        const levelInfo = computeLevelInfo(meBucket.xp || 0);
+        myStanding = {
+          rank: higherCount !== null ? higherCount + 1 : null,
+          name: meBucket.userName || normalizedCurrent.split('@')[0],
+          isAdmin: Boolean(meBucket.isAdmin),
+          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === normalizedCurrent),
+          equippedTitleId: meBucket.equippedTitleId || (meBucket.isAdmin ? 'admin_sovereign' : null),
+          watchSeconds: meBucket.watchSeconds || 0,
+          xp: meBucket.xp || 0,
+          level: levelInfo.level,
+          rankName: levelInfo.rankName,
+          completedCount: meBucket.completedCount || 0,
+          hidden: Boolean(meBucket.hideFromLeaderboard),
+          isMe: true,
+        };
+      }
+    }
+  }
+
+  return {
+    period: safePeriod,
+    metric: safeMetric,
+    periodKey,
+    entries: publicEntries,
+    myStanding,
+  };
+}

@@ -140,6 +140,7 @@ async function loadRouteModule(relativePath) {
     .replace("import { getDb } from '@/lib/mongodb';", 'const getDb = () => globalThis.__wpDb;')
     .replace("import { apiError, requireUserSession, validMovieKey } from '@/lib/userApi';", 'const { apiError, requireUserSession, validMovieKey } = globalThis.__wpUserApi;')
     .replace("import { apiError, requireUserSession } from '@/lib/userApi';", 'const { apiError, requireUserSession } = globalThis.__wpUserApi;')
+    .replace("import { recordWatchPartyEvent } from '@/lib/gamificationServer';", 'const recordWatchPartyEvent = async () => ({ newlyUnlocked: [], equippedTitleId: null, isAdmin: false });')
     .replace("from '@/lib/rateLimit'", `from '${rateLimitUrl}'`)
     .replace("from '@/lib/watchParty'", `from '${watchPartyUrl}'`);
 

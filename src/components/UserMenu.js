@@ -1,8 +1,10 @@
 'use client';
+import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Clock, ShieldAlert, LogOut, User } from "lucide-react";
+import { Clock, Flame, ShieldAlert, LogOut, Trophy, User } from "lucide-react";
+import TitleBadge from "./TitleBadge";
 
 const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
   ssr: false,
@@ -11,6 +13,28 @@ const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
 export default function UserMenu() {
   const { data: session, status } = useSession();
   const isAdmin = session?.user?.role === 'admin';
+  const [gamProfile, setGamProfile] = useState(null);
+
+  useEffect(() => {
+    if (status !== 'authenticated') return undefined;
+    let active = true;
+    const loadProfile = () => {
+      fetch('/api/gamification/profile', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && data) setGamProfile(data);
+        })
+        .catch(() => {});
+    };
+    loadProfile();
+    window.addEventListener('uyn:profile-updated', loadProfile);
+    window.addEventListener('uyn:achievement-unlocked', loadProfile);
+    return () => {
+      active = false;
+      window.removeEventListener('uyn:profile-updated', loadProfile);
+      window.removeEventListener('uyn:achievement-unlocked', loadProfile);
+    };
+  }, [status]);
 
   if (status === "loading") {
     return (
@@ -46,14 +70,25 @@ export default function UserMenu() {
           <span className="text-sm font-bold text-white group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase">
             {session.user.name}
           </span>
-          <div className="flex items-center gap-2 mt-1">
-            <span className={`text-[8px] font-bold font-mono px-1.5 py-0.5 rounded uppercase tracking-wider ${
+          {(gamProfile?.equippedTitleId || isAdmin) && (
+            <div className="mt-1">
+              <TitleBadge titleId={gamProfile?.equippedTitleId || (isAdmin ? 'admin_sovereign' : null)} size="xs" />
+            </div>
+          )}
+          <div className="flex items-center gap-2 mt-1.5">
+            <span className={`text-[9px] font-bold font-mono px-1.5 py-0.5 rounded uppercase tracking-wider ${
               isAdmin
-                ? 'bg-[#e8e8e8]/10 text-[#ffffff] border border-[#e8e8e8]/30'
-                : 'bg-white/5 text-[#808080] border border-white/10'
+                ? 'bg-amber-400/15 text-amber-200 border border-amber-300/35'
+                : 'bg-white/5 text-[#a3a3a3] border border-white/10'
             }`}>
-              {isAdmin ? 'Premium' : 'VIP Member'}
+              Lv.{gamProfile?.levelInfo?.level || 1}
             </span>
+            {(gamProfile?.stats?.currentStreak || 0) > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold font-mono text-orange-300">
+                <Flame className="size-2.5" />
+                {gamProfile.stats.currentStreak}d
+              </span>
+            )}
             <span className="text-[9px] text-[#808080] font-bold uppercase tracking-widest">
               Online
             </span>
@@ -66,7 +101,8 @@ export default function UserMenu() {
       </p>
 
       <nav className="flex flex-col gap-1">
-        <NavItem href="/account" icon={<User className="w-3.5 h-3.5" />} label="Tài khoản" />
+        <NavItem href="/account" icon={<User className="w-3.5 h-3.5" />} label="Hồ sơ & Thành tựu" />
+        <NavItem href="/leaderboard" icon={<Trophy className="w-3.5 h-3.5 text-amber-300" />} label="Bảng xếp hạng" />
         <NavItem href="/history" icon={<Clock className="w-3.5 h-3.5" />} label="Lịch sử xem" />
       </nav>
 

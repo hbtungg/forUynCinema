@@ -104,6 +104,8 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const playerRef = useRef(null);
   const historyTimerRef = useRef(null);
   const playbackRef = useRef({});
+  const lastProgressPosRef = useRef(null);
+  const watchedAccumulatorRef = useRef(0);
   const lastSavedSignatureRef = useRef("");
   const [resumeHistory, setResumeHistory] = useState(null);
   const accountEmail = session?.user?.email;
@@ -111,6 +113,17 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const [isCreatingParty, setIsCreatingParty] = useState(false);
 
   const handleProgress = useCallback((progress) => {
+    const pos = Number(progress?.positionSeconds);
+    if (Number.isFinite(pos) && pos >= 0) {
+      const prev = lastProgressPosRef.current;
+      if (prev !== null) {
+        const diff = pos - prev;
+        if (diff > 0 && diff <= 6) {
+          watchedAccumulatorRef.current += diff;
+        }
+      }
+      lastProgressPosRef.current = pos;
+    }
     playbackRef.current = progress;
   }, []);
 
@@ -284,6 +297,11 @@ export default function WatchClient({ slug, initialDetail = null }) {
         serverName,
         ...playbackRef.current,
       };
+      const deltaSeconds = Math.floor(watchedAccumulatorRef.current);
+      if (deltaSeconds > 0) {
+        watchedAccumulatorRef.current = Math.max(0, watchedAccumulatorRef.current - deltaSeconds);
+      }
+
       if (accountEmail) {
         saveInFlight = true;
         const controller = useKeepalive ? null : new AbortController();
@@ -291,12 +309,23 @@ export default function WatchClient({ slug, initialDetail = null }) {
         fetch("/api/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ movie: item }),
+          body: JSON.stringify({ movie: item, watchedDeltaSeconds: deltaSeconds }),
           keepalive: useKeepalive,
           ...(controller ? { signal: controller.signal } : {}),
         })
-          .then((res) => {
-            if (res.ok) window.dispatchEvent(new Event("historyUpdated"));
+          .then(async (res) => {
+            if (res.ok) {
+              window.dispatchEvent(new Event("historyUpdated"));
+              if (!useKeepalive) {
+                try {
+                  const payload = await res.json();
+                  const unlocked = payload?.gamification?.newlyUnlocked;
+                  if (Array.isArray(unlocked) && unlocked.length > 0) {
+                    window.dispatchEvent(new CustomEvent("uyn:achievement-unlocked", { detail: unlocked }));
+                  }
+                } catch {}
+              }
+            }
           })
           .catch(() => { })
           .finally(() => {

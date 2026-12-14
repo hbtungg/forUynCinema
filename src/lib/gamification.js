@@ -1,0 +1,454 @@
+// Shared gamification definitions: titles, retro 8x/9x effects, achievements, XP/level formulas, and VN time helpers.
+
+export const LEADERBOARD_BUCKETS_COLLECTION = 'leaderboard_buckets';
+export const LEADERBOARD_BUCKET_TTL_SECONDS = 60 * 60 * 24 * 60; // 60 days
+
+export const RARITY_META = {
+  common: { label: 'Thường', order: 1 },
+  rare: { label: 'Hiếm', order: 2 },
+  epic: { label: 'Sử Thi', order: 3 },
+  legendary: { label: 'Huyền Thoại', order: 4 },
+  mythic: { label: 'Độc Quyền', order: 5 },
+};
+
+export const TITLES = {
+  title_newbie: {
+    id: 'title_newbie',
+    label: 'Khán Giả Mới',
+    icon: '🎬',
+    rarity: 'common',
+    effectClass: 'uyn-title-common',
+    description: 'Bước chân đầu tiên vào rạp chiếu Uynflix.',
+  },
+  title_binge_rookie: {
+    id: 'title_binge_rookie',
+    label: 'Mọt Phim',
+    icon: '🍿',
+    rarity: 'common',
+    effectClass: 'uyn-title-common',
+    description: 'Đạt mốc 5 giờ cày phim trên Uynflix.',
+  },
+  title_dedicated: {
+    id: 'title_dedicated',
+    label: 'Xem Có Tâm',
+    icon: '✨',
+    rarity: 'common',
+    effectClass: 'uyn-title-common',
+    description: 'Hoàn thành trọn vẹn tập phim đầu tiên.',
+  },
+  title_streak_3: {
+    id: 'title_streak_3',
+    label: 'Đều Như Vắt Chanh',
+    icon: '🔥',
+    rarity: 'common',
+    effectClass: 'uyn-title-common',
+    description: 'Giữ lửa xem phim 3 ngày liên tiếp.',
+  },
+  title_binge_pro: {
+    id: 'title_binge_pro',
+    label: 'Thánh Cày Phim',
+    icon: '⚡',
+    rarity: 'rare',
+    effectClass: 'uyn-title-gradient',
+    description: 'Đạt mốc 25 giờ xem phim tích lũy.',
+  },
+  title_collector: {
+    id: 'title_collector',
+    label: 'Nhà Sưu Tầm',
+    icon: '🎞️',
+    rarity: 'rare',
+    effectClass: 'uyn-title-gradient',
+    description: 'Hoàn thành 10 bộ phim khác nhau.',
+  },
+  title_streak_7: {
+    id: 'title_streak_7',
+    label: 'Không Thể Cản Phá',
+    icon: '🔥',
+    rarity: 'rare',
+    effectClass: 'uyn-title-neon-orange',
+    description: 'Giữ chuỗi xem phim 7 ngày liên tiếp.',
+  },
+  title_wp_host: {
+    id: 'title_wp_host',
+    label: 'Chủ Rạp Tại Gia',
+    icon: '🎟️',
+    rarity: 'rare',
+    effectClass: 'uyn-title-gradient',
+    description: 'Tạo phòng Watch Party đầu tiên.',
+  },
+  title_director: {
+    id: 'title_director',
+    label: 'Đạo Diễn Trứ Danh',
+    icon: '🏆',
+    rarity: 'epic',
+    effectClass: 'uyn-title-gold-shimmer',
+    description: 'Hoàn thành 50 bộ phim khác nhau.',
+  },
+  title_night_owl: {
+    id: 'title_night_owl',
+    label: 'Cú Đêm Chính Hiệu',
+    icon: '🌙',
+    rarity: 'epic',
+    effectClass: 'uyn-title-glitch',
+    description: 'Cày phim trong khung giờ 0h – 4h sáng.',
+  },
+  title_marathon: {
+    id: 'title_marathon',
+    label: 'Chiến Thần Marathon',
+    icon: '☄️',
+    rarity: 'epic',
+    effectClass: 'uyn-title-flame',
+    description: 'Cày liên tục trên 3 giờ trong một ngày.',
+  },
+  title_wp_chat: {
+    id: 'title_wp_chat',
+    label: 'Thánh Tám Chuyện',
+    icon: '💬',
+    rarity: 'epic',
+    effectClass: 'uyn-title-neon-blink',
+    description: 'Gửi 20 tin nhắn trong phòng Watch Party.',
+  },
+  title_legend: {
+    id: 'title_legend',
+    label: 'Huyền Thoại Uynflix',
+    icon: '🌈',
+    rarity: 'legendary',
+    effectClass: 'uyn-title-rainbow-blink',
+    description: 'Đạt mốc 100 giờ xem phim tích lũy.',
+  },
+  title_streak_30: {
+    id: 'title_streak_30',
+    label: 'Bất Tử Chuỗi Ngày',
+    icon: '✦',
+    rarity: 'legendary',
+    effectClass: 'uyn-title-sparkle-fire',
+    description: 'Giữ chuỗi xem phim 30 ngày không nghỉ.',
+  },
+  title_wp_crowd: {
+    id: 'title_wp_crowd',
+    label: 'Siêu Tụ Tập',
+    icon: '🎉',
+    rarity: 'legendary',
+    effectClass: 'uyn-title-rainbow-blink',
+    description: 'Tham gia phòng Watch Party có từ 3 người trở lên.',
+  },
+  weekly_king: {
+    id: 'weekly_king',
+    label: 'Bá Chủ Tuần',
+    icon: '👑',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-weekly-king',
+    description: 'Độc quyền cho Top 1 Bảng Xếp Hạng tuần này.',
+    special: 'weekly_king',
+  },
+  admin_sovereign: {
+    id: 'admin_sovereign',
+    label: 'Chí Tôn Uynflix',
+    icon: '⚡',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-admin-sovereign',
+    description: 'Danh hiệu tối thượng độc quyền của Quản trị viên Uynflix.',
+    special: 'admin',
+  },
+};
+
+export const ACHIEVEMENTS = [
+  {
+    id: 'first_watch',
+    name: 'Mở Màn',
+    description: 'Xem ít nhất 10 phút đầu tiên trên Uynflix',
+    category: 'watch',
+    xp: 50,
+    titleId: 'title_newbie',
+    target: 600,
+    unit: 'phút',
+    formatValue: (v) => Math.floor(v / 60),
+    formatTarget: () => 10,
+    getValue: (s) => s.totalWatchSeconds || 0,
+  },
+  {
+    id: 'watch_5h',
+    name: 'Mọt Phim Tập Sự',
+    description: 'Tích lũy 5 giờ xem phim',
+    category: 'watch',
+    xp: 100,
+    titleId: 'title_binge_rookie',
+    target: 5 * 3600,
+    unit: 'giờ',
+    formatValue: (v) => +(v / 3600).toFixed(1),
+    formatTarget: () => 5,
+    getValue: (s) => s.totalWatchSeconds || 0,
+  },
+  {
+    id: 'watch_25h',
+    name: 'Nghiện Phim Nặng',
+    description: 'Tích lũy 25 giờ xem phim',
+    category: 'watch',
+    xp: 200,
+    titleId: 'title_binge_pro',
+    target: 25 * 3600,
+    unit: 'giờ',
+    formatValue: (v) => +(v / 3600).toFixed(1),
+    formatTarget: () => 25,
+    getValue: (s) => s.totalWatchSeconds || 0,
+  },
+  {
+    id: 'watch_100h',
+    name: 'Truyền Thuyết Rạp Chiếu',
+    description: 'Tích lũy 100 giờ xem phim',
+    category: 'watch',
+    xp: 350,
+    titleId: 'title_legend',
+    target: 100 * 3600,
+    unit: 'giờ',
+    formatValue: (v) => +(v / 3600).toFixed(1),
+    formatTarget: () => 100,
+    getValue: (s) => s.totalWatchSeconds || 0,
+  },
+  {
+    id: 'complete_1',
+    name: 'Không Bỏ Dở',
+    description: 'Xem xong trọn vẹn 1 tập hoặc bộ phim (>= 85%)',
+    category: 'watch',
+    xp: 60,
+    titleId: 'title_dedicated',
+    target: 1,
+    unit: 'tập',
+    formatValue: (v) => v,
+    formatTarget: () => 1,
+    getValue: (s) => s.completedEpisodesCount || 0,
+  },
+  {
+    id: 'complete_10',
+    name: 'Chinh Phục 10 Bộ',
+    description: 'Hoàn thành 10 bộ phim khác nhau',
+    category: 'watch',
+    xp: 180,
+    titleId: 'title_collector',
+    target: 10,
+    unit: 'phim',
+    formatValue: (v) => v,
+    formatTarget: () => 10,
+    getValue: (s) => s.completedMoviesCount || 0,
+  },
+  {
+    id: 'complete_50',
+    name: 'Chinh Phục 50 Bộ',
+    description: 'Hoàn thành 50 bộ phim khác nhau',
+    category: 'watch',
+    xp: 350,
+    titleId: 'title_director',
+    target: 50,
+    unit: 'phim',
+    formatValue: (v) => v,
+    formatTarget: () => 50,
+    getValue: (s) => s.completedMoviesCount || 0,
+  },
+  {
+    id: 'night_owl',
+    name: 'Cú Đêm',
+    description: 'Xem phim trong khung giờ 0h – 4h sáng (giờ VN)',
+    category: 'habit',
+    xp: 120,
+    titleId: 'title_night_owl',
+    target: 1,
+    unit: 'lần',
+    formatValue: (v) => v,
+    formatTarget: () => 1,
+    getValue: (s) => (s.nightOwlCount || 0),
+  },
+  {
+    id: 'marathon_3h',
+    name: 'Marathon Cuối Tuần',
+    description: 'Xem tổng cộng từ 3 giờ trở lên trong cùng 1 ngày',
+    category: 'habit',
+    xp: 180,
+    titleId: 'title_marathon',
+    target: 3 * 3600,
+    unit: 'giờ',
+    formatValue: (v) => +(v / 3600).toFixed(1),
+    formatTarget: () => 3,
+    getValue: (s) => s.maxDailyWatchSeconds || 0,
+  },
+  {
+    id: 'streak_3',
+    name: 'Giữ Lửa 3 Ngày',
+    description: 'Xem phim 3 ngày liên tiếp',
+    category: 'habit',
+    xp: 80,
+    titleId: 'title_streak_3',
+    target: 3,
+    unit: 'ngày',
+    formatValue: (v) => v,
+    formatTarget: () => 3,
+    getValue: (s) => s.longestStreak || 0,
+  },
+  {
+    id: 'streak_7',
+    name: 'Giữ Lửa 7 Ngày',
+    description: 'Xem phim 7 ngày liên tiếp',
+    category: 'habit',
+    xp: 180,
+    titleId: 'title_streak_7',
+    target: 7,
+    unit: 'ngày',
+    formatValue: (v) => v,
+    formatTarget: () => 7,
+    getValue: (s) => s.longestStreak || 0,
+  },
+  {
+    id: 'streak_30',
+    name: 'Giữ Lửa 30 Ngày',
+    description: 'Xem phim 30 ngày liên tiếp không nghỉ',
+    category: 'habit',
+    xp: 400,
+    titleId: 'title_streak_30',
+    target: 30,
+    unit: 'ngày',
+    formatValue: (v) => v,
+    formatTarget: () => 30,
+    getValue: (s) => s.longestStreak || 0,
+  },
+  {
+    id: 'wp_host',
+    name: 'Chủ Xị',
+    description: 'Tạo phòng Watch Party đầu tiên',
+    category: 'party',
+    xp: 80,
+    titleId: 'title_wp_host',
+    target: 1,
+    unit: 'phòng',
+    formatValue: (v) => v,
+    formatTarget: () => 1,
+    getValue: (s) => s.roomsHosted || 0,
+  },
+  {
+    id: 'wp_chat_20',
+    name: 'Hoạt Náo Viên',
+    description: 'Gửi 20 tin nhắn trong phòng Watch Party',
+    category: 'party',
+    xp: 140,
+    titleId: 'title_wp_chat',
+    target: 20,
+    unit: 'tin',
+    formatValue: (v) => v,
+    formatTarget: () => 20,
+    getValue: (s) => s.chatMessagesSent || 0,
+  },
+  {
+    id: 'wp_crowd_3',
+    name: 'Hội Đồng Xem Phim',
+    description: 'Ở trong phòng Watch Party có từ 3 người trở lên',
+    category: 'party',
+    xp: 220,
+    titleId: 'title_wp_crowd',
+    target: 3,
+    unit: 'người',
+    formatValue: (v) => v,
+    formatTarget: () => 3,
+    getValue: (s) => s.maxPartySize || 0,
+  },
+];
+
+export const ACHIEVEMENT_MAP = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+export function getTitleById(titleId) {
+  if (!titleId || typeof titleId !== 'string') return null;
+  return TITLES[titleId] || null;
+}
+
+export function getRankName(level) {
+  if (level >= 25) return 'Huyền Thoại Điện Ảnh';
+  if (level >= 15) return 'Đạo Diễn';
+  if (level >= 10) return 'Nhà Phê Bình';
+  if (level >= 6) return 'Tín Đồ Điện Ảnh';
+  if (level >= 3) return 'Mọt Phim';
+  return 'Khán Giả Mới';
+}
+
+export function computeLevelInfo(rawXp) {
+  const xp = Math.max(0, Math.floor(Number(rawXp) || 0));
+  const level = Math.floor(Math.sqrt(xp / 60)) + 1;
+  const currentLevelMinXp = 60 * (level - 1) * (level - 1);
+  const nextLevelMinXp = 60 * level * level;
+  const span = Math.max(1, nextLevelMinXp - currentLevelMinXp);
+  const intoLevel = Math.max(0, xp - currentLevelMinXp);
+  const progressPct = Math.min(100, Math.round((intoLevel / span) * 100));
+
+  return {
+    xp,
+    level,
+    rankName: getRankName(level),
+    currentLevelMinXp,
+    nextLevelMinXp,
+    xpIntoLevel: intoLevel,
+    xpNeededForNext: Math.max(0, nextLevelMinXp - xp),
+    progressPct,
+  };
+}
+
+export function formatWatchDuration(totalSeconds) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  if (sec < 60) return `${sec} giây`;
+  const totalMinutes = Math.floor(sec / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes} phút`;
+  if (minutes === 0) return `${hours} giờ`;
+  return `${hours}g ${minutes}p`;
+}
+
+// --- Vietnam timezone (UTC+7) period helpers ---
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function toVietnamDate(date = new Date()) {
+  const ms = date instanceof Date ? date.getTime() : new Date(date).getTime();
+  return new Date(ms + VN_OFFSET_MS);
+}
+
+export function getVietnamDateKey(date = new Date()) {
+  const d = toVietnamDate(date);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getVietnamYesterdayKey(date = new Date()) {
+  const ms = (date instanceof Date ? date.getTime() : new Date(date).getTime()) - 86400000;
+  return getVietnamDateKey(new Date(ms));
+}
+
+export function getVietnamHour(date = new Date()) {
+  return toVietnamDate(date).getUTCHours();
+}
+
+export function getVietnamMonthKey(date = new Date()) {
+  const d = toVietnamDate(date);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  return `month:${y}-${m}`;
+}
+
+export function getVietnamWeekKey(date = new Date()) {
+  const d = toVietnamDate(date);
+  const tmp = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = tmp.getUTCDay() || 7;
+  tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+  return `week:${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+export function buildUnlockedTitleIds(unlockedAchievementIds = [], { isAdmin = false, isWeeklyKing = false } = {}) {
+  const set = new Set();
+  for (const achId of unlockedAchievementIds) {
+    const ach = ACHIEVEMENT_MAP[achId];
+    if (ach?.titleId && TITLES[ach.titleId]) {
+      set.add(ach.titleId);
+    }
+  }
+  if (isWeeklyKing) set.add('weekly_king');
+  if (isAdmin) set.add('admin_sovereign');
+  return Array.from(set);
+}

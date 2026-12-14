@@ -124,6 +124,8 @@ export function serializeMessage(doc) {
     roomCode: doc.roomCode,
     userId: doc.userId,
     userName: doc.userName || 'Thành viên',
+    userTitleId: doc.userTitleId || null,
+    isAdmin: Boolean(doc.isAdmin),
     content: doc.content,
     createdAt: doc.createdAt instanceof Date
       ? doc.createdAt.toISOString()

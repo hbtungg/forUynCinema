@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
+import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_PARTY_MAX_HISTORY,
   WATCH_ROOMS_COLLECTION,
@@ -120,14 +121,31 @@ export async function GET(req, { params }) {
       );
     }
 
+    const serializedRoom = serializeRoom(room, user);
+    let newlyUnlocked = [];
+    if (needsHeartbeatWrite && serializedRoom.viewerCount >= 3) {
+      try {
+        const gam = await recordWatchPartyEvent(db, {
+          userEmail: user.email,
+          type: 'crowd_join',
+          viewerCount: serializedRoom.viewerCount,
+          now,
+        });
+        newlyUnlocked = gam?.newlyUnlocked || [];
+      } catch (gamErr) {
+        console.error('[watch-party/GET] gamification error:', gamErr);
+      }
+    }
+
     const messageDocs = afterDate ? rawMessages : rawMessages.reverse();
 
     return NextResponse.json(
       {
         status: 'active',
         serverTime: new Date().toISOString(),
-        room: serializeRoom(room, user),
+        room: serializedRoom,
         messages: messageDocs.map(serializeMessage),
+        ...(newlyUnlocked.length > 0 ? { newlyUnlocked } : {}),
       },
       { status: 200, headers: NO_STORE }
     );

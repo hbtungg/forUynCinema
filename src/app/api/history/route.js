@@ -1,5 +1,6 @@
 import { requireUserEmail, apiError, validMovieKey } from "@/lib/userApi";
 import { getDb } from "@/lib/mongodb";
+import { recordWatchProgress } from "@/lib/gamificationServer";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
@@ -94,7 +95,23 @@ export async function POST(req) {
       },
       { upsert: true }
     );
-    return NextResponse.json({ message: "Đã ghi nhớ ❤️" });
+    const watchedDeltaSeconds = cleanNonNegativeNumber(body?.watchedDeltaSeconds) || 0;
+    let gamification = null;
+    try {
+      gamification = await recordWatchProgress(db, {
+        userEmail,
+        watchedDeltaSeconds,
+        canonicalKey: sanitizedMovie.canonicalKey,
+        episode: sanitizedMovie.episode,
+        positionSeconds: sanitizedMovie.positionSeconds,
+        durationSeconds: sanitizedMovie.durationSeconds,
+        now,
+      });
+    } catch (gamErr) {
+      console.error("[history/POST] gamification error:", gamErr);
+    }
+
+    return NextResponse.json({ message: "Đã ghi nhớ ❤️", gamification });
   } catch (error) {
     return apiError(error);
   }

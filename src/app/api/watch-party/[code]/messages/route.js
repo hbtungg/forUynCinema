@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
+import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_PARTY_MAX_MESSAGE_LENGTH,
   WATCH_PARTY_MESSAGE_COOLDOWN_MS,
@@ -69,10 +70,23 @@ export async function POST(req, { params }) {
       );
     }
 
+    let gamResult = { newlyUnlocked: [], equippedTitleId: null, isAdmin: user.role === 'admin' };
+    try {
+      gamResult = await recordWatchPartyEvent(db, {
+        userEmail: user.email,
+        type: 'chat_message',
+        now,
+      });
+    } catch (gamErr) {
+      console.error('[watch-party/messages] gamification error:', gamErr);
+    }
+
     const messageDoc = {
       roomCode,
       userId: user.id,
       userName: user.name,
+      userTitleId: gamResult.equippedTitleId || null,
+      isAdmin: Boolean(gamResult.isAdmin),
       content,
       createdAt: now,
     };
@@ -88,6 +102,7 @@ export async function POST(req, { params }) {
           ...messageDoc,
           _id: insertResult.insertedId,
         }),
+        newlyUnlocked: gamResult.newlyUnlocked || [],
       },
       { status: 201, headers: NO_STORE }
     );

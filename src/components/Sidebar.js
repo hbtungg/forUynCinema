@@ -14,6 +14,7 @@ import {
   ShieldAlert, // Settings -> Hệ Thống Admin
   HelpCircle,
   History,  // Help
+  Trophy,
   LogOut,      // Logout
   LogIn        // Login
 } from 'lucide-react';
@@ -43,11 +44,12 @@ const SIDEBAR_GLASS_OPTICS = {
 };
 
 const DESKTOP_NAV_ITEMS = [
-  { href: '/home',       label: 'Trang Chủ', icon: Moon },
-  { href: '/danh-sach',  label: 'Khám phá',  icon: Compass },
-  { href: '/search',     label: 'Tìm Kiếm',  icon: Search },
-  { href: '/account',    label: 'Tài khoản', icon: User },
-  { href: '/history',    label: 'Lịch sử xem', icon: History },
+  { href: '/home',        label: 'Trang Chủ',     icon: Moon },
+  { href: '/danh-sach',   label: 'Khám phá',      icon: Compass },
+  { href: '/search',      label: 'Tìm Kiếm',      icon: Search },
+  { href: '/leaderboard', label: 'Bảng xếp hạng', icon: Trophy },
+  { href: '/account',     label: 'Tài khoản',     icon: User },
+  { href: '/history',     label: 'Lịch sử xem',   icon: History },
 ];
 
 const MOBILE_NAV_ITEMS = [

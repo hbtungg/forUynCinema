@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowDown, Crown, MessageSquare, RotateCcw, Send, Users, X } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import TitleBadge from '@/components/TitleBadge';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😱', '👏', '😭'];
 
@@ -151,9 +152,10 @@ function WatchPartyChat({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-0.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90 truncate">
+                    <span className="inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-white/90 min-w-0">
                       {isHostMsg && <Crown className="size-3 text-amber-300 shrink-0" aria-hidden="true" />}
                       <span className="truncate">{msg.userName}</span>
+                      {msg.userTitleId && <TitleBadge titleId={msg.userTitleId} size="xs" />}
                       {isHostMsg && (
                         <span className="rounded-full bg-amber-300/15 border border-amber-300/30 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">
                           Host

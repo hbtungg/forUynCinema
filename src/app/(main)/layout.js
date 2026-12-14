@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import Header from '@/components/Header';
 import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer'; // 🚀 1. ĐÃ THÊM: Import Footer vào Layout tổng
+import AchievementToast from '@/components/AchievementToast';
 
 export default function MainLayout({ children }) {
   // Quản lý trạng thái thu gọn Sidebar tập trung (w-16 thu nhỏ = true)
@@ -44,6 +45,7 @@ export default function MainLayout({ children }) {
         </div>
       </div>
 
+      <AchievementToast />
     </div>
   );
 }

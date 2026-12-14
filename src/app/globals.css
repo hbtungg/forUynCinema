@@ -429,3 +429,257 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
     display: none;
   }
 }
+
+/* ========================================================================= */
+/* RETRO 8x/9x GAMIFICATION TITLE BADGES (Audition / Zing / VBB VIP Vibes)   */
+/* ========================================================================= */
+@keyframes uyn-rainbow-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes uyn-retro-blink-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(255, 0, 128, 0.85)) drop-shadow(0 0 10px rgba(0, 229, 255, 0.6));
+    opacity: 1;
+  }
+  50% {
+    filter: drop-shadow(0 0 8px rgba(255, 230, 0, 0.95)) drop-shadow(0 0 16px rgba(168, 85, 247, 0.85));
+    opacity: 0.86;
+  }
+}
+
+@keyframes uyn-neon-flicker {
+  0%, 18%, 22%, 64%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 6px rgba(244, 114, 182, 0.55), inset 0 0 6px rgba(244, 114, 182, 0.25);
+  }
+  20%, 62% {
+    opacity: 0.72;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.85), inset 0 0 8px rgba(244, 114, 182, 0.45);
+  }
+}
+
+@keyframes uyn-gold-shimmer {
+  0% { background-position: -150% 50%; }
+  100% { background-position: 250% 50%; }
+}
+
+@keyframes uyn-flame-pulse {
+  0%, 100% {
+    box-shadow: 0 0 6px rgba(249, 115, 22, 0.65), 0 0 14px rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.85), 0 0 22px rgba(239, 68, 68, 0.7);
+  }
+}
+
+@keyframes uyn-glitch-jitter {
+  0%, 92%, 100% {
+    transform: translate(0, 0);
+    text-shadow: -1px 0 rgba(34, 211, 238, 0.85), 1px 0 rgba(232, 121, 249, 0.85);
+  }
+  94% {
+    transform: translate(-1px, 0.5px);
+    text-shadow: 2px 0 rgba(34, 211, 238, 0.95), -2px 0 rgba(232, 121, 249, 0.95);
+  }
+  97% {
+    transform: translate(1px, -0.5px);
+    text-shadow: -2px 0 rgba(168, 85, 247, 0.95), 2px 0 rgba(56, 189, 248, 0.95);
+  }
+}
+
+@keyframes uyn-admin-chroma {
+  0% {
+    border-color: #fde047;
+    box-shadow: 0 0 8px rgba(253, 224, 71, 0.75), 0 0 18px rgba(255, 0, 128, 0.45), inset 0 0 10px rgba(253, 224, 71, 0.25);
+  }
+  33% {
+    border-color: #22d3ee;
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.85), 0 0 22px rgba(168, 85, 247, 0.55), inset 0 0 12px rgba(34, 211, 238, 0.25);
+  }
+  66% {
+    border-color: #f472b6;
+    box-shadow: 0 0 10px rgba(244, 114, 182, 0.85), 0 0 22px rgba(250, 204, 21, 0.55), inset 0 0 12px rgba(244, 114, 182, 0.25);
+  }
+  100% {
+    border-color: #fde047;
+    box-shadow: 0 0 8px rgba(253, 224, 71, 0.75), 0 0 18px rgba(255, 0, 128, 0.45), inset 0 0 10px rgba(253, 224, 71, 0.25);
+  }
+}
+
+@keyframes uyn-icon-bounce {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.18) rotate(8deg); }
+}
+
+.uyn-title-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  white-space: nowrap;
+  vertical-align: middle;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  user-select: none;
+}
+
+.uyn-title-common {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #e4e4e7;
+}
+
+.uyn-title-gradient {
+  background: rgba(14, 24, 42, 0.75);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+.uyn-title-gradient .uyn-title-text {
+  background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc, #38bdf8);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 3s linear infinite;
+}
+
+.uyn-title-neon-orange {
+  background: rgba(42, 18, 6, 0.8);
+  border-color: rgba(251, 146, 60, 0.65);
+  color: #fdba74;
+  text-shadow: 0 0 6px rgba(249, 115, 22, 0.85);
+  animation: uyn-flame-pulse 2s ease-in-out infinite;
+}
+
+.uyn-title-gold-shimmer {
+  background: linear-gradient(135deg, rgba(66, 42, 6, 0.9), rgba(24, 16, 4, 0.9));
+  border-color: rgba(250, 204, 21, 0.65);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+}
+.uyn-title-gold-shimmer .uyn-title-text {
+  background: linear-gradient(110deg, #f59e0b 20%, #fef08a 45%, #ffffff 50%, #fef08a 55%, #f59e0b 80%);
+  background-size: 250% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-gold-shimmer 2.2s linear infinite;
+}
+
+.uyn-title-neon-blink {
+  background: rgba(36, 8, 28, 0.85);
+  border-color: rgba(244, 114, 182, 0.75);
+  animation: uyn-neon-flicker 1.4s steps(2, end) infinite;
+}
+.uyn-title-neon-blink .uyn-title-text {
+  background: linear-gradient(90deg, #ff4fd8, #22d3ee, #ff4fd8);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 1.8s linear infinite;
+}
+
+.uyn-title-glitch {
+  background: rgba(16, 8, 34, 0.88);
+  border-color: rgba(168, 85, 247, 0.65);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.45);
+}
+.uyn-title-glitch .uyn-title-text {
+  color: #e9d5ff;
+  animation: uyn-glitch-jitter 2.4s infinite;
+}
+
+.uyn-title-flame {
+  background: linear-gradient(135deg, rgba(68, 12, 8, 0.92), rgba(38, 14, 4, 0.92));
+  border-color: rgba(249, 115, 22, 0.8);
+  animation: uyn-flame-pulse 1.3s ease-in-out infinite;
+}
+.uyn-title-flame .uyn-title-text {
+  background: linear-gradient(90deg, #ef4444, #f97316, #fde047, #f97316, #ef4444);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 1.6s linear infinite;
+}
+
+/* Peak 8x/9x Audition / Zing VIP 7-color blinking rainbow */
+.uyn-title-rainbow-blink {
+  background: rgba(12, 10, 20, 0.92);
+  border-color: rgba(255, 255, 255, 0.45);
+  animation: uyn-retro-blink-glow 1.1s ease-in-out infinite;
+}
+.uyn-title-rainbow-blink .uyn-title-text {
+  background: linear-gradient(90deg, #ff2a85, #ff9900, #ffee00, #22ff66, #00e5ff, #a855f7, #ff2a85);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 1.5s linear infinite;
+}
+
+.uyn-title-sparkle-fire {
+  background: linear-gradient(135deg, rgba(58, 14, 6, 0.94), rgba(30, 8, 18, 0.94));
+  border-color: rgba(253, 224, 71, 0.85);
+  animation: uyn-flame-pulse 1.1s ease-in-out infinite;
+}
+.uyn-title-sparkle-fire .uyn-title-text {
+  background: linear-gradient(90deg, #fef08a, #fb923c, #f43f5e, #fde047, #fef08a);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-rainbow-flow 1.4s linear infinite;
+}
+.uyn-title-sparkle-fire .uyn-title-icon {
+  color: #fde047;
+  animation: uyn-icon-bounce 0.9s ease-in-out infinite;
+}
+
+/* Weekly #1 King */
+.uyn-title-weekly-king {
+  background: linear-gradient(135deg, rgba(78, 48, 4, 0.95), rgba(32, 20, 2, 0.95));
+  border-color: #fde047;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7), 0 0 24px rgba(245, 158, 11, 0.35);
+  animation: uyn-flame-pulse 1.2s ease-in-out infinite;
+}
+.uyn-title-weekly-king .uyn-title-text {
+  background: linear-gradient(110deg, #fbbf24 10%, #ffffff 45%, #fde047 60%, #f59e0b 90%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-gold-shimmer 1.6s linear infinite;
+}
+
+/* Exclusive Admin Sovereign — Full 8x/9x VIP Supreme Chroma */
+.uyn-title-admin-sovereign {
+  background: linear-gradient(135deg, rgba(24, 6, 36, 0.96), rgba(8, 16, 32, 0.96));
+  border-width: 1.5px;
+  animation: uyn-admin-chroma 1.6s linear infinite;
+}
+.uyn-title-admin-sovereign .uyn-title-text {
+  background: linear-gradient(90deg, #fde047, #ff2a85, #00f0ff, #4ade80, #c084fc, #fde047);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.18);
+  animation: uyn-rainbow-flow 1.2s linear infinite;
+}
+.uyn-title-admin-sovereign .uyn-title-icon {
+  animation: uyn-icon-bounce 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uyn-title-badge,
+  .uyn-title-badge .uyn-title-text,
+  .uyn-title-badge .uyn-title-icon {
+    animation: none !important;
+  }
+}

@@ -722,6 +722,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         return true;
       }
 
+      if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
+        window.dispatchEvent(new CustomEvent('uyn:achievement-unlocked', { detail: data.newlyUnlocked }));
+      }
       setRoomStatus('active');
       isHostRef.current = Boolean(data.room.isHost);
       const remoteSeq = Number(data.room.playback?.seq) || 0;
@@ -925,6 +928,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         lastMessageAtRef.current = data.message.createdAt;
         setMessages((prev) => [...prev, data.message].slice(-MAX_CHAT_ITEMS));
         enqueueDanmaku([data.message]);
+      }
+      if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
+        window.dispatchEvent(new CustomEvent('uyn:achievement-unlocked', { detail: data.newlyUnlocked }));
       }
       if (!isOverride) setDraft('');
       setSendError('');
