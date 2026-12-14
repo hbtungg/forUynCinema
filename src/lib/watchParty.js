@@ -1,0 +1,117 @@
+import crypto from 'node:crypto';
+
+export const WATCH_PARTY_TTL_SECONDS = 14400; // 4 hours
+export const WATCH_PARTY_MAX_MESSAGE_LENGTH = 200;
+export const WATCH_PARTY_MAX_HISTORY = 100;
+export const WATCH_PARTY_MESSAGE_COOLDOWN_MS = 1500;
+export const WATCH_ROOMS_COLLECTION = 'watch_rooms';
+export const WATCH_ROOM_MESSAGES_COLLECTION = 'watch_room_messages';
+
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_CODE_LENGTH = 6;
+const ROOM_CODE_REGEX = /^[A-Z0-9]{6}$/;
+
+export function normalizeRoomCode(value) {
+  if (typeof value !== 'string') return '';
+  const code = value.trim().toUpperCase();
+  return ROOM_CODE_REGEX.test(code) ? code : '';
+}
+
+export function generateRoomCode() {
+  const bytes = crypto.randomBytes(ROOM_CODE_LENGTH);
+  let code = '';
+  for (let i = 0; i < ROOM_CODE_LENGTH; i += 1) {
+    code += ROOM_CODE_ALPHABET[bytes[i] % ROOM_CODE_ALPHABET.length];
+  }
+  return code;
+}
+
+export function sanitizeText(value, maxLen = 200) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function sanitizeMessageContent(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function sanitizePlaybackTime(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return Math.min(num, 86400);
+}
+
+export function isRoomHost(room, user) {
+  if (!room || !user) return false;
+  if (room.hostId && user.id && room.hostId === user.id) return true;
+  if (room.hostEmail && user.email && room.hostEmail === user.email.trim().toLowerCase()) return true;
+  return false;
+}
+
+export function serializeRoom(room, user = null) {
+  if (!room) return null;
+  const playback = room.playback || {};
+  return {
+    roomCode: room.roomCode,
+    hostId: room.hostId,
+    hostName: room.hostName || 'Chủ phòng',
+    isHost: user ? isRoomHost(room, user) : false,
+    movieSlug: room.movieSlug,
+    movieName: room.movieName || '',
+    episodeSlug: room.episodeSlug || '',
+    provider: room.provider || 'auto',
+    serverName: room.serverName || '',
+    playback: {
+      isPlaying: Boolean(playback.isPlaying),
+      currentTime: sanitizePlaybackTime(playback.currentTime),
+      updatedAt: playback.updatedAt instanceof Date
+        ? playback.updatedAt.toISOString()
+        : new Date(playback.updatedAt || Date.now()).toISOString(),
+    },
+    lastActiveAt: room.lastActiveAt instanceof Date
+      ? room.lastActiveAt.toISOString()
+      : new Date(room.lastActiveAt || Date.now()).toISOString(),
+  };
+}
+
+export function serializeMessage(doc) {
+  return {
+    id: doc._id ? String(doc._id) : `${doc.roomCode}-${new Date(doc.createdAt).getTime()}`,
+    roomCode: doc.roomCode,
+    userId: doc.userId,
+    userName: doc.userName || 'Thành viên',
+    content: doc.content,
+    createdAt: doc.createdAt instanceof Date
+      ? doc.createdAt.toISOString()
+      : new Date(doc.createdAt || Date.now()).toISOString(),
+  };
+}
+
+export async function ensureWatchPartyIndexes(db) {
+  await Promise.all([
+    db.collection(WATCH_ROOMS_COLLECTION).createIndex(
+      { roomCode: 1 },
+      { unique: true, name: 'watch_rooms_code_unique' }
+    ),
+    db.collection(WATCH_ROOMS_COLLECTION).createIndex(
+      { lastActiveAt: 1 },
+      { expireAfterSeconds: WATCH_PARTY_TTL_SECONDS, name: 'watch_rooms_ttl_lastActiveAt' }
+    ),
+    db.collection(WATCH_ROOM_MESSAGES_COLLECTION).createIndex(
+      { roomCode: 1, createdAt: 1 },
+      { name: 'watch_room_messages_code_createdAt' }
+    ),
+    db.collection(WATCH_ROOM_MESSAGES_COLLECTION).createIndex(
+      { createdAt: 1 },
+      { expireAfterSeconds: WATCH_PARTY_TTL_SECONDS, name: 'watch_room_messages_ttl_createdAt' }
+    ),
+  ]);
+}

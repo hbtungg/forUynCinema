@@ -1,0 +1,95 @@
+import { NextResponse } from 'next/server';
+import { getDb } from '@/lib/mongodb';
+import { apiError, requireUserSession } from '@/lib/userApi';
+import {
+  WATCH_PARTY_MAX_MESSAGE_LENGTH,
+  WATCH_PARTY_MESSAGE_COOLDOWN_MS,
+  WATCH_ROOMS_COLLECTION,
+  WATCH_ROOM_MESSAGES_COLLECTION,
+  normalizeRoomCode,
+  sanitizeMessageContent,
+  serializeMessage,
+} from '@/lib/watchParty';
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
+export async function POST(req, { params }) {
+  try {
+    const user = await requireUserSession(req);
+    const { code: rawCode } = await params;
+    const roomCode = normalizeRoomCode(rawCode);
+    if (!roomCode) {
+      return NextResponse.json({ error: 'Mã phòng không hợp lệ' }, { status: 400, headers: NO_STORE });
+    }
+
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400, headers: NO_STORE });
+    }
+
+    const content = sanitizeMessageContent(body?.content);
+    if (!content) {
+      return NextResponse.json({ error: 'Nội dung bình luận không được để trống' }, { status: 400, headers: NO_STORE });
+    }
+    if (content.length > WATCH_PARTY_MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        { error: `Bình luận tối đa ${WATCH_PARTY_MAX_MESSAGE_LENGTH} ký tự` },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    const db = await getDb();
+    const rooms = db.collection(WATCH_ROOMS_COLLECTION);
+    const room = await rooms.findOne({ roomCode }, { projection: { _id: 1, roomCode: 1 } });
+    if (!room) {
+      return NextResponse.json(
+        { status: 'closed', error: 'Phòng không tồn tại hoặc đã kết thúc' },
+        { status: 404, headers: NO_STORE }
+      );
+    }
+
+    const messages = db.collection(WATCH_ROOM_MESSAGES_COLLECTION);
+    const now = new Date();
+    const recentMessage = await messages.findOne(
+      { roomCode, userId: user.id },
+      { sort: { createdAt: -1 }, projection: { createdAt: 1 } }
+    );
+
+    if (
+      recentMessage?.createdAt &&
+      now.getTime() - new Date(recentMessage.createdAt).getTime() < WATCH_PARTY_MESSAGE_COOLDOWN_MS
+    ) {
+      return NextResponse.json(
+        { error: 'Bạn gửi quá nhanh, vui lòng chờ giây lát' },
+        { status: 429, headers: NO_STORE }
+      );
+    }
+
+    const messageDoc = {
+      roomCode,
+      userId: user.id,
+      userName: user.name,
+      content,
+      createdAt: now,
+    };
+
+    const [insertResult] = await Promise.all([
+      messages.insertOne(messageDoc),
+      rooms.updateOne({ roomCode }, { $set: { lastActiveAt: now } }),
+    ]);
+
+    return NextResponse.json(
+      {
+        message: serializeMessage({
+          ...messageDoc,
+          _id: insertResult.insertedId,
+        }),
+      },
+      { status: 201, headers: NO_STORE }
+    );
+  } catch (error) {
+    return apiError(error);
+  }
+}

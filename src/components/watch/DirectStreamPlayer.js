@@ -2,10 +2,26 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-export default function DirectStreamPlayer({ url, title, onReady, onError, onProgress, onBuffering, resumeSeconds = 0 }) {
+export default function DirectStreamPlayer({
+  url,
+  title,
+  onReady,
+  onError,
+  onProgress,
+  onBuffering,
+  resumeSeconds = 0,
+  onVideoElement,
+  onPlayStateChange,
+}) {
   const videoRef = useRef(null);
   const resumed = useRef(false);
   const reportError = useEffectEvent(onError);
+  const reportVideoElement = useEffectEvent((el) => onVideoElement?.(el));
+
+  useEffect(() => {
+    reportVideoElement(videoRef.current);
+    return () => reportVideoElement(null);
+  }, []);
 
   function resume(video) {
     if (resumed.current || !Number.isFinite(resumeSeconds) || resumeSeconds <= 0 || video.readyState < 1) return;
@@ -56,9 +72,18 @@ export default function DirectStreamPlayer({ url, title, onReady, onError, onPro
   return (
     <video ref={videoRef} aria-label={title} className="bg-black" controls playsInline preload="metadata"
       onLoadedMetadata={event => { resume(event.currentTarget); onReady(); }}
+      onPlay={event => {
+        onPlayStateChange?.({ isPlaying: true, currentTime: event.currentTarget.currentTime, reason: 'play' });
+      }}
       onPlaying={onReady}
       onCanPlay={onReady}
-      onPause={onReady}
+      onPause={event => {
+        onReady();
+        onPlayStateChange?.({ isPlaying: false, currentTime: event.currentTarget.currentTime, reason: 'pause' });
+      }}
+      onSeeked={event => {
+        onPlayStateChange?.({ isPlaying: !event.currentTarget.paused, currentTime: event.currentTarget.currentTime, reason: 'seek' });
+      }}
       onWaiting={event => { if (!event.currentTarget.paused) onBuffering(); }}
       onError={onError}
       onTimeUpdate={event => onProgress?.({

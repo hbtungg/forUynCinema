@@ -9,11 +9,15 @@ import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const frame = 'watch-frame relative w-full overflow-hidden rounded-xl border border-border-subtle bg-black';
 
-function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
+function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange }) {
   const [mode, setMode] = useState(stream ? 'hls' : 'embed');
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState('loading');
   const source = mode === 'hls' ? stream : embed;
+
+  useEffect(() => {
+    onModeChange?.(mode);
+  }, [mode, onModeChange]);
 
   const fail = useCallback(() => {
     if (mode === 'hls' && embed) {
@@ -61,11 +65,14 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
         </div>
       ) : mode === 'hls' ? (
         <DirectStreamPlayer key={attempt} url={source} title={title} resumeSeconds={resumeSeconds} onProgress={onProgress}
-          onReady={handleReady} onBuffering={handleBuffering} onError={fail} />
+          onReady={handleReady} onBuffering={handleBuffering} onError={fail}
+          onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} />
       ) : (
         <iframe key={attempt} src={source} title={title} allowFullScreen allow="autoplay; fullscreen"
           onLoad={handleReady} onError={fail} />
       )}
+
+      {overlay}
 
       {(state === 'loading' || state === 'buffering') && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status">
@@ -84,7 +91,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds }) {
   );
 }
 
-function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds }) {
+function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange }) {
   const { data: session, status } = useSession();
   const stream = currentEp?.m3u8;
   const embedUrl = currentEp?.embed;
@@ -109,7 +116,8 @@ function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSe
   }
 
   return <Playback key={JSON.stringify([stream, embed])} stream={stream} embed={embed} title={title}
-    onProgress={onProgress} resumeSeconds={resumeSeconds} />;
+    onProgress={onProgress} resumeSeconds={resumeSeconds} overlay={overlay}
+    onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} onModeChange={onModeChange} />;
 }
 
 export default memo(WatchPlayer);

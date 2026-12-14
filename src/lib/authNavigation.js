@@ -5,7 +5,11 @@ export function getAuthReturnPath(value) {
   try {
     const url = new URL(value, localOrigin);
     const pathname = decodeURIComponent(url.pathname);
-    if (url.origin === localOrigin && (/^\/watch\/[^/\\]+$/.test(pathname) || ['/account', '/history'].includes(pathname))) {
+    if (url.origin === localOrigin && (
+      /^\/watch\/[^/\\]+$/.test(pathname) ||
+      /^\/watch-party\/[A-Za-z0-9]{6}$/.test(pathname) ||
+      ['/account', '/history'].includes(pathname)
+    )) {
       return url.pathname + url.search;
     }
   } catch {}

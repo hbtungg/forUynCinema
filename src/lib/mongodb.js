@@ -37,6 +37,10 @@ export async function ensureIndexes(db) {
       db.collection('history').createIndex({ userEmail: 1, 'movie.canonicalKey': 1 }, { name: 'history_user_canonicalKey' }),
       db.collection('history').createIndex({ userEmail: 1, 'movie.slug': 1 }, { name: 'history_user_slug' }),
       db.collection('history').createIndex({ updatedAt: -1 }, { name: 'history_updatedAt' }),
+      db.collection('watch_rooms').createIndex({ roomCode: 1 }, { unique: true, name: 'watch_rooms_code_unique' }),
+      db.collection('watch_rooms').createIndex({ lastActiveAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_rooms_ttl_lastActiveAt' }),
+      db.collection('watch_room_messages').createIndex({ roomCode: 1, createdAt: 1 }, { name: 'watch_room_messages_code_createdAt' }),
+      db.collection('watch_room_messages').createIndex({ createdAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_room_messages_ttl_createdAt' }),
     ]);
   };
 

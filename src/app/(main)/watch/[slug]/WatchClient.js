@@ -13,8 +13,9 @@ import { authHref } from "@/lib/authNavigation";
 import { watchHref } from "@/lib/watchNavigation";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, Users } from "lucide-react";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { toast } from "@/components/liquid-glass/glass-toast";
 
 function chunkEpisodes(eps, size = 20) {
   const out = [];
@@ -107,6 +108,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const [resumeHistory, setResumeHistory] = useState(null);
   const accountEmail = session?.user?.email;
   const [retry, setRetry] = useState(0);
+  const [isCreatingParty, setIsCreatingParty] = useState(false);
 
   const handleProgress = useCallback((progress) => {
     playbackRef.current = progress;
@@ -345,6 +347,43 @@ export default function WatchClient({ slug, initialDetail = null }) {
     [slug, epName, movieProvider, selectedServer, currentServerName]
   );
 
+  const handleCreateWatchParty = useCallback(async () => {
+    if (!session) {
+      toast("Vui lòng đăng nhập để tạo phòng xem chung.");
+      router.push(loginHref);
+      return;
+    }
+    if (!movie || isCreatingParty) return;
+
+    setIsCreatingParty(true);
+    try {
+      const res = await fetch("/api/watch-party", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          movieSlug: slug,
+          movieName: movie.name || slug,
+          episodeSlug: currentEp?.name || currentEp?.slug || "1",
+          provider: movie.provider || selectedProvider,
+          serverName: currentServerName || "",
+          currentTime: Number(playbackRef.current?.positionSeconds) || 0,
+          isPlaying: false,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.roomCode) {
+        toast.error(data.error || "Không thể tạo phòng xem chung.");
+        return;
+      }
+      toast.success(`Đã tạo phòng ${data.roomCode}!`);
+      router.push(data.invitePath || `/watch-party/${data.roomCode}`);
+    } catch {
+      toast.error("Lỗi kết nối, không thể tạo phòng xem chung.");
+    } finally {
+      setIsCreatingParty(false);
+    }
+  }, [session, router, loginHref, movie, isCreatingParty, slug, currentEp, selectedProvider, currentServerName]);
+
   if (isFetching) return <WatchSkeleton />;
 
   if (!movie) {
@@ -374,11 +413,23 @@ export default function WatchClient({ slug, initialDetail = null }) {
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
     <div data-glass-lite="" className="w-full min-h-screen bg-transparent text-[#ffffff] font-sans antialiased pb-4 md:pb-6" style={{ fontFamily: "var(--font-main)" }}>
 
-      {/* NÚT QUAY LẠI & TIÊU ĐỀ PHIM (NẰM TRÊN GRID 2 CỘT ĐỂ PLAYER & ASIDE THẲNG ĐỈNH) */}
+      {/* NÚT QUAY LẠI, XEM CHUNG & TIÊU ĐỀ PHIM (NẰM TRÊN GRID 2 CỘT ĐỂ PLAYER & ASIDE THẲNG ĐỈNH) */}
       <div className="max-w-[1720px] mx-auto pt-2 pb-4 space-y-3">
-        <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />}>
-          <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết phim</Link>
-        </GlassButton>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />}>
+            <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết phim</Link>
+          </GlassButton>
+          <GlassButton
+            size="md"
+            material="tinted"
+            disabled={isCreatingParty}
+            onClick={handleCreateWatchParty}
+            className="bg-white/14 text-white border border-white/15"
+            icon={isCreatingParty ? <Loader2 className="animate-spin" /> : <Users />}
+          >
+            {isCreatingParty ? "Đang tạo phòng…" : "Xem chung"}
+          </GlassButton>
+        </div>
         <h1 className="break-words text-xl font-semibold md:text-2xl">{movie.name}</h1>
       </div>
 

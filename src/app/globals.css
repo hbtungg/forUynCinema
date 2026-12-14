@@ -309,3 +309,23 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 @media (max-width: 639px) {
   .cinema-hero { height: clamp(270px, 84vw, 380px); }
 }
+
+/* Watch Party — Douyin-style Danmaku overlay (GPU-composited container-query flow). */
+.danmaku-stage {
+  container-type: inline-size;
+}
+@keyframes danmaku-flow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-100% - 100cqw - 32px), 0, 0);
+  }
+}
+.danmaku-item {
+  left: 100%;
+  will-change: transform;
+  animation-name: danmaku-flow;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
