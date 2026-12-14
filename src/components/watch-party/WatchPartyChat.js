@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useEffect, useRef } from 'react';
-import { Crown, MessageSquare, Send, X } from 'lucide-react';
+import { AlertCircle, Crown, MessageSquare, RotateCcw, Send, X } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 function formatTime(isoString) {
@@ -21,6 +21,8 @@ function WatchPartyChat({
   onDraftChange,
   onSend,
   isSending,
+  sendError,
+  onClearError,
   onClose,
 }) {
   const listRef = useRef(null);
@@ -37,36 +39,41 @@ function WatchPartyChat({
   return (
     <section
       aria-label="Khung trò chuyện phòng xem chung"
-      className="cinema-panel flex h-[430px] lg:h-[calc(100dvh-var(--header-clearance)-40px)] lg:max-h-[680px] flex-col overflow-hidden rounded-2xl"
+      className="wp-chat-panel cinema-panel flex flex-col overflow-hidden rounded-2xl"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3 bg-white/[0.02]">
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 bg-white/[0.03]">
         <div className="flex items-center gap-2 min-w-0">
           <MessageSquare className="size-4 text-white/80 shrink-0" aria-hidden="true" />
           <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/90 truncate">
-            Trò chuyện ({messages.length})
+            Trò chuyện
           </h2>
+          <span className="rounded-full bg-white/10 border border-white/12 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-white/75">
+            {messages.length}
+          </span>
         </div>
         {onClose && (
           <GlassButton
             size="sm"
             material="clear"
-            aria-label="Ẩn khung chat"
+            aria-label="Thu gọn khung chat"
             onClick={onClose}
-            className="text-white/80"
-            icon={<X className="size-3.5" />}
+            className="min-h-[44px] min-w-[44px] !px-0 justify-center text-white/80"
+            icon={<X className="size-4" />}
           />
         )}
       </div>
 
       <div
         ref={listRef}
-        className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 py-3 space-y-2.5"
       >
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-2 text-white/45">
-            <MessageSquare className="size-6 opacity-60" aria-hidden="true" />
-            <p className="text-xs leading-relaxed">
-              Chưa có bình luận nào. Gửi lời chào để chạy chữ trôi trên màn hình cùng mọi người!
+          <div className="h-full flex flex-col items-center justify-center text-center px-4 gap-2.5 text-white/50">
+            <div className="flex size-11 items-center justify-center rounded-2xl bg-white/[0.06] border border-white/10">
+              <MessageSquare className="size-5 opacity-75" aria-hidden="true" />
+            </div>
+            <p className="text-xs leading-relaxed max-w-[240px]">
+              Chưa có bình luận nào. Nhắn một câu để chạy chữ trôi trên màn hình cùng cả phòng!
             </p>
           </div>
         ) : (
@@ -78,8 +85,8 @@ function WatchPartyChat({
                 key={msg.id}
                 className={`rounded-xl px-3 py-2 text-sm border transition-colors ${
                   isSelf
-                    ? 'bg-white/[0.09] border-white/20'
-                    : 'bg-white/[0.03] border-white/[0.07]'
+                    ? 'bg-white/[0.10] border-white/22'
+                    : 'bg-white/[0.035] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-0.5">
@@ -92,11 +99,11 @@ function WatchPartyChat({
                       </span>
                     )}
                   </span>
-                  <span className="text-[10px] text-white/40 shrink-0 tabular-nums">
+                  <span className="text-[10px] text-white/45 shrink-0 tabular-nums">
                     {formatTime(msg.createdAt)}
                   </span>
                 </div>
-                <p className="text-[13px] leading-snug text-white/90 break-words">{msg.content}</p>
+                <p className="text-[13px] leading-snug text-white/95 break-words">{msg.content}</p>
               </div>
             );
           })
@@ -108,14 +115,37 @@ function WatchPartyChat({
           event.preventDefault();
           onSend?.();
         }}
-        className="border-t border-white/10 p-3 bg-white/[0.02] space-y-1.5"
+        className="wp-chat-input-bar border-t border-white/10 px-3 pt-2.5 bg-white/[0.025] space-y-2"
       >
+        {sendError && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 rounded-xl border border-red-400/25 bg-red-500/12 px-3 py-1.5 text-[11px] text-red-100"
+          >
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <AlertCircle className="size-3.5 shrink-0 text-red-300" aria-hidden="true" />
+              <span className="truncate">{sendError}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onSend?.()}
+              className="inline-flex items-center gap-1 shrink-0 font-semibold text-white hover:underline cursor-pointer"
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              <span>Thử lại</span>
+            </button>
+          </div>
+        )}
+
         <div className="flex items-center gap-2">
           <input
             type="text"
             value={draft}
             maxLength={200}
-            onChange={(event) => onDraftChange?.(event.target.value)}
+            onChange={(event) => {
+              if (sendError) onClearError?.();
+              onDraftChange?.(event.target.value);
+            }}
             placeholder="Nhập bình luận trôi…"
             aria-label="Nhập bình luận xem chung"
             className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
@@ -126,13 +156,15 @@ function WatchPartyChat({
             material="tinted"
             disabled={isSending || trimmedLength === 0}
             aria-label="Gửi bình luận"
-            className="bg-white text-black shrink-0"
+            className="min-h-[44px] min-w-[44px] bg-white text-black shrink-0"
             icon={<Send className="size-4" />}
           />
         </div>
         <div className="flex items-center justify-between px-1 text-[10px] text-white/45">
           <span>Enter để gửi nhanh</span>
-          <span className={remaining < 20 ? 'text-amber-300' : ''}>{draft.length}/200</span>
+          <span className={remaining < 20 ? 'text-amber-300 tabular-nums' : 'tabular-nums'}>
+            {draft.length}/200
+          </span>
         </div>
       </form>
     </section>

@@ -9,7 +9,7 @@ import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 const frame = 'watch-frame relative w-full overflow-hidden rounded-xl border border-border-subtle bg-black';
 
-function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange }) {
+function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const [mode, setMode] = useState(stream ? 'hls' : 'embed');
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState('loading');
@@ -54,7 +54,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
   }
 
   return (
-    <div className={frame}>
+    <div ref={frameRef} className={frame}>
       {state === 'error' ? (
         <div className="absolute inset-0 grid place-content-center gap-2 p-2 text-center">
           <p role="alert" className="text-sm">Không thể phát phim từ nguồn này.</p>
@@ -91,7 +91,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
   );
 }
 
-function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange }) {
+function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const { data: session, status } = useSession();
   const stream = currentEp?.m3u8;
   const embedUrl = currentEp?.embed;
@@ -117,7 +117,7 @@ function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSe
 
   return <Playback key={JSON.stringify([stream, embed])} stream={stream} embed={embed} title={title}
     onProgress={onProgress} resumeSeconds={resumeSeconds} overlay={overlay}
-    onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} onModeChange={onModeChange} />;
+    onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} onModeChange={onModeChange} frameRef={frameRef} />;
 }
 
 export default memo(WatchPlayer);

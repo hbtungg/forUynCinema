@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Bell, Heart, User } from 'lucide-react';
 import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
+import WatchPartyMenu from './watch-party/WatchPartyMenu';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassCard } from '@/components/liquid-glass/glass-card';
@@ -88,6 +89,9 @@ function Header() {
           <div className="hidden md:block">
             {isMd ? <SearchBox /> : <div className="h-10 w-56 xl:w-64" aria-hidden="true" />}
           </div>
+
+          {/* Nút Xem chung (Watch Party) trên Header */}
+          <WatchPartyMenu />
 
           {/* Chuông Thông Báo — GlassDropdownMenu mở gọn bên dưới Header */}
           <GlassDropdownMenu tempo="quick">

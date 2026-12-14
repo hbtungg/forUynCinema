@@ -143,6 +143,12 @@ export async function PATCH(req, { params }) {
       nextServerName = cleanedServer;
     }
 
+    let nextProvider = room.provider || 'auto';
+    if (typeof body?.provider === 'string' && ['nguonc', 'kkphim', 'auto'].includes(body.provider)) {
+      updateFields.provider = body.provider;
+      nextProvider = body.provider;
+    }
+
     await rooms.updateOne({ roomCode }, { $set: updateFields });
 
     return NextResponse.json(
@@ -151,6 +157,7 @@ export async function PATCH(req, { params }) {
         serverTime: now.toISOString(),
         episodeSlug: nextEpisodeSlug,
         serverName: nextServerName,
+        provider: nextProvider,
         playback: {
           isPlaying: nextPlayback.isPlaying,
           currentTime: nextPlayback.currentTime,

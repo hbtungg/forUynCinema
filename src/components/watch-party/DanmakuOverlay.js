@@ -2,12 +2,17 @@
 
 import { memo } from 'react';
 
-const LANE_TOP_PERCENT = [6, 18.5, 31, 43.5, 56, 68.5];
+const DESKTOP_LANES = [5, 17, 29, 41, 53, 65];
+const MOBILE_LANES = [6, 22, 38];
 
-export const DANMAKU_LANE_COUNT = LANE_TOP_PERCENT.length;
+export const DANMAKU_LANE_COUNT = DESKTOP_LANES.length;
+export const DANMAKU_MOBILE_LANE_COUNT = MOBILE_LANES.length;
 
-function DanmakuOverlay({ items, enabled, currentUserId, onComplete }) {
+function DanmakuOverlay({ items, enabled, currentUserId, isMobile = false, onComplete }) {
   if (!enabled || !items.length) return null;
+
+  const lanes = isMobile ? MOBILE_LANES : DESKTOP_LANES;
+  const laneCount = lanes.length;
 
   return (
     <div
@@ -15,26 +20,30 @@ function DanmakuOverlay({ items, enabled, currentUserId, onComplete }) {
       className="danmaku-stage pointer-events-none absolute inset-0 z-20 overflow-hidden select-none"
     >
       {items.map((item) => {
-        const laneIndex = ((item.lane % DANMAKU_LANE_COUNT) + DANMAKU_LANE_COUNT) % DANMAKU_LANE_COUNT;
-        const top = `${LANE_TOP_PERCENT[laneIndex]}%`;
+        const laneIndex = ((item.lane % laneCount) + laneCount) % laneCount;
+        const top = `${lanes[laneIndex]}%`;
         const isSelf = Boolean(currentUserId && item.userId === currentUserId);
-        const duration = `${item.durationSec || 9.5}s`;
+        const duration = `${item.durationSec || (isMobile ? 8.2 : 9.5)}s`;
 
         return (
           <div
             key={item.renderKey}
             onAnimationEnd={() => onComplete?.(item.renderKey)}
             style={{ top, animationDuration: duration }}
-            className={`danmaku-item absolute inline-flex max-w-[78%] items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs sm:text-sm font-medium tracking-[0.01em] backdrop-blur-md ${
+            className={`danmaku-item absolute inline-flex max-w-[82%] sm:max-w-[75%] items-center gap-1.5 whitespace-nowrap rounded-full backdrop-blur-md ${
+              isMobile ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs sm:text-sm'
+            } font-medium tracking-[0.01em] ${
               isSelf
-                ? 'bg-white/22 border border-white/45 text-white shadow-[0_4px_16px_rgba(0,0,0,0.45)]'
-                : 'bg-black/48 border border-white/18 text-white/95 shadow-[0_4px_16px_rgba(0,0,0,0.45)]'
+                ? 'bg-white/24 border border-white/50 text-white shadow-[0_4px_18px_rgba(0,0,0,0.55)]'
+                : 'bg-black/60 border border-white/22 text-white shadow-[0_4px_18px_rgba(0,0,0,0.55)]'
             }`}
           >
-            <span className={`text-[11px] sm:text-xs font-semibold ${isSelf ? 'text-white' : 'text-white/70'}`}>
+            <span className={`${isMobile ? 'text-[10px]' : 'text-[11px] sm:text-xs'} font-semibold ${isSelf ? 'text-white' : 'text-white/75'}`}>
               {item.userName}:
             </span>
-            <span className="truncate [text-shadow:0_1px_4px_rgba(0,0,0,0.85)]">{item.content}</span>
+            <span className="truncate [text-shadow:0_1px_2px_rgba(0,0,0,0.95),0_2px_8px_rgba(0,0,0,0.85)]">
+              {item.content}
+            </span>
           </div>
         );
       })}
