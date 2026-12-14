@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
-import { getMovieDetail } from '@/lib/clientMovies';
+import { getMovieDetail } from '@/lib/movies';
 import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from '@/components/MovieArtwork';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -180,10 +180,6 @@ export default function HistoryPage() {
 
       if (!res.ok) throw new Error('Không thể xoá lịch sử');
       toast.success('Đã xoá khỏi lịch sử xem');
-
-      const saved = JSON.parse(localStorage.getItem('watchHistory') || '[]');
-      const updatedLocal = saved.filter((item) => item.slug !== slug);
-      localStorage.setItem('watchHistory', JSON.stringify(updatedLocal));
 
       if (updatedHistory.length === 0 && currentPage > 1) {
         setCurrentPage((prev) => prev - 1);

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
-import { searchMovies } from '@/lib/clientMovies';
+import { searchMovies } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
 import Link from 'next/link';
 import { ArrowLeft, HelpCircle, Search } from 'lucide-react';

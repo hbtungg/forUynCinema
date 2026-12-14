@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import RelatedMovies from "@/components/RelatedMovies";
-import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from "@/lib/clientMovies";
+import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from "@/lib/movies";
 import WatchPlayer from "@/components/watch/WatchPlayer";
 import WatchMetadata from "@/components/watch/WatchMetadata";
 import WatchTabs from "@/components/watch/WatchTabs";
@@ -264,23 +264,17 @@ export default function WatchClient({ slug, initialDetail = null }) {
         serverName,
         ...playbackRef.current,
       };
-      try {
-        const h = JSON.parse(localStorage.getItem("watchHistory") || "[]");
-        const sameMovie = (x) => (
-          (item.canonicalKey && x.canonicalKey === item.canonicalKey) ||
-          x.slug === slug
-        );
-        localStorage.setItem("watchHistory", JSON.stringify([item, ...h.filter(x => !sameMovie(x))].slice(0, 10)));
-        window.dispatchEvent(new Event("storage"));
-        window.dispatchEvent(new Event("historyUpdated"));
-      } catch (_) { }
       if (accountEmail) {
         fetch("/api/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ movie: item, userEmail: accountEmail }),
           keepalive: useKeepalive,
-        }).catch(() => { });
+        })
+          .then((res) => {
+            if (res.ok) window.dispatchEvent(new Event("historyUpdated"));
+          })
+          .catch(() => { });
       }
     };
 

@@ -6,7 +6,7 @@ import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useRouter } from 'next/navigation';
 import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, Layers } from 'lucide-react';
-import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/clientMovies';
+import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
 import MovieArtwork from '@/components/MovieArtwork';
 import { GlassButton } from '@/components/liquid-glass/glass-button';

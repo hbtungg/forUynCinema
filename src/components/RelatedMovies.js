@@ -3,39 +3,29 @@ import { memo, useEffect, useState } from 'react';
 import Link from 'next/link';
 import MovieCard from './MovieCard';
 import MovieArtwork from './MovieArtwork';
-import { getMoviesByCategory } from '@/lib/clientMovies';
+import { getMoviesByCategory } from '@/lib/movies';
 
-function formatRelatedItems(items, { isEpo, currentId, isSidebarMode }) {
-  const limitCount = isSidebarMode ? 5 : isEpo ? 8 : 6;
+function formatRelatedItems(items, { currentId, isSidebarMode }) {
+  const limitCount = isSidebarMode ? 5 : 6;
   return items
     .filter(v => String(v.id || v.slug) !== String(currentId))
-    .map(v => (
-      isEpo
-        ? {
-            ...v,
-            thumb_url: v.thumb_url || v.default_thumb?.src,
-            name: v.name || v.title,
-            customHref: v.customHref || `/epo/watch/${v.id}`,
-            quality: v.quality || '4K',
-          }
-        : {
-            ...v,
-            customHref: v.customHref || `/watch/${v.slug}`,
-          }
-    ))
+    .map(v => ({
+      ...v,
+      customHref: v.customHref || `/watch/${v.slug}`,
+    }))
     .slice(0, limitCount);
 }
 
-function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = '', currentId = '', isSidebarMode = false }) {
+function RelatedMovies({ initialMovies, allCategories, currentId = '', isSidebarMode = false }) {
   const hasInitial = Array.isArray(initialMovies);
   const [related, setRelated] = useState(() =>
-    hasInitial ? formatRelatedItems(initialMovies, { isEpo, currentId, isSidebarMode }) : []
+    hasInitial ? formatRelatedItems(initialMovies, { currentId, isSidebarMode }) : []
   );
   const [loading, setLoading] = useState(!hasInitial);
 
   useEffect(() => {
     if (Array.isArray(initialMovies)) {
-      setRelated(formatRelatedItems(initialMovies, { isEpo, currentId, isSidebarMode }));
+      setRelated(formatRelatedItems(initialMovies, { currentId, isSidebarMode }));
       setLoading(false);
       return;
     }
@@ -44,18 +34,6 @@ function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = ''
     async function loadData() {
       setLoading(true);
       try {
-        // 🚀 NHÁNH 1: XỬ LÝ PHIM NGƯỜI LỚN (EPO) GIỮ NGUYÊN QUA SERVER ROUTE
-        if (isEpo) {
-          const url = `/api/related?isEpo=true&actor=${encodeURIComponent(actor)}`;
-          const res = await fetch(url, { signal: controller.signal });
-          const data = await res.json();
-          if (!controller.signal.aborted && data?.items) {
-            setRelated(formatRelatedItems(data.items, { isEpo: true, currentId, isSidebarMode }));
-          }
-          return;
-        }
-
-        // 🚀 NHÁNH 2: XỬ LÝ PHIM THƯỜNG (NGUỒNC)
         let categorySlug = 'tinh-cam';
         if (allCategories) {
           try {
@@ -83,7 +61,7 @@ function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = ''
           signal: controller.signal,
         });
         if (!controller.signal.aborted && resData?.items) {
-          setRelated(formatRelatedItems(resData.items, { isEpo: false, currentId, isSidebarMode }));
+          setRelated(formatRelatedItems(resData.items, { currentId, isSidebarMode }));
         }
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -95,7 +73,7 @@ function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = ''
     }
     loadData();
     return () => controller.abort();
-  }, [initialMovies, isEpo, actor, allCategories, currentId, isSidebarMode]);
+  }, [initialMovies, allCategories, currentId, isSidebarMode]);
 
   // ─── 🚀 GIAO DIỆN DẠNG LIST NGANG NHỎ GỌN TRÊN SIDEBAR BÊN PHẢI ───
   if (isSidebarMode) {
@@ -151,24 +129,20 @@ function RelatedMovies({ initialMovies, allCategories, isEpo = false, actor = ''
   return (
     <div className="mt-16 border-t border-zinc-900/30 pt-10 pb-16 w-full">
       <div className="flex items-center gap-4 mb-8 px-1">
-        <div className={`w-1.5 h-6 ${isEpo ? 'bg-neutral-800 ' : 'bg-neutral-700 '} rounded-full`}></div>
+        <div className="w-1.5 h-6 bg-neutral-700 rounded-full"></div>
         <h2 className="text-base md:text-lg font-semibold uppercase tracking-widest text-zinc-400 italic">
-          {isEpo && actor ? `PHIM CỦA DIỄN VIÊN: ${actor}` : "CHẮC LÀ EM THÍCH"}
+          CHẮC LÀ EM THÍCH
         </h2>
       </div>
 
       {loading ? (
-        <div className={`grid gap-5 px-1 ${
-          isEpo ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-        }`}>
-          {[...Array(isEpo ? 4 : 6)].map((_, i) => (
+        <div className="grid gap-5 px-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {[...Array(6)].map((_, i) => (
             <div key={i} className="aspect-[2/3] bg-zinc-900/40 rounded-[2rem] animate-pulse border border-zinc-800"></div>
           ))}
         </div>
       ) : (
-        <div className={`grid gap-5 px-1 ${
-          isEpo ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
-        }`}>
+        <div className="grid gap-5 px-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {related.length > 0 && related.map((item) => (
               <div key={item.id || item.slug} className="hover:translate-y-[-6px] transition-all duration-300">
                 <MovieCard movie={item} />

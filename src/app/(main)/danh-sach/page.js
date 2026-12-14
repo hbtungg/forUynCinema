@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getMovieList } from '@/lib/movies';
+import { countryLabels } from '@/lib/countryLabels';
 import DanhSachClient from './DanhSachClient';
 
 const CATEGORY_LABELS = {
@@ -22,7 +23,7 @@ const CATEGORY_LABELS = {
 export async function generateMetadata({ searchParams }) {
   const sParams = await searchParams;
   const type = sParams?.type || 'phim-moi-cap-nhat';
-  const label = CATEGORY_LABELS[type] || 'Danh mục';
+  const label = CATEGORY_LABELS[type] || (countryLabels[type] ? `Phim ${countryLabels[type]}` : 'Danh mục');
   return {
     title: label,
   };

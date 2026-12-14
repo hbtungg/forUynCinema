@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieSection from '@/components/MovieSection';
 import ContinueWatching from '@/components/ContinueWatching';
 import HeroSlider from '@/components/HeroSlider';
-import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/clientMovies';
+import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/movies';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 

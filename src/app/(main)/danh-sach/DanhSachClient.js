@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { countryLabels } from '@/lib/countryLabels';
 import MovieCard from '@/components/MovieCard';
-import { getMovieList } from '@/lib/clientMovies';
+import { getMovieList } from '@/lib/movies';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
 
@@ -77,12 +77,18 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
 
   const getActiveCategoryLabel = () => {
     const activeCat = DANH_SACH_CATEGORIES.find((cat) => cat.id === currentCategory);
-    return activeCat ? activeCat.label : 'Điện ảnh';
+    if (activeCat) return activeCat.label;
+    if (countryLabels[currentCategory]) return `Phim ${countryLabels[currentCategory]}`;
+    return 'Điện ảnh';
   };
 
   useEffect(() => {
     const activeCat = DANH_SACH_CATEGORIES.find((cat) => cat.id === currentCategory);
-    const categoryLabel = activeCat ? activeCat.label : 'Danh mục';
+    const categoryLabel = activeCat
+      ? activeCat.label
+      : countryLabels[currentCategory]
+        ? `Phim ${countryLabels[currentCategory]}`
+        : 'Danh mục';
     document.title = `${categoryLabel} - Uynflix`;
   }, [currentCategory]);
 
@@ -179,8 +185,13 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Lọc theo quốc gia</summary>
         <nav aria-label="Quốc gia" className="flex flex-wrap gap-2">
           {Object.entries(countryLabels).map(([slug, label]) => (
-            <Link key={slug} href={'/country/' + slug} prefetch={false}
-              className="cinema-panel inline-flex min-h-11 items-center rounded-xl px-3 text-sm text-white/90 hover:bg-white/10 hover:text-white transition-colors">{label}</Link>
+            <Link key={slug} href={'/danh-sach?type=' + slug} prefetch={false}
+              aria-current={currentCategory === slug ? 'page' : undefined}
+              className={`cinema-panel inline-flex min-h-11 items-center rounded-xl px-3 text-sm transition-colors ${
+                currentCategory === slug
+                  ? 'bg-white text-black font-semibold'
+                  : 'text-white/90 hover:bg-white/10 hover:text-white'
+              }`}>{label}</Link>
           ))}
         </nav>
       </details>

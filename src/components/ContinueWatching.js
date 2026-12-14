@@ -79,9 +79,6 @@ export default function ContinueWatching() {
         setHistory(await loadHistory() || history);
         toast.error('Không thể xóa phim khỏi danh sách xem tiếp');
       } else {
-        const saved = JSON.parse(localStorage.getItem('watchHistory') || '[]');
-        const updatedLocal = saved.filter(item => item.slug !== slug);
-        localStorage.setItem('watchHistory', JSON.stringify(updatedLocal));
         window.dispatchEvent(new Event('historyUpdated'));
         toast.success('Đã xóa khỏi phim đang xem');
       }

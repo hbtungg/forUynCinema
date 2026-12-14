@@ -4,7 +4,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Compass, Film } from 'lucide-react';
 import { GlassSearch } from '@/components/liquid-glass/glass-search';
-import { searchMovies } from '@/lib/clientMovies';
+import { searchMovies } from '@/lib/movies';
 
 const SEARCH_GLASS_OPTICS = {
   tintColor: '#ffffff',
@@ -12,9 +12,9 @@ const SEARCH_GLASS_OPTICS = {
 };
 
 const QUICK_PAGES = [
-  { value: '/danh-sach?category=phim-bo', label: 'Phim Bộ', description: 'Danh mục phim bộ mới nhất', keywords: ['bo', 'series'] },
-  { value: '/danh-sach?category=phim-le', label: 'Phim Lẻ', description: 'Danh mục phim lẻ tuyển chọn', keywords: ['le', 'movie'] },
-  { value: '/danh-sach?category=hoat-hinh', label: 'Hoạt Hình', description: 'Anime & hoạt hình', keywords: ['anime', 'cartoon'] },
+  { value: '/danh-sach?type=phim-bo', label: 'Phim Bộ', description: 'Danh mục phim bộ mới nhất', keywords: ['bo', 'series'] },
+  { value: '/danh-sach?type=phim-le', label: 'Phim Lẻ', description: 'Danh mục phim lẻ tuyển chọn', keywords: ['le', 'movie'] },
+  { value: '/danh-sach?type=hoat-hinh', label: 'Hoạt Hình', description: 'Anime & hoạt hình', keywords: ['anime', 'cartoon'] },
   { value: '/history', label: 'Lịch sử xem', description: 'Tiếp tục xem các phim gần đây', keywords: ['history', 'da xem'] },
 ];
 

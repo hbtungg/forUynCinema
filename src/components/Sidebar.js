@@ -155,7 +155,7 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
           {/* CỤM MENU ĐIỀU HƯỚNG CHÍNH */}
           <nav aria-label="Điều hướng chính" className="w-full flex-1 flex flex-col gap-2">
             {DESKTOP_NAV_ITEMS.map((item) => {
-              const active = pathname === item.href || (item.href === '/danh-sach' && /^\/(category|country)\//.test(pathname || ''));
+              const active = pathname === item.href;
               const IconComponent = item.icon;
 
               if (active) {

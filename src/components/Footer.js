@@ -17,8 +17,6 @@ const INFO_LINKS = [
   { label: 'Giới thiệu', href: '/about' },
   { label: 'Trợ giúp', href: '/help' },
   { label: 'Điều khoản', href: '/terms' },
-  { label: 'Miễn trừ trách nhiệm', href: '/disclaimer' },
-  { label: 'Liên hệ', href: '/contact' },
 ];
 
 function Footer() {

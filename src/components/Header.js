@@ -1,7 +1,6 @@
 'use client';
 
 import { memo, useEffect, useRef } from 'react';
-import dynamic from 'next/dynamic';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -16,11 +15,6 @@ import {
   GlassDropdownMenuContent,
   GlassDropdownMenuTrigger,
 } from '@/components/liquid-glass/glass-dropdown-menu';
-
-const SecretChat = dynamic(() => import('./SecretChat'), {
-  ssr: false,
-  loading: () => <div className="size-10 shrink-0" aria-hidden="true" />,
-});
 
 const HEADER_GLASS_OPTICS = {
   borderAlpha: 0.26,
@@ -47,7 +41,6 @@ function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const headerRef = useRef(null);
-  const isSm = useMediaQuery('(min-width: 640px)');
   const isMd = useMediaQuery('(min-width: 768px)');
 
   useEffect(() => {
@@ -96,10 +89,6 @@ function Header() {
             {isMd ? <SearchBox /> : <div className="h-10 w-56 xl:w-64" aria-hidden="true" />}
           </div>
 
-          <div className="hidden sm:flex items-center">
-            {isSm ? <SecretChat /> : <div className="size-10 shrink-0" aria-hidden="true" />}
-          </div>
-
           {/* Chuông Thông Báo — GlassDropdownMenu mở gọn bên dưới Header */}
           <GlassDropdownMenu tempo="quick">
             <GlassDropdownMenuTrigger
@@ -135,7 +124,7 @@ function Header() {
                 {session.user?.name?.charAt(0) || "U"}
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="end" className="w-64 p-4">
-                <UserMenu isMobile={false} inPopover />
+                <UserMenu />
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
           ) : status !== "loading" && (
