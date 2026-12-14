@@ -8,6 +8,7 @@ const nextConfig = {
     minimumCacheTTL: 86400,
     remotePatterns: [
       { protocol: 'https', hostname: 'phim.nguonc.com', port: '', pathname: '/**', search: '' },
+      { protocol: 'https', hostname: 'phimimg.com', port: '', pathname: '/**', search: '' },
       { protocol: 'https', hostname: 'img.phimapi.com', port: '', pathname: '/**', search: '' },
       {
         protocol: 'https',

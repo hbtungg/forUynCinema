@@ -215,10 +215,25 @@ function normalizeServer(server = {}) {
   };
 }
 
-function normalizeMovie(movie = {}, provider = "nguonc") {
+function resolveImageUrl(raw, cdnBase) {
+  if (!raw || typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (!cdnBase) return trimmed;
+  try {
+    return new URL(trimmed, cdnBase.endsWith("/") ? cdnBase : `${cdnBase}/`).href;
+  } catch {
+    return trimmed;
+  }
+}
+
+function normalizeMovie(movie = {}, provider = "nguonc", cdnBase = "") {
   const categoryList = Array.isArray(movie.category) ? movie.category : [];
   const countryList = Array.isArray(movie.country) ? movie.country : [];
   const episodes = (movie.episodes || []).map(normalizeServer);
+  const rawThumb = movie.thumb_url || movie.thumb || movie.poster_url || "";
+  const rawPoster = movie.poster_url || movie.poster || movie.thumb_url || "";
   const normalized = {
     ...movie,
     provider: movie.provider || provider,
@@ -232,8 +247,8 @@ function normalizeMovie(movie = {}, provider = "nguonc") {
       movie.overview ||
       movie.plot ||
       "",
-    thumb_url: movie.thumb_url || movie.thumb || movie.poster_url || "",
-    poster_url: movie.poster_url || movie.poster || movie.thumb_url || "",
+    thumb_url: resolveImageUrl(rawThumb, cdnBase),
+    poster_url: resolveImageUrl(rawPoster, cdnBase),
     origin_name: movie.origin_name || movie.original_name || "",
     original_name: movie.original_name || movie.origin_name || "",
     episode_current: movie.episode_current || movie.current_episode || movie.episode || "Full",
@@ -257,6 +272,10 @@ function normalizeListResponse(data, provider = "nguonc") {
   const dataNode = data?.data || data || {};
   const items = dataNode.items || data?.items || [];
   const params = dataNode.params || {};
+  const cdnBase =
+    dataNode.APP_DOMAIN_CDN_IMAGE ||
+    data?.APP_DOMAIN_CDN_IMAGE ||
+    (provider === "kkphim" ? "https://phimimg.com" : "https://phim.nguonc.com");
   const pagination = dataNode.pagination || dataNode.paginate || data?.pagination || data?.paginate || {};
   const totalPages =
     pagination.total_pages ||
@@ -270,7 +289,7 @@ function normalizeListResponse(data, provider = "nguonc") {
 
   return {
     ...data,
-    items: items.map((item) => normalizeMovie(item, provider)),
+    items: items.map((item) => normalizeMovie(item, provider, cdnBase)),
     paginate: {
       ...pagination,
       current_page: pagination.current_page || pagination.currentPage || params.pagination?.currentPage || 1,
@@ -285,7 +304,11 @@ function normalizeDetailResponse(data, provider = "nguonc") {
   const movie = data?.movie || data?.data?.movie || null;
   const episodes = data?.episodes || data?.data?.episodes || movie?.episodes || [];
   if (!movie) return { movie: null, episodes: [], source: provider };
-  const normalizedMovie = normalizeMovie({ ...movie, episodes }, provider);
+  const cdnBase =
+    data?.data?.APP_DOMAIN_CDN_IMAGE ||
+    data?.APP_DOMAIN_CDN_IMAGE ||
+    (provider === "kkphim" ? "https://phimimg.com" : "https://phim.nguonc.com");
+  const normalizedMovie = normalizeMovie({ ...movie, episodes }, provider, cdnBase);
   return {
     ...data,
     movie: normalizedMovie,

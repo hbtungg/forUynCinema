@@ -1,14 +1,14 @@
 import { getImageProps } from 'next/image';
 
-const optimizedHosts = new Set(['img.phimapi.com', 'phim.nguonc.com']);
+const optimizedHosts = new Set(['phimimg.com', 'img.phimapi.com', 'phim.nguonc.com']);
 
 export function getMovieArtwork(movie, landscape = false) {
-  const kkphim = movie.provider === 'kkphim' || movie.thumb_url?.includes('phimapi.com');
+  const kkphim = movie.provider === 'kkphim' || movie.thumb_url?.includes('phimapi.com') || movie.thumb_url?.includes('phimimg.com');
   const useThumb = kkphim === landscape;
   const raw = useThumb ? movie.thumb_url || movie.poster_url : movie.poster_url || movie.thumb_url;
   if (!raw) return undefined;
   try {
-    const url = new URL(raw, kkphim ? 'https://img.phimapi.com' : 'https://phim.nguonc.com');
+    const url = new URL(raw, kkphim ? 'https://phimimg.com' : 'https://phim.nguonc.com');
     if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
   } catch {}
 }

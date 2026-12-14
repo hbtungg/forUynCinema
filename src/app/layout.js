@@ -51,7 +51,7 @@ export default function RootLayout({ children }) {
     <html lang="vi" className="dark" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://phimapi.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://img.phimapi.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://phimimg.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://phim.nguonc.com" />
       </head>
       <body
