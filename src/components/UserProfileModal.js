@@ -87,6 +87,7 @@ export default function UserProfileModal({ target, onClose }) {
               <div className="relative">
                 <UserAvatar
                   name={profile.name}
+                  avatarUrl={profile.avatarUrl || null}
                   frameId={profile.equippedFrameId}
                   size="xl"
                   isAdmin={profile.isAdmin}

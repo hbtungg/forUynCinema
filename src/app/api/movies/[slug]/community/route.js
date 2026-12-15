@@ -75,6 +75,7 @@ export async function GET(request, { params }) {
       userName: doc.userName || 'Thành viên',
       userTitleId: doc.userTitleId || null,
       userFrameId: doc.userFrameId || null,
+      userAvatarUrl: doc.userAvatarUrl || null,
       isAdmin: Boolean(doc.isAdmin),
       isMine: Boolean(currentEmail && doc.userEmail === currentEmail),
       content: doc.content,
@@ -176,7 +177,7 @@ export async function POST(request, { params }) {
 
       const userDoc = await db.collection('users').findOne(
         { email },
-        { projection: { role: 1, 'gamification.equippedTitleId': 1, 'gamification.equippedFrameId': 1 } }
+        { projection: { role: 1, avatarUrl: 1, 'gamification.equippedTitleId': 1, 'gamification.equippedFrameId': 1 } }
       );
       const isAdmin = userDoc?.role === 'admin' || isBootstrapAdminEmail(email);
 
@@ -187,6 +188,7 @@ export async function POST(request, { params }) {
         userName: user.name || 'Thành viên',
         userTitleId: userDoc?.gamification?.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
         userFrameId: userDoc?.gamification?.equippedFrameId || null,
+        userAvatarUrl: userDoc?.avatarUrl || null,
         isAdmin,
         content,
         createdAt: now,
@@ -203,6 +205,7 @@ export async function POST(request, { params }) {
             userName: doc.userName,
             userTitleId: doc.userTitleId,
             userFrameId: doc.userFrameId,
+            userAvatarUrl: doc.userAvatarUrl,
             isAdmin: doc.isAdmin,
             isMine: true,
             content: doc.content,

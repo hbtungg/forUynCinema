@@ -222,6 +222,7 @@ export default function MovieCommunity({ movieSlug }) {
               >
                 <UserAvatar
                   name={c.userName}
+                  avatarUrl={c.userAvatarUrl || null}
                   frameId={c.userFrameId}
                   size="sm"
                   isAdmin={c.isAdmin}

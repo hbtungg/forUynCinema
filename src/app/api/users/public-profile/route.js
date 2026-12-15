@@ -22,13 +22,13 @@ export async function GET(request) {
     if (id && ObjectId.isValid(id)) {
       userDoc = await db.collection('users').findOne(
         { _id: new ObjectId(id) },
-        { projection: { name: 1, email: 1, role: 1, createdAt: 1, gamification: 1 } }
+        { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, createdAt: 1, gamification: 1 } }
       );
     }
     if (!userDoc && name) {
       userDoc = await db.collection('users').findOne(
         { name },
-        { projection: { name: 1, email: 1, role: 1, createdAt: 1, gamification: 1 } }
+        { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, createdAt: 1, gamification: 1 } }
       );
     }
 
@@ -70,6 +70,7 @@ export async function GET(request) {
         profile: {
           id: userDoc._id.toString(),
           name: userDoc.name || 'Thành viên',
+          avatarUrl: userDoc.avatarUrl || null,
           isAdmin,
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,

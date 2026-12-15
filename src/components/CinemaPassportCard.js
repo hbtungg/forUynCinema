@@ -9,6 +9,7 @@ import { formatWatchDuration } from '@/lib/gamification';
 
 export default function CinemaPassportCard({
   userName,
+  avatarUrl = null,
   isAdmin = false,
   equippedTitleId = null,
   equippedFrameId = null,
@@ -72,6 +73,7 @@ export default function CinemaPassportCard({
         <div className="flex items-center gap-3.5 rounded-xl border border-white/12 bg-black/25 p-3.5">
           <UserAvatar
             name={userName}
+            avatarUrl={avatarUrl}
             frameId={equippedFrameId}
             size="lg"
             isAdmin={isAdmin}

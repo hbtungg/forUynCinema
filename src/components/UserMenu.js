@@ -58,6 +58,7 @@ export default function UserMenu() {
       <div className="flex items-center gap-3 px-1 pb-3.5 border-b border-white/5 mb-1">
         <UserAvatar
           name={session.user.name || "U"}
+          avatarUrl={gamProfile?.user?.avatarUrl || null}
           frameId={gamProfile?.equippedFrameId || null}
           size="md"
           isAdmin={isAdmin}

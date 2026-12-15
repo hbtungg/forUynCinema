@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { getAvatarFrameById } from '@/lib/gamification';
 
 const SIZE_MAP = {
@@ -42,15 +43,23 @@ const SIZE_MAP = {
 
 export default function UserAvatar({
   name = 'U',
+  avatarUrl = null,
   frameId = null,
   size = 'md',
   isAdmin = false,
   online = false,
   className = '',
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [avatarUrl]);
+
   const frame = getAvatarFrameById(frameId);
   const s = SIZE_MAP[size] || SIZE_MAP.md;
   const initial = String(name || 'U').trim().charAt(0).toUpperCase() || 'U';
+  const showImage = Boolean(avatarUrl && !imgFailed);
 
   const defaultRing = isAdmin
     ? 'bg-gradient-to-br from-[#e8e8e8] via-[#ffffff] to-neutral-700'
@@ -72,9 +81,20 @@ export default function UserAvatar({
       )}
 
       <div
-        className={`relative z-10 flex size-full items-center justify-center rounded-full bg-[#0b0b0e] font-bold uppercase font-mono text-white select-none ${s.inner}`}
+        className={`relative z-10 flex size-full items-center justify-center overflow-hidden rounded-full bg-[#0b0b0e] font-bold uppercase font-mono text-white select-none ${s.inner}`}
       >
-        {initial}
+        {showImage ? (
+          <img
+            src={avatarUrl}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            className="size-full rounded-full object-cover"
+          />
+        ) : (
+          initial
+        )}
       </div>
 
       {frame?.badge && (

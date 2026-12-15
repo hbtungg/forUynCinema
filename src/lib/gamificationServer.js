@@ -116,6 +116,7 @@ async function upsertLeaderboardBuckets(db, {
   isAdmin,
   equippedTitleId,
   equippedFrameId,
+  avatarUrl,
   hideFromLeaderboard,
   watchSecondsDelta = 0,
   xpDelta = 0,
@@ -143,6 +144,9 @@ async function upsertLeaderboardBuckets(db, {
   };
   if (equippedFrameId !== undefined) {
     setDoc.equippedFrameId = equippedFrameId || null;
+  }
+  if (avatarUrl !== undefined) {
+    setDoc.avatarUrl = avatarUrl || null;
   }
 
   await Promise.all(
@@ -441,6 +445,7 @@ export async function recordWatchPartyEvent(db, {
       newlyUnlocked: [],
       equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
       equippedFrameId: g.equippedFrameId || null,
+      avatarUrl: userDoc.avatarUrl || null,
       isAdmin,
     };
   }
@@ -459,6 +464,7 @@ export async function recordWatchPartyEvent(db, {
       isAdmin,
       equippedTitleId: g.equippedTitleId,
       equippedFrameId: g.equippedFrameId || null,
+      avatarUrl: userDoc.avatarUrl || null,
       hideFromLeaderboard: g.hideFromLeaderboard,
       xpDelta: bonusXp,
       now,
@@ -469,6 +475,7 @@ export async function recordWatchPartyEvent(db, {
     newlyUnlocked,
     equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
     equippedFrameId: g.equippedFrameId || null,
+    avatarUrl: userDoc.avatarUrl || null,
     isAdmin,
   };
 }
@@ -494,7 +501,7 @@ export async function getUserGamificationProfile(db, userEmail) {
   const [userDoc, weeklyKingEmail, monthBucket, recentHistoryDocs] = await Promise.all([
     db.collection('users').findOne(
       { email },
-      { projection: { name: 1, email: 1, role: 1, createdAt: 1, gamification: 1 } }
+      { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, createdAt: 1, gamification: 1 } }
     ),
     getWeeklyKingEmail(db, now),
     db.collection(LEADERBOARD_BUCKETS_COLLECTION).findOne(
@@ -606,6 +613,7 @@ export async function getUserGamificationProfile(db, userEmail) {
     user: {
       name: userDoc.name || email.split('@')[0],
       email: userDoc.email,
+      avatarUrl: userDoc.avatarUrl || null,
       isAdmin,
       isWeeklyKing,
       createdAt: userDoc.createdAt ? new Date(userDoc.createdAt).toISOString() : null,
@@ -986,6 +994,7 @@ export async function getLeaderboard(db, {
               email: 1,
               name: 1,
               role: 1,
+              avatarUrl: 1,
               'gamification.xp': 1,
               'gamification.totalWatchSeconds': 1,
               'gamification.completedMoviesCount': 1,
@@ -1013,6 +1022,7 @@ export async function getLeaderboard(db, {
           isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.email),
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,
+          avatarUrl: doc.avatarUrl || null,
           watchSeconds: g.totalWatchSeconds || 0,
           xp,
           level: levelInfo.level,
@@ -1038,6 +1048,7 @@ export async function getLeaderboard(db, {
               isAdmin: 1,
               equippedTitleId: 1,
               equippedFrameId: 1,
+              avatarUrl: 1,
               watchSeconds: 1,
               xp: 1,
               completedCount: 1,
@@ -1059,6 +1070,7 @@ export async function getLeaderboard(db, {
           isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.userEmail),
           equippedTitleId: doc.equippedTitleId || (doc.isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: doc.equippedFrameId || null,
+          avatarUrl: doc.avatarUrl || null,
           watchSeconds: doc.watchSeconds || 0,
           xp,
           level: levelInfo.level,

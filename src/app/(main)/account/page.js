@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import {
+  Camera,
   CheckCircle2,
   Clock,
   Crown,
@@ -11,9 +12,11 @@ import {
   Film,
   Flame,
   History,
+  Loader2,
   Lock,
   LogOut,
   Sparkles,
+  Trash2,
   Trophy,
 } from 'lucide-react';
 import { authHref } from '@/lib/authNavigation';
@@ -35,8 +38,105 @@ export default function AccountPage() {
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingKey, setSavingKey] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [category, setCategory] = useState('all');
   const [feedback, setFeedback] = useState('');
+  const fileInputRef = useRef(null);
+
+  // Client-side square crop & WebP compression (256x256, ~10-25KB) before uploading to Cloudinary
+  const compressAvatarFile = (file) =>
+    new Promise((resolve, reject) => {
+      if (file.type === 'image/gif') {
+        resolve(file);
+        return;
+      }
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(objectUrl);
+              if (!blob) {
+                resolve(file);
+                return;
+              }
+              resolve(new File([blob], 'avatar.webp', { type: 'image/webp' }));
+            },
+            'image/webp',
+            0.86
+          );
+        } catch (err) {
+          URL.revokeObjectURL(objectUrl);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Không thể đọc tệp ảnh này'));
+      };
+      img.src = objectUrl;
+    });
+
+  const handleAvatarSelected = async (event) => {
+    const rawFile = event.target.files?.[0];
+    event.target.value = '';
+    if (!rawFile || uploadingAvatar) return;
+
+    setUploadingAvatar(true);
+    setFeedback('');
+    try {
+      const prepared = await compressAvatarFile(rawFile);
+      const formData = new FormData();
+      formData.append('file', prepared);
+
+      const res = await fetch('/api/users/avatar', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.avatarUrl) {
+        throw new Error(data?.error || 'Không thể tải ảnh đại diện lên');
+      }
+      setProfile((prev) =>
+        prev ? { ...prev, user: { ...(prev.user || {}), avatarUrl: data.avatarUrl } } : prev
+      );
+      window.dispatchEvent(new Event('uyn:profile-updated'));
+      setFeedback('Đã cập nhật ảnh đại diện thành công!');
+    } catch (err) {
+      setFeedback(err?.message || 'Lỗi khi tải ảnh đại diện.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleDeleteAvatar = async () => {
+    if (uploadingAvatar) return;
+    setUploadingAvatar(true);
+    setFeedback('');
+    try {
+      const res = await fetch('/api/users/avatar', { method: 'DELETE' });
+      if (!res.ok) throw new Error('Không thể gỡ ảnh đại diện');
+      setProfile((prev) =>
+        prev ? { ...prev, user: { ...(prev.user || {}), avatarUrl: null } } : prev
+      );
+      window.dispatchEvent(new Event('uyn:profile-updated'));
+      setFeedback('Đã gỡ ảnh đại diện.');
+    } catch (err) {
+      setFeedback(err?.message || 'Lỗi khi gỡ ảnh đại diện.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   useEffect(() => {
     document.title = 'Hồ sơ & Thành tựu - Uynflix';
@@ -135,6 +235,7 @@ export default function AccountPage() {
   };
   const equippedTitleId = profile?.equippedTitleId || null;
   const isAdmin = Boolean(profile?.user?.isAdmin || session?.user?.role === 'admin');
+  const avatarUrl = profile?.user?.avatarUrl || null;
   const equippedFrameId = profile?.equippedFrameId || null;
   const unlockedFrameIds = Array.isArray(profile?.unlockedFrameIds) ? profile.unlockedFrameIds : [];
   const visibleFrames = Object.values(AVATAR_FRAMES)
@@ -151,14 +252,38 @@ export default function AccountPage() {
       <section className="rounded-2xl cinema-panel p-5 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="relative shrink-0">
-              <UserAvatar
-                name={session.user?.name || 'U'}
-                frameId={equippedFrameId}
-                size="xl"
-                isAdmin={isAdmin}
+            <div className="relative shrink-0 group">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleAvatarSelected}
+                className="hidden"
+                aria-label="Chọn ảnh đại diện mới"
               />
-              <span className="absolute -bottom-1 -right-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black shadow">
+              <button
+                type="button"
+                disabled={uploadingAvatar}
+                onClick={() => fileInputRef.current?.click()}
+                title="Bấm để đổi ảnh đại diện"
+                className="relative block rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              >
+                <UserAvatar
+                  name={session.user?.name || 'U'}
+                  avatarUrl={avatarUrl}
+                  frameId={equippedFrameId}
+                  size="xl"
+                  isAdmin={isAdmin}
+                />
+                <span className="absolute inset-0 z-20 flex items-center justify-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
+                  {uploadingAvatar ? (
+                    <Loader2 className="size-5 animate-spin text-white" />
+                  ) : (
+                    <Camera className="size-5 text-white" />
+                  )}
+                </span>
+              </button>
+              <span className="absolute -bottom-1 -right-1 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black shadow">
                 Lv.{levelInfo.level}
               </span>
             </div>
@@ -177,6 +302,28 @@ export default function AccountPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <GlassButton
+              size="sm"
+              material="tinted"
+              disabled={uploadingAvatar}
+              className="bg-white/10 text-white"
+              icon={uploadingAvatar ? <Loader2 className="size-4 animate-spin" /> : <Camera className="size-4" />}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadingAvatar ? 'Đang tải...' : avatarUrl ? 'Đổi ảnh' : 'Tải ảnh đại diện'}
+            </GlassButton>
+            {avatarUrl && (
+              <GlassButton
+                size="sm"
+                material="tinted"
+                disabled={uploadingAvatar}
+                className="bg-rose-500/15 text-rose-200 border border-rose-400/30"
+                icon={<Trash2 className="size-3.5" />}
+                onClick={handleDeleteAvatar}
+              >
+                Gỡ ảnh
+              </GlassButton>
+            )}
             <GlassButton asChild size="sm" material="tinted" className="bg-amber-400/20 text-amber-200 border border-amber-300/30" icon={<Trophy className="size-4" />}>
               <Link href="/leaderboard">Bảng xếp hạng</Link>
             </GlassButton>
@@ -272,6 +419,7 @@ export default function AccountPage() {
       {profile?.monthlyRecap && (
         <CinemaPassportCard
           userName={session.user?.name || 'Thành viên'}
+          avatarUrl={avatarUrl}
           isAdmin={isAdmin}
           equippedTitleId={equippedTitleId}
           equippedFrameId={equippedFrameId}
@@ -401,6 +549,7 @@ export default function AccountPage() {
                 <div className="flex items-center gap-3">
                   <UserAvatar
                     name={session.user?.name || 'U'}
+                    avatarUrl={avatarUrl}
                     frameId={frame.id}
                     size="md"
                     isAdmin={isAdmin}

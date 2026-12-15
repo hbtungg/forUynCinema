@@ -412,6 +412,7 @@ function WatchPartyChat({
                   >
                     <UserAvatar
                       name={msg.userName}
+                      avatarUrl={msg.userAvatarUrl || null}
                       frameId={msg.userFrameId || null}
                       size="xs"
                       isAdmin={msg.isAdmin}

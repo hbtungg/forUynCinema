@@ -175,6 +175,7 @@ export default function LeaderboardPage() {
             </span>
             <UserAvatar
               name={myStanding.name}
+              avatarUrl={myStanding.avatarUrl || null}
               frameId={myStanding.equippedFrameId || null}
               size="md"
               isAdmin={myStanding.isAdmin}
@@ -267,6 +268,7 @@ export default function LeaderboardPage() {
                   <div className="pt-1">
                     <UserAvatar
                       name={entry.name}
+                      avatarUrl={entry.avatarUrl || null}
                       frameId={entry.equippedFrameId || null}
                       size={isFirst ? 'xl' : 'lg'}
                       isAdmin={entry.isAdmin}
@@ -326,6 +328,7 @@ export default function LeaderboardPage() {
                       </span>
                       <UserAvatar
                         name={entry.name}
+                        avatarUrl={entry.avatarUrl || null}
                         frameId={entry.equippedFrameId || null}
                         size="sm"
                         isAdmin={entry.isAdmin}
