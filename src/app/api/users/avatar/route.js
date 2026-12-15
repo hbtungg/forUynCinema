@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
+import { checkDbRateLimit } from '@/lib/rateLimit';
 import {
   deleteUserAvatarFromCloudinary,
   uploadUserAvatarToCloudinary,
@@ -11,11 +12,47 @@ import {
   getVietnamWeekKey,
 } from '@/lib/gamification';
 
-export const maxDuration = 15;
+export const maxDuration = 10;
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2MB max raw upload (client pre-compresses to ~15-40KB WebP)
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const AVATAR_UPLOAD_RATE_LIMIT = 5;
+const AVATAR_UPLOAD_WINDOW_MS = 10 * 60 * 1000;
+
+function detectImageMime(buffer) {
+  if (!buffer || buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  // GIF: GIF87a or GIF89a
+  const gifSig = buffer.subarray(0, 6).toString('ascii');
+  if (gifSig === 'GIF87a' || gifSig === 'GIF89a') {
+    return 'image/gif';
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
 
 async function syncAvatarToLeaderboard(db, email, avatarUrl) {
   const now = new Date();
@@ -52,20 +89,45 @@ export async function POST(request) {
       );
     }
 
+    const db = await getDb();
+    const rate = await checkDbRateLimit(db, {
+      key: `avatar:upload:${email}`,
+      limit: AVATAR_UPLOAD_RATE_LIMIT,
+      windowMs: AVATAR_UPLOAD_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn đổi ảnh đại diện quá nhanh. Vui lòng thử lại sau ít phút.' },
+        {
+          status: 429,
+          headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) },
+        }
+      );
+    }
+
     const buffer = Buffer.from(await file.arrayBuffer());
-    const dataUri = `data:${file.type};base64,${buffer.toString('base64')}`;
+    const detectedMime = detectImageMime(buffer);
+    if (!detectedMime || !ALLOWED_MIME.has(detectedMime)) {
+      return NextResponse.json(
+        { error: 'Tệp tải lên không phải ảnh JPG, PNG, WebP hoặc GIF hợp lệ' },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    const dataUri = `data:${detectedMime};base64,${buffer.toString('base64')}`;
 
     const { avatarUrl } = await uploadUserAvatarToCloudinary({
       dataUri,
       userId: user.id,
     });
 
-    const db = await getDb();
-    await db.collection('users').updateOne(
-      { email },
-      { $set: { avatarUrl, avatarUpdatedAt: new Date() } }
-    );
-    await syncAvatarToLeaderboard(db, email, avatarUrl);
+    await Promise.all([
+      db.collection('users').updateOne(
+        { email },
+        { $set: { avatarUrl, avatarUpdatedAt: new Date() } }
+      ),
+      syncAvatarToLeaderboard(db, email, avatarUrl),
+    ]);
 
     return NextResponse.json({ success: true, avatarUrl }, { headers: NO_STORE });
   } catch (error) {
@@ -90,8 +152,8 @@ export async function DELETE(request) {
         { $set: { avatarUrl: null, avatarUpdatedAt: new Date() } }
       ),
       deleteUserAvatarFromCloudinary(user.id),
+      syncAvatarToLeaderboard(db, email, null),
     ]);
-    await syncAvatarToLeaderboard(db, email, null);
 
     return NextResponse.json({ success: true, avatarUrl: null }, { headers: NO_STORE });
   } catch (error) {

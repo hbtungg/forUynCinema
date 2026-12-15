@@ -66,9 +66,13 @@ body {
 input, select, textarea { accent-color: var(--theme-accent); }
 input:not([data-glass-host] *)::placeholder, textarea:not([data-glass-host] *)::placeholder { color: #808080; opacity: 1; }
 select option { background: var(--theme-surface); color: var(--theme-text); }
-:where(button, a, input, select, textarea):not([data-glass-host]):not([data-glass-host] *):not([data-glass-popup]):not([data-glass-popup] *):focus-visible {
+:where(button, a, select):not([data-glass-host]):not([data-glass-host] *):not([data-glass-popup]):not([data-glass-popup] *):focus-visible {
   outline: 2px solid var(--theme-focus-ring) !important;
   outline-offset: 4px;
+}
+:where(input, textarea):focus,
+:where(input, textarea):focus-visible {
+  outline: none;
 }
 :where(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], input, select, textarea) { -webkit-tap-highlight-color: transparent; }
 :where(h1, h2, h3) { text-wrap: balance; }

@@ -39,7 +39,12 @@ const MESSAGE_PROJECTION = {
   roomCode: 1,
   userId: 1,
   userName: 1,
+  userTitleId: 1,
+  userFrameId: 1,
+  userAvatarUrl: 1,
+  isAdmin: 1,
   content: 1,
+  danmakuStyle: 1,
   createdAt: 1,
 };
 
@@ -101,6 +106,7 @@ export async function GET(req, { params }) {
       !Number.isFinite(lastSeenMs) ||
       now.getTime() - lastSeenMs >= PARTICIPANT_HEARTBEAT_INTERVAL_MS;
 
+    let heartbeatPromise = Promise.resolve();
     if (needsHeartbeatWrite) {
       const updatedParticipant = {
         id: user.id,
@@ -111,7 +117,7 @@ export async function GET(req, { params }) {
         ...(room.participants || {}),
         [participantKey]: updatedParticipant,
       };
-      await roomsCollection.updateOne(
+      heartbeatPromise = roomsCollection.updateOne(
         { roomCode },
         {
           $set: {
@@ -123,19 +129,21 @@ export async function GET(req, { params }) {
 
     const serializedRoom = serializeRoom(room, user);
     let newlyUnlocked = [];
-    if (needsHeartbeatWrite && serializedRoom.viewerCount >= 3) {
-      try {
-        const gam = await recordWatchPartyEvent(db, {
-          userEmail: user.email,
-          type: 'crowd_join',
-          viewerCount: serializedRoom.viewerCount,
-          now,
-        });
-        newlyUnlocked = gam?.newlyUnlocked || [];
-      } catch (gamErr) {
-        console.error('[watch-party/GET] gamification error:', gamErr);
-      }
-    }
+    const gamPromise =
+      needsHeartbeatWrite && serializedRoom.viewerCount >= 3
+        ? recordWatchPartyEvent(db, {
+            userEmail: user.email,
+            type: 'crowd_join',
+            viewerCount: serializedRoom.viewerCount,
+            now,
+          }).catch((gamErr) => {
+            console.error('[watch-party/GET] gamification error:', gamErr);
+            return null;
+          })
+        : Promise.resolve(null);
+
+    const [, gam] = await Promise.all([heartbeatPromise, gamPromise]);
+    newlyUnlocked = gam?.newlyUnlocked || [];
 
     const messageDocs = afterDate ? rawMessages : rawMessages.reverse();
 
@@ -281,7 +289,16 @@ export async function PATCH(req, { params }) {
       nextProvider = body.provider;
     }
 
-    await rooms.updateOne({ roomCode }, { $set: updateFields });
+    await rooms.updateOne(
+      {
+        roomCode,
+        $or: [
+          { 'playback.seq': { $lt: nextSeq } },
+          { 'playback.seq': { $exists: false } },
+        ],
+      },
+      { $set: updateFields }
+    );
 
     return NextResponse.json(
       {

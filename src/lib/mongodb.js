@@ -28,6 +28,7 @@ export async function ensureIndexes(db) {
   const run = async () => {
     await Promise.all([
       db.collection('users').createIndex({ email: 1 }, { unique: true, name: 'users_email_unique' }),
+      db.collection('users').createIndex({ name: 1 }, { name: 'users_name_idx' }),
       db.collection('users').createIndex({ isOnline: 1, lastSeenAt: -1 }, { name: 'users_online_lastSeen' }),
       db.collection('users').createIndex({ createdAt: -1 }, { name: 'users_createdAt_desc' }),
       db.collection('users').createIndex({ 'gamification.xp': -1 }, { name: 'users_gamification_xp_desc' }),
@@ -47,6 +48,7 @@ export async function ensureIndexes(db) {
       db.collection('watch_room_messages').createIndex({ createdAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_room_messages_ttl_createdAt' }),
       db.collection('rate_limits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'rate_limits_ttl_expiresAt' }),
       db.collection('user_notifications').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'user_notifications_email_createdAt' }),
+      db.collection('user_notifications').createIndex({ createdAt: 1 }, { expireAfterSeconds: 7776000, name: 'user_notifications_ttl_createdAt' }),
       db.collection('movie_comments').createIndex({ movieSlug: 1, createdAt: -1 }, { name: 'movie_comments_slug_createdAt' }),
       db.collection('movie_reactions').createIndex({ movieSlug: 1, userEmail: 1 }, { unique: true, name: 'movie_reactions_slug_user_unique' }),
     ]);
@@ -63,7 +65,7 @@ export async function ensureIndexes(db) {
 export async function getDb() {
   const client = await getMongoClient();
   const db = client.db(getDbName());
-  if (!globalThis._mongoIndexesPromise) {
+  if (process.env.AUTO_ENSURE_INDEXES === 'true' && !globalThis._mongoIndexesPromise) {
     void ensureIndexes(db).catch(() => {});
   }
   return db;

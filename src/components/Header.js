@@ -56,13 +56,19 @@ function Header() {
   const [noelClaimedToday, setNoelClaimedToday] = useState(false);
   const [claimingNoel, setClaimingNoel] = useState(false);
   const announcedNotifIdsRef = useRef(new Set());
+  const notifInFlightRef = useRef(false);
 
-  const fetchNotifications = useCallback(async () => {
-    if (status !== 'authenticated') return;
+  const fetchNotifications = useCallback(async (signal) => {
+    if (status !== 'authenticated' || notifInFlightRef.current) return;
+    notifInFlightRef.current = true;
     try {
-      const res = await fetch('/api/notifications', { cache: 'no-store' });
-      if (!res.ok) return;
+      const res = await fetch('/api/notifications', {
+        cache: 'no-store',
+        ...(signal ? { signal } : {}),
+      });
+      if (!res.ok || signal?.aborted) return;
       const data = await res.json();
+      if (signal?.aborted) return;
       const list = Array.isArray(data.notifications) ? data.notifications : [];
       setNotifications(list);
       setUnreadCount(data.unreadCount || 0);
@@ -94,7 +100,9 @@ function Header() {
         window.dispatchEvent(new Event('uyn:profile-updated'));
       }
     } catch {
-      // Ignore transient network errors
+      // Ignore transient network / abort errors
+    } finally {
+      notifInFlightRef.current = false;
     }
   }, [status]);
 
@@ -105,13 +113,17 @@ function Header() {
       setNoelClaimedToday(false);
       return undefined;
     }
-    fetchNotifications();
+    const controller = new AbortController();
+    void fetchNotifications(controller.signal);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        fetchNotifications();
+        void fetchNotifications(controller.signal);
       }
-    }, 45000);
-    return () => window.clearInterval(timer);
+    }, 120000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
   }, [status, fetchNotifications]);
 
   const handleMarkNotificationsRead = useCallback(async () => {

@@ -11,6 +11,7 @@ import {
 } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import { combineAbortSignals } from '@/lib/abortSignal';
 import { LIMITED_FRAME_LIST, LIMITED_TITLE_LIST } from '@/lib/gamification';
 
 function AdminUsersContent() {
@@ -160,9 +161,10 @@ function AdminUsersContent() {
     if (showSpinner) setLoading(true);
     const timeoutController = new AbortController();
     const timeoutId = setTimeout(() => timeoutController.abort(), 8000);
-    const combinedSignal = signal
-      ? AbortSignal.any([signal, timeoutController.signal])
-      : timeoutController.signal;
+    const { signal: combinedSignal, cleanup: cleanupSignal } = combineAbortSignals(
+      signal,
+      timeoutController.signal
+    );
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -191,6 +193,7 @@ function AdminUsersContent() {
       }
     } finally {
       clearTimeout(timeoutId);
+      cleanupSignal();
       setLoading(false);
     }
   }, [page, filter, debouncedSearch]);
@@ -209,7 +212,7 @@ function AdminUsersContent() {
         await fetchUsers({ showSpinner, signal: lifecycleController.signal });
       }
       if (!cancelled) {
-        timerId = setTimeout(loop, 15000);
+        timerId = setTimeout(loop, 60000);
       }
     };
 

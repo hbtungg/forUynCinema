@@ -41,6 +41,23 @@ const SIZE_MAP = {
   },
 };
 
+const CLOUDINARY_SIZE_MAP = {
+  xs: 64,
+  sm: 64,
+  md: 96,
+  lg: 160,
+  xl: 160,
+};
+
+function optimizeAvatarUrlForSize(url, size) {
+  if (!url || typeof url !== 'string' || !url.includes('res.cloudinary.com')) return url;
+  const px = CLOUDINARY_SIZE_MAP[size] || 160;
+  if (url.includes('/image/upload/c_fill,g_face,w_160,h_160,')) {
+    return url.replace('/image/upload/c_fill,g_face,w_160,h_160,', `/image/upload/c_fill,g_face,w_${px},h_${px},`);
+  }
+  return url;
+}
+
 export default function UserAvatar({
   name = 'U',
   avatarUrl = null,
@@ -85,7 +102,7 @@ export default function UserAvatar({
       >
         {showImage ? (
           <img
-            src={avatarUrl}
+            src={optimizeAvatarUrlForSize(avatarUrl, size)}
             alt={name}
             loading="lazy"
             decoding="async"

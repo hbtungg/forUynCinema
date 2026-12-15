@@ -15,12 +15,26 @@ function createMemoryDb() {
   const indexes = [];
   let seq = 1;
 
+  function getPath(obj, path) {
+    if (!path.includes('.')) return obj?.[path];
+    return path.split('.').reduce((acc, part) => (acc == null ? undefined : acc[part]), obj);
+  }
+
   function matchesFilter(doc, filter = {}) {
     return Object.entries(filter).every(([key, expected]) => {
-      const value = doc[key];
+      if (key === '$or' && Array.isArray(expected)) {
+        return expected.some((sub) => matchesFilter(doc, sub));
+      }
+      const value = getPath(doc, key);
       if (expected && typeof expected === 'object' && !Array.isArray(expected) && !(expected instanceof Date)) {
         if ('$gt' in expected) {
           return new Date(value).getTime() > new Date(expected.$gt).getTime();
+        }
+        if ('$lt' in expected) {
+          return Number(value) < Number(expected.$lt);
+        }
+        if ('$exists' in expected) {
+          return expected.$exists ? value !== undefined : value === undefined;
         }
       }
       return value === expected;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { authHref } from '@/lib/authNavigation';
@@ -70,6 +70,7 @@ export default function HistoryPage() {
   const [isCheckingUpdates, setIsCheckingUpdates] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const historyAbortRef = useRef(null);
 
   const ITEMS_PER_PAGE = 8; 
 
@@ -85,25 +86,33 @@ export default function HistoryPage() {
       return;
     }
 
+    historyAbortRef.current?.abort();
+    const controller = new AbortController();
+    historyAbortRef.current = controller;
+
     setIsLoading(true);
     setError('');
 
     try {
-      const res = await fetch(`/api/history?page=${pageToLoad}`);
+      const res = await fetch(`/api/history?page=${pageToLoad}`, { signal: controller.signal });
 
       if (!res.ok) {
         throw new Error('Không thể tải lịch sử xem');
       }
 
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setHistory(Array.isArray(data.movies) ? data.movies : []);
       setTotalMovies(data.total || 0);
       setEpisodeUpdates({});
     } catch (error) {
+      if (error?.name === 'AbortError') return;
       console.error('Lỗi lấy lịch sử:', error);
       setError('Không tải được lịch sử xem, hãy thử lại');
     } finally {
-      setIsLoading(false);
+      if (historyAbortRef.current === controller) {
+        setIsLoading(false);
+      }
     }
   }, [status, userEmail, currentPage]);
 
@@ -111,7 +120,10 @@ export default function HistoryPage() {
     const timer = window.setTimeout(() => {
       void loadHistory(currentPage);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      historyAbortRef.current?.abort();
+    };
   }, [loadHistory, currentPage]);
 
   useEffect(() => {

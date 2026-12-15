@@ -346,7 +346,7 @@ export default function AdminHistoryPage() {
                     <td className="py-4 px-5 text-center" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => handleDeleteEntry(item._id)}
-                        className="p-1.5 text-zinc-600 hover:text-neutral-300 hover:bg-neutral-700/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                        className="p-1.5 text-zinc-600 hover:text-neutral-300 hover:bg-neutral-700/10 rounded-lg transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100"
                         title="Xóa dòng log"
                       >
                         ✕

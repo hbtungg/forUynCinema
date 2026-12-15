@@ -28,8 +28,9 @@ function normalizeEpisodeMatchKey(value = "") {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/^(tập|ep)\s*/i, "")
+    .replace(/^(tap|ep)\s*/i, "")
     .replace(/[^a-z0-9]+/g, "")
+    .replace(/^0+(\d)/, "$1")
     .trim();
 }
 
@@ -132,7 +133,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const currentEp = useMemo(() => currentEpisodes[selectedEpisode] || null, [currentEpisodes, selectedEpisode]);
 
   useEffect(() => {
-    if (!accountEmail || !slug) return;
+    if (!accountEmail || !slug || !movie) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ slug });
     if (movie?.canonicalKey) params.set("canonicalKey", movie.canonicalKey);
@@ -145,7 +146,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [accountEmail, slug, movie?.canonicalKey]);
+  }, [accountEmail, slug, movie]);
 
   useEffect(() => {
     if (!movie?.name) return;
@@ -161,6 +162,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   useEffect(() => {
     playbackRef.current = {};
+    lastProgressPosRef.current = null;
   }, [currentEp?.name, currentEp?.m3u8, currentEp?.embed]);
 
   const getPreviousSelection = useEffectEvent(() => ({
@@ -278,7 +280,10 @@ export default function WatchClient({ slug, initialDetail = null }) {
         : -1;
       const signature = `${slug}|${epNameValue}|${selectedServer}|${pos}`;
       if (signature === lastSavedSignatureRef.current) return;
-      lastSavedSignatureRef.current = signature;
+      const prevSignature = lastSavedSignatureRef.current;
+      if (useKeepalive) {
+        lastSavedSignatureRef.current = signature;
+      }
 
       const item = {
         slug,
@@ -315,6 +320,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
         })
           .then(async (res) => {
             if (res.ok) {
+              lastSavedSignatureRef.current = signature;
               window.dispatchEvent(new Event("historyUpdated"));
               if (!useKeepalive) {
                 try {
@@ -325,9 +331,17 @@ export default function WatchClient({ slug, initialDetail = null }) {
                   }
                 } catch {}
               }
+            } else if (!useKeepalive) {
+              lastSavedSignatureRef.current = prevSignature;
+              if (deltaSeconds > 0) watchedAccumulatorRef.current += deltaSeconds;
             }
           })
-          .catch(() => { })
+          .catch(() => {
+            if (!useKeepalive) {
+              lastSavedSignatureRef.current = prevSignature;
+              if (deltaSeconds > 0) watchedAccumulatorRef.current += deltaSeconds;
+            }
+          })
           .finally(() => {
             if (timeoutId) clearTimeout(timeoutId);
             saveInFlight = false;
@@ -426,6 +440,9 @@ export default function WatchClient({ slug, initialDetail = null }) {
         toast.error(data.error || "Không thể tạo phòng xem chung.");
         return;
       }
+      if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
+        window.dispatchEvent(new CustomEvent("uyn:achievement-unlocked", { detail: data.newlyUnlocked }));
+      }
       const invitePath = data.invitePath || `/watch-party/${data.roomCode}`;
       let copied = false;
       try {
@@ -460,12 +477,14 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   const genre = movie.category?.["2"]?.list?.[0]?.name || "";
   const country = movie.category?.["4"]?.list?.[0]?.name || "";
+  const targetEpMatchKey = normalizeEpisodeMatchKey(epName);
   const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail
     ? Number(
         resumeHistory.items.find(
           item =>
             ((movie.canonicalKey && item.canonicalKey === movie.canonicalKey) || item.slug === slug) &&
-            item.episode === epName
+            (item.episode === epName ||
+              (targetEpMatchKey && normalizeEpisodeMatchKey(item.episode) === targetEpMatchKey))
         )?.positionSeconds
       ) || 0
     : 0;

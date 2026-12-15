@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 
-// Đặt khoảng cách gửi nhịp đập 30 giây là cực kỳ chuẩn cấu hình
-const HEARTBEAT_INTERVAL = 30 * 1000;
+// Đặt khoảng cách gửi nhịp đập 60 giây để tiết kiệm Vercel Invocations & Atlas M0 ops
+const HEARTBEAT_INTERVAL = 60 * 1000;
 
 export default function PresenceHeartbeat() {
   const { data: session, status } = useSession();

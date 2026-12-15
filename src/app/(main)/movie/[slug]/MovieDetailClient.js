@@ -9,6 +9,7 @@ import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, 
 import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
 import MovieCommunity from '@/components/MovieCommunity';
+import { stripHtmlToText } from '@/lib/sanitizeText';
 import MovieArtwork from '@/components/MovieArtwork';
 import {
   ThemeButton as GlassButton,
@@ -342,10 +343,9 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
             <h2 className="text-xs font-bold text-[#e8e8e8] border-l-4 border-[#e8e8e8] pl-3 uppercase tracking-widest">
               The Premise / Tóm tắt
             </h2>
-            <div
-              className="break-words text-sm leading-relaxed text-on-surface-variant md:text-base html-content"
-              dangerouslySetInnerHTML={{ __html: movie.description || movie.content }}
-            />
+            <p className="break-words text-sm leading-relaxed text-on-surface-variant md:text-base html-content whitespace-pre-line">
+              {stripHtmlToText(movie.description || movie.content) || 'Đang cập nhật nội dung phim.'}
+            </p>
           </div>
 
           <div className="space-y-3 md:space-y-4">

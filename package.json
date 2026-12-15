@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:indexes": "node --env-file=.env.local tools/ensure-indexes.mjs"
   },
   "dependencies": {
     "@ui-sdk/core": "^0.1.0-beta.13",

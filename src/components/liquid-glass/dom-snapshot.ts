@@ -996,6 +996,18 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
   ctx.globalAlpha = 1
 }
 
+export function clearSnapshotCaches() {
+  copies.clear()
+  parsed.clear()
+  for (const [a, b] of maskScratch) {
+    a.width = 0
+    a.height = 0
+    b.width = 0
+    b.height = 0
+  }
+  maskScratch.length = 0
+}
+
 /**
  * Paints what surrounds a box of the viewport, `reach` px past it on every side, with the box's
  * top-left on the context's origin: what a glass rim mirrors (`GlassLens.reflection`).

@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { DEFAULT_THEME, THEME_LIST } from '@/lib/theme';
 import { useTheme } from '@/components/theme/ThemeProvider';
+import { combineAbortSignals } from '@/lib/abortSignal';
 
 export default function AdminDashboard() {
   const { setDefaultTheme, setNoelEventEnabled } = useTheme();
@@ -18,17 +19,20 @@ export default function AdminDashboard() {
   const [savingTheme, setSavingTheme] = useState(false);
   const [themeFeedback, setThemeFeedback] = useState(null);
 
-  const fetchDashboardData = useCallback(async (signal) => {
+  const fetchDashboardData = useCallback(async (signal, { includeSettings = false } = {}) => {
     const timeoutController = new AbortController();
     const timeoutId = setTimeout(() => timeoutController.abort(), 8000);
-    const combinedSignal = signal
-      ? AbortSignal.any([signal, timeoutController.signal])
-      : timeoutController.signal;
+    const { signal: combinedSignal, cleanup: cleanupSignal } = combineAbortSignals(
+      signal,
+      timeoutController.signal
+    );
     try {
       const [usersRes, historyRes, settingsRes] = await Promise.all([
         fetch('/api/admin/users', { signal: combinedSignal }),
         fetch('/api/admin/history?limit=100', { signal: combinedSignal }),
-        fetch('/api/admin/settings', { signal: combinedSignal, cache: 'no-store' }),
+        includeSettings
+          ? fetch('/api/admin/settings', { signal: combinedSignal, cache: 'no-store' })
+          : Promise.resolve(null),
       ]);
 
       if (usersRes.ok) {
@@ -44,7 +48,7 @@ export default function AdminDashboard() {
         }
       }
 
-      if (settingsRes.ok) {
+      if (settingsRes?.ok) {
         const settingsData = await settingsRes.json();
         if (settingsData?.success && settingsData?.data) {
           if (settingsData.data.defaultTheme) {
@@ -65,6 +69,7 @@ export default function AdminDashboard() {
       }
     } finally {
       clearTimeout(timeoutId);
+      cleanupSignal();
       setLoading(false);
     }
   }, []);
@@ -74,13 +79,16 @@ export default function AdminDashboard() {
     let timerId = null;
     const lifecycleController = new AbortController();
 
+    let isInitial = true;
     const loop = async () => {
       if (cancelled) return;
-      if (document.visibilityState === 'visible') {
-        await fetchDashboardData(lifecycleController.signal);
+      if (isInitial || document.visibilityState === 'visible') {
+        const includeSettings = isInitial;
+        isInitial = false;
+        await fetchDashboardData(lifecycleController.signal, { includeSettings });
       }
       if (!cancelled) {
-        timerId = setTimeout(loop, 15000);
+        timerId = setTimeout(loop, 60000);
       }
     };
 

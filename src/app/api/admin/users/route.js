@@ -5,6 +5,12 @@ import { getDb } from '@/lib/mongodb';
 import { isBootstrapAdminEmail } from '@/lib/auth';
 import { requireAdmin } from '@/lib/adminApi';
 import { apiError } from '@/lib/userApi';
+import { deleteUserAvatarFromCloudinary } from '@/lib/cloudinary';
+import {
+  LEADERBOARD_BUCKETS_COLLECTION,
+  getVietnamMonthKey,
+  getVietnamWeekKey,
+} from '@/lib/gamification';
 
 export const maxDuration = 10;
 
@@ -158,7 +164,10 @@ export async function POST(request) {
 
     const db = await getDb();
 
-    const existingUser = await db.collection(COLLECTION_NAME).findOne({ email });
+    const existingUser = await db.collection(COLLECTION_NAME).findOne(
+      { email },
+      { projection: { _id: 1 } }
+    );
     if (existingUser) {
       return NextResponse.json({ error: 'Email đã tồn tại trên hệ thống rạp' }, { status: 409 });
     }
@@ -249,10 +258,23 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Không thể thay đổi vai trò tài khoản Admin sáng lập' }, { status: 403 });
     }
 
-    await db.collection(COLLECTION_NAME).updateOne(
-      { _id: objectId },
-      { $set: updateDoc }
-    );
+    const now = new Date();
+    const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
+    await Promise.all([
+      db.collection(COLLECTION_NAME).updateOne(
+        { _id: objectId },
+        { $set: updateDoc }
+      ),
+      updateDoc.name && userToUpdate.email
+        ? db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
+            { userEmail: userToUpdate.email.trim().toLowerCase(), periodKey: { $in: periods } },
+            { $set: { userName: updateDoc.name } }
+          )
+        : Promise.resolve(),
+    ]);
+    if (updateDoc.name) {
+      globalThis._uynLeaderboardCache?.clear?.();
+    }
 
     return NextResponse.json({ success: true, message: 'Đã cập nhật thông tin tài khoản thành công' });
   } catch (error) {
@@ -288,12 +310,21 @@ export async function DELETE(request) {
       return NextResponse.json({ error: 'Cannot delete admin account' }, { status: 403 });
     }
 
+    const targetEmail = userToDelete.email ? userToDelete.email.trim().toLowerCase() : '';
     await Promise.all([
       db.collection(COLLECTION_NAME).deleteOne({ _id: objectId }),
-      userToDelete.email
-        ? db.collection('history').deleteMany({ userEmail: userToDelete.email.toLowerCase() })
+      targetEmail
+        ? db.collection('history').deleteMany({ userEmail: targetEmail })
         : Promise.resolve(),
+      targetEmail
+        ? db.collection(LEADERBOARD_BUCKETS_COLLECTION).deleteMany({ userEmail: targetEmail })
+        : Promise.resolve(),
+      targetEmail
+        ? db.collection('user_notifications').deleteMany({ userEmail: targetEmail })
+        : Promise.resolve(),
+      deleteUserAvatarFromCloudinary(userId).catch(() => {}),
     ]);
+    globalThis._uynLeaderboardCache?.clear?.();
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -31,16 +31,20 @@ export default function Providers({ children, defaultTheme = DEFAULT_THEME, noel
     const vv = window.visualViewport;
     const root = document.documentElement;
     let rafId = 0;
+    let lastInset = "";
 
     const updateKeyboardInset = () => {
       rafId = 0;
       const isCompact = window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
-      if (!isCompact) {
-        root.style.setProperty("--keyboard-inset", "0px");
-        return;
+      let nextInset = "0px";
+      if (isCompact) {
+        const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        nextInset = inset > 80 ? `${inset}px` : "0px";
       }
-      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      root.style.setProperty("--keyboard-inset", inset > 80 ? `${inset}px` : "0px");
+      if (nextInset !== lastInset) {
+        lastInset = nextInset;
+        root.style.setProperty("--keyboard-inset", nextInset);
+      }
     };
 
     const schedule = () => {

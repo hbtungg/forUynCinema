@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { combineAbortSignals } from "@/lib/abortSignal";
 
 const REFRESH_INTERVAL = 30 * 1000;
 
@@ -16,10 +17,14 @@ export default function OnlineUsersMenu() {
     const loadOnlineUsers = async () => {
       const timeoutController = new AbortController();
       const timeoutId = setTimeout(() => timeoutController.abort(), 8000);
+      const { signal: combinedSignal, cleanup: cleanupSignal } = combineAbortSignals(
+        lifecycleController.signal,
+        timeoutController.signal
+      );
       try {
         const res = await fetch("/api/presence?online=1", {
           cache: "no-store",
-          signal: AbortSignal.any([lifecycleController.signal, timeoutController.signal]),
+          signal: combinedSignal,
         });
         if (!res.ok) return;
 
@@ -33,6 +38,7 @@ export default function OnlineUsersMenu() {
         }
       } finally {
         clearTimeout(timeoutId);
+        cleanupSignal();
         if (isMounted) {
           setIsLoading(false);
         }

@@ -84,6 +84,11 @@ const loadRoomSnapshot = cache(async (rawCode) => {
         isPlaying: Boolean(playback.isPlaying),
         currentTime: sanitizePlaybackTime(playback.currentTime),
         seq: Number.isFinite(Number(playback.seq)) ? Math.max(0, Math.floor(Number(playback.seq))) : 0,
+        countdownAt: playback.countdownAt
+          ? (playback.countdownAt instanceof Date
+            ? playback.countdownAt.toISOString()
+            : new Date(playback.countdownAt).toISOString())
+          : null,
         updatedAt: playback.updatedAt instanceof Date
           ? playback.updatedAt.toISOString()
           : new Date(playback.updatedAt || Date.now()).toISOString(),

@@ -16,6 +16,8 @@
 // COPY THIS FILE VERBATIM. Do not rewrite or "simplify" the shader: the look comes
 // from the exact constants below. MIT — https://github.com/bilalgursen/liquid-glass
 
+import { clearSnapshotCaches } from './dom-snapshot'
+
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
 
@@ -3531,8 +3533,14 @@ function createEngine(): GlassEngine | null {
     { signal },
   )
 
+  let idleDisposeTimer = 0
+
   return {
     add: (v) => {
+      if (idleDisposeTimer) {
+        clearTimeout(idleDisposeTimer)
+        idleDisposeTimer = 0
+      }
       views.add(v)
       meltsChanged = true
       wake()
@@ -3567,10 +3575,17 @@ function createEngine(): GlassEngine | null {
         gl.deleteTexture(a.next.tex)
       }
       const p = painted.get(v)
-      if (!p) return
-      painted.delete(v)
-      gl.deleteTexture(p.back.tex)
-      gl.deleteTexture(p.front.tex)
+      if (p) {
+        painted.delete(v)
+        gl.deleteTexture(p.back.tex)
+        gl.deleteTexture(p.front.tex)
+      }
+      if (views.size === 0 && !dead && !idleDisposeTimer) {
+        idleDisposeTimer = window.setTimeout(() => {
+          idleDisposeTimer = 0
+          if (views.size === 0 && !dead) disposeGlassEngine()
+        }, 5000)
+      }
     },
     wake,
     light: (v, how) => {
@@ -3589,6 +3604,10 @@ function createEngine(): GlassEngine | null {
     dispose: () => {
       dead = true
       coasting = false
+      if (idleDisposeTimer) {
+        clearTimeout(idleDisposeTimer)
+        idleDisposeTimer = 0
+      }
       if (raf) {
         cancelAnimationFrame(raf)
         raf = 0
@@ -3636,6 +3655,7 @@ function createEngine(): GlassEngine | null {
       gl.getExtension('WEBGL_lose_context')?.loseContext()
       glCanvas.width = 0
       glCanvas.height = 0
+      clearSnapshotCaches()
       engine = undefined
     },
   }

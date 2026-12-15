@@ -28,7 +28,9 @@ export async function requireUserEmail(req) {
 }
 
 export function apiError(error) {
-  return error instanceof Response ? error : Response.json({ error: 'Không thể xử lý dữ liệu' }, { status: 500 });
+  if (error instanceof Response) return error;
+  console.error('[apiError]', error);
+  return Response.json({ error: 'Không thể xử lý dữ liệu' }, { status: 500 });
 }
 
 export function validMovieKey(value) {

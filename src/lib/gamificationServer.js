@@ -207,10 +207,13 @@ export async function recordWatchProgress(db, {
   }
 
   const users = db.collection('users');
-  const userDoc = await users.findOne(
-    { email },
-    { projection: { name: 1, role: 1, gamification: 1 } }
-  );
+  const [userDoc, siteSettings] = await Promise.all([
+    users.findOne(
+      { email },
+      { projection: { name: 1, role: 1, avatarUrl: 1, gamification: 1 } }
+    ),
+    getSiteSettings().catch(() => ({ noelEventEnabled: false })),
+  ]);
   if (!userDoc) return { newlyUnlocked: [], xpGained: 0 };
 
   const isAdmin = isUserAdminDoc(userDoc, email);
@@ -220,14 +223,18 @@ export async function recordWatchProgress(db, {
   const yesterdayKey = getVietnamYesterdayKey(now);
   const vnHour = getVietnamHour(now);
 
-  // Daily watch tracking + cap
+  // Daily watch tracking + cap + server-side elapsed anti-farm cap
   if (g.dailyWatchDate !== todayKey) {
     g.dailyWatchDate = todayKey;
     g.dailyWatchSeconds = 0;
   }
   const remainingDailyBudget = Math.max(0, MAX_DAILY_WATCH_SECONDS - g.dailyWatchSeconds);
-  const acceptedDelta = Math.min(clampedDelta, remainingDailyBudget);
-  const siteSettings = await getSiteSettings().catch(() => ({ noelEventEnabled: false }));
+  const lastSyncMs = userDoc.gamification?.lastWatchSyncAt
+    ? new Date(userDoc.gamification.lastWatchSyncAt).getTime()
+    : 0;
+  const elapsedSec = lastSyncMs > 0 ? Math.max(0, (now.getTime() - lastSyncMs) / 1000) : Infinity;
+  const elapsedCap = elapsedSec < 300 ? Math.floor(elapsedSec) + 20 : clampedDelta;
+  const acceptedDelta = Math.min(clampedDelta, remainingDailyBudget, elapsedCap);
   const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
 
   let xpGained = 0;
@@ -304,22 +311,57 @@ export async function recordWatchProgress(db, {
     g.equippedTitleId = 'admin_sovereign';
   }
 
-  await users.updateOne(
-    { email },
-    { $set: { gamification: g } }
-  );
+  const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
+  const setFields = {
+    'gamification.dailyWatchDate': g.dailyWatchDate,
+    'gamification.dailyWatchSeconds': g.dailyWatchSeconds,
+    'gamification.unconvertedWatchSeconds': g.unconvertedWatchSeconds,
+    'gamification.lastWatchDate': g.lastWatchDate,
+    'gamification.currentStreak': g.currentStreak,
+    'gamification.lastWatchSyncAt': now,
+    'gamification.completedEpisodeKeys': g.completedEpisodeKeys,
+    'gamification.completedMovieKeys': g.completedMovieKeys,
+  };
+  if (isAdmin && !userDoc.gamification?.equippedTitleId) {
+    setFields['gamification.equippedTitleId'] = g.equippedTitleId;
+  }
+  const incFields = {};
+  if (xpGained > 0) incFields['gamification.xp'] = xpGained;
+  if (acceptedDelta > 0) incFields['gamification.totalWatchSeconds'] = acceptedDelta;
+  if (completedDelta > 0) incFields['gamification.completedEpisodesCount'] = completedDelta;
+  const completedMoviesAdded =
+    g.completedMoviesCount - (Number(userDoc.gamification?.completedMoviesCount) || 0);
+  if (completedMoviesAdded > 0) incFields['gamification.completedMoviesCount'] = completedMoviesAdded;
 
-  await upsertLeaderboardBuckets(db, {
-    userEmail: email,
-    userName: userDoc.name || email.split('@')[0],
-    isAdmin,
-    equippedTitleId: g.equippedTitleId,
-    hideFromLeaderboard: g.hideFromLeaderboard,
-    watchSecondsDelta: acceptedDelta,
-    xpDelta: xpGained,
-    completedDelta,
-    now,
-  });
+  const updateDoc = {
+    $set: setFields,
+    $max: {
+      'gamification.maxDailyWatchSeconds': g.maxDailyWatchSeconds,
+      'gamification.longestStreak': g.longestStreak,
+      'gamification.nightOwlCount': g.nightOwlCount || 0,
+    },
+  };
+  if (Object.keys(incFields).length > 0) updateDoc.$inc = incFields;
+  if (newAchDocs.length > 0) {
+    updateDoc.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
+  }
+
+  await Promise.all([
+    users.updateOne({ email }, updateDoc),
+    upsertLeaderboardBuckets(db, {
+      userEmail: email,
+      userName: userDoc.name || email.split('@')[0],
+      isAdmin,
+      equippedTitleId: g.equippedTitleId,
+      equippedFrameId: g.equippedFrameId || null,
+      avatarUrl: userDoc.avatarUrl || null,
+      hideFromLeaderboard: g.hideFromLeaderboard,
+      watchSecondsDelta: acceptedDelta,
+      xpDelta: xpGained,
+      completedDelta,
+      now,
+    }),
+  ]);
 
   return {
     newlyUnlocked,
@@ -335,10 +377,13 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
 
   const todayKey = getVietnamDateKey(now);
   const users = db.collection('users');
-  const userDoc = await users.findOne(
-    { email, 'gamification.lastWatchDate': { $ne: todayKey } },
-    { projection: { name: 1, email: 1, role: 1, gamification: 1 } }
-  );
+  const [userDoc, siteSettings] = await Promise.all([
+    users.findOne(
+      { email, 'gamification.lastWatchDate': { $ne: todayKey } },
+      { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, gamification: 1 } }
+    ),
+    getSiteSettings().catch(() => ({ noelEventEnabled: false })),
+  ]);
 
   // Already recorded today's visit streak
   if (!userDoc) return { streakUpdated: false, newlyUnlocked: [] };
@@ -350,7 +395,6 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
 
   const yesterdayKey = getVietnamYesterdayKey(now);
   const isAdmin = isUserAdminDoc(userDoc, email);
-  const siteSettings = await getSiteSettings().catch(() => ({ noelEventEnabled: false }));
   const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
 
   if (g.lastWatchDate === yesterdayKey) {
@@ -373,10 +417,30 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
     g.equippedTitleId = 'admin_sovereign';
   }
 
-  await users.updateOne(
-    { email },
-    { $set: { gamification: g } }
+  const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
+  const setFields = {
+    'gamification.lastWatchDate': todayKey,
+    'gamification.currentStreak': g.currentStreak,
+  };
+  if (isAdmin && !userDoc.gamification?.equippedTitleId) {
+    setFields['gamification.equippedTitleId'] = g.equippedTitleId;
+  }
+  const updateDoc = {
+    $set: setFields,
+    $inc: { 'gamification.xp': totalXpGained },
+    $max: { 'gamification.longestStreak': g.longestStreak },
+  };
+  if (newAchDocs.length > 0) {
+    updateDoc.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
+  }
+
+  const updateRes = await users.updateOne(
+    { email, 'gamification.lastWatchDate': { $ne: todayKey } },
+    updateDoc
   );
+  if (updateRes.modifiedCount === 0) {
+    return { streakUpdated: false, newlyUnlocked: [] };
+  }
 
   await upsertLeaderboardBuckets(db, {
     userEmail: email,
@@ -384,6 +448,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
     isAdmin,
     equippedTitleId: g.equippedTitleId,
     equippedFrameId: g.equippedFrameId || null,
+    avatarUrl: userDoc.avatarUrl || null,
     hideFromLeaderboard: g.hideFromLeaderboard,
     xpDelta: totalXpGained,
     now,
@@ -413,7 +478,7 @@ export async function recordWatchPartyEvent(db, {
   const users = db.collection('users');
   const userDoc = await users.findOne(
     { email },
-    { projection: { name: 1, role: 1, gamification: 1 } }
+    { projection: { name: 1, role: 1, avatarUrl: 1, gamification: 1 } }
   );
   if (!userDoc) return { newlyUnlocked: [], equippedTitleId: null, isAdmin: false };
 
@@ -451,25 +516,39 @@ export async function recordWatchPartyEvent(db, {
   }
 
   const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
-
-  await users.updateOne(
-    { email },
-    { $set: { gamification: g } }
-  );
-
-  if (bonusXp > 0) {
-    await upsertLeaderboardBuckets(db, {
-      userEmail: email,
-      userName: userDoc.name || email.split('@')[0],
-      isAdmin,
-      equippedTitleId: g.equippedTitleId,
-      equippedFrameId: g.equippedFrameId || null,
-      avatarUrl: userDoc.avatarUrl || null,
-      hideFromLeaderboard: g.hideFromLeaderboard,
-      xpDelta: bonusXp,
-      now,
-    });
+  const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
+  const wpUpdate = {};
+  const wpInc = {};
+  if (type === 'create_room') wpInc['gamification.roomsHosted'] = 1;
+  if (type === 'chat_message') wpInc['gamification.chatMessagesSent'] = 1;
+  if (bonusXp > 0) wpInc['gamification.xp'] = bonusXp;
+  if (Object.keys(wpInc).length > 0) wpUpdate.$inc = wpInc;
+  if (type === 'crowd_join') {
+    wpUpdate.$max = { 'gamification.maxPartySize': g.maxPartySize };
   }
+  if (isAdmin && !userDoc.gamification?.equippedTitleId) {
+    wpUpdate.$set = { 'gamification.equippedTitleId': g.equippedTitleId };
+  }
+  if (newAchDocs.length > 0) {
+    wpUpdate.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
+  }
+
+  await Promise.all([
+    Object.keys(wpUpdate).length > 0 ? users.updateOne({ email }, wpUpdate) : Promise.resolve(),
+    bonusXp > 0
+      ? upsertLeaderboardBuckets(db, {
+          userEmail: email,
+          userName: userDoc.name || email.split('@')[0],
+          isAdmin,
+          equippedTitleId: g.equippedTitleId,
+          equippedFrameId: g.equippedFrameId || null,
+          avatarUrl: userDoc.avatarUrl || null,
+          hideFromLeaderboard: g.hideFromLeaderboard,
+          xpDelta: bonusXp,
+          now,
+        })
+      : Promise.resolve(),
+  ]);
 
   return {
     newlyUnlocked,
@@ -756,38 +835,38 @@ export async function grantOrRevokeLimitedTitle(
     }
   }
 
-  await users.updateOne(
-    { email },
-    {
-      $set: {
-        'gamification.grantedTitleIds': g.grantedTitleIds,
-        'gamification.equippedTitleId': g.equippedTitleId || null,
-      },
-    }
-  );
-
   const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
-  await db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
-    { userEmail: email, periodKey: { $in: periods } },
-    { $set: { equippedTitleId: g.equippedTitleId || null } }
-  );
+  const customMsg = String(message || '').trim().slice(0, 240);
+  await Promise.all([
+    users.updateOne(
+      { email },
+      {
+        $set: {
+          'gamification.grantedTitleIds': g.grantedTitleIds,
+          'gamification.equippedTitleId': g.equippedTitleId || null,
+        },
+      }
+    ),
+    db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
+      { userEmail: email, periodKey: { $in: periods } },
+      { $set: { equippedTitleId: g.equippedTitleId || null } }
+    ),
+    action !== 'revoke'
+      ? db.collection('user_notifications').insertOne({
+          userEmail: email,
+          type: 'limited_title_granted',
+          titleId: title.id,
+          titleLabel: title.label,
+          message:
+            customMsg ||
+            `Chúc mừng! Admin vừa trao tặng bạn danh hiệu Limited "${title.label}".`,
+          grantedBy: grantedBy || 'Admin',
+          read: false,
+          createdAt: now,
+        })
+      : Promise.resolve(),
+  ]);
   globalThis._uynLeaderboardCache.clear();
-
-  if (action !== 'revoke') {
-    const customMsg = String(message || '').trim().slice(0, 240);
-    await db.collection('user_notifications').insertOne({
-      userEmail: email,
-      type: 'limited_title_granted',
-      titleId: title.id,
-      titleLabel: title.label,
-      message:
-        customMsg ||
-        `Chúc mừng! Admin vừa trao tặng bạn danh hiệu Limited "${title.label}".`,
-      grantedBy: grantedBy || 'Admin',
-      read: false,
-      createdAt: now,
-    });
-  }
 
   return {
     ok: true,
@@ -805,16 +884,17 @@ const NOEL_WISHES = [
 
 export async function claimNoelDailyGift(db, userEmail) {
   const email = String(userEmail || '').trim().toLowerCase();
-  const siteSettings = await getSiteSettings().catch(() => ({ noelEventEnabled: false }));
+  const users = db.collection('users');
+  const [siteSettings, userDoc] = await Promise.all([
+    getSiteSettings().catch(() => ({ noelEventEnabled: false })),
+    users.findOne(
+      { email },
+      { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, gamification: 1 } }
+    ),
+  ]);
   if (!siteSettings?.noelEventEnabled) {
     return { error: 'Sự kiện Giáng Sinh hiện đang tạm đóng', status: 400 };
   }
-
-  const users = db.collection('users');
-  const userDoc = await users.findOne(
-    { email },
-    { projection: { name: 1, email: 1, role: 1, gamification: 1 } }
-  );
   if (!userDoc) return { error: 'Không tìm thấy tài khoản', status: 404 };
 
   const g = normalizeGamification(userDoc.gamification);
@@ -841,23 +921,28 @@ export async function claimNoelDailyGift(db, userEmail) {
     unlockedNoelFrame = AVATAR_FRAMES.frame_noel_wreath;
   }
 
-  await users.updateOne(
-    { email },
+  const claimRes = await users.updateOne(
+    { email, 'gamification.noelGiftLastDate': { $ne: todayKey } },
     {
-      $set: {
-        'gamification.xp': g.xp,
-        'gamification.noelGiftLastDate': todayKey,
-        'gamification.grantedTitleIds': g.grantedTitleIds,
-        'gamification.grantedFrameIds': g.grantedFrameIds,
+      $inc: { 'gamification.xp': xpGained },
+      $set: { 'gamification.noelGiftLastDate': todayKey },
+      $addToSet: {
+        'gamification.grantedTitleIds': 'limited_noel_2026',
+        'gamification.grantedFrameIds': 'frame_noel_wreath',
       },
     }
   );
+  if (claimRes.modifiedCount === 0) {
+    return { error: 'Hôm nay bạn đã mở hộp quà Giáng Sinh rồi! Quay lại vào ngày mai nhé 🎄', status: 409 };
+  }
 
   await upsertLeaderboardBuckets(db, {
     userEmail: email,
     userName: userDoc.name || email.split('@')[0],
     isAdmin: isUserAdminDoc(userDoc, email),
     equippedTitleId: g.equippedTitleId || (isUserAdminDoc(userDoc, email) ? 'admin_sovereign' : null),
+    equippedFrameId: g.equippedFrameId || null,
+    avatarUrl: userDoc.avatarUrl || null,
     hideFromLeaderboard: Boolean(g.hideFromLeaderboard),
     xpDelta: xpGained,
     now,
@@ -915,38 +1000,38 @@ export async function grantOrRevokeLimitedFrame(
     }
   }
 
-  await users.updateOne(
-    { email },
-    {
-      $set: {
-        'gamification.grantedFrameIds': g.grantedFrameIds,
-        'gamification.equippedFrameId': g.equippedFrameId || null,
-      },
-    }
-  );
-
   const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
-  await db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
-    { userEmail: email, periodKey: { $in: periods } },
-    { $set: { equippedFrameId: g.equippedFrameId || null } }
-  );
+  const customMsg = String(message || '').trim().slice(0, 240);
+  await Promise.all([
+    users.updateOne(
+      { email },
+      {
+        $set: {
+          'gamification.grantedFrameIds': g.grantedFrameIds,
+          'gamification.equippedFrameId': g.equippedFrameId || null,
+        },
+      }
+    ),
+    db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
+      { userEmail: email, periodKey: { $in: periods } },
+      { $set: { equippedFrameId: g.equippedFrameId || null } }
+    ),
+    action !== 'revoke'
+      ? db.collection('user_notifications').insertOne({
+          userEmail: email,
+          type: 'limited_frame_granted',
+          frameId: frame.id,
+          frameLabel: frame.label,
+          message:
+            customMsg ||
+            `Chúc mừng! Admin vừa trao tặng bạn Khung Avatar Limited "${frame.label}".`,
+          grantedBy: grantedBy || 'Admin',
+          read: false,
+          createdAt: now,
+        })
+      : Promise.resolve(),
+  ]);
   globalThis._uynLeaderboardCache.clear();
-
-  if (action !== 'revoke') {
-    const customMsg = String(message || '').trim().slice(0, 240);
-    await db.collection('user_notifications').insertOne({
-      userEmail: email,
-      type: 'limited_frame_granted',
-      frameId: frame.id,
-      frameLabel: frame.label,
-      message:
-        customMsg ||
-        `Chúc mừng! Admin vừa trao tặng bạn Khung Avatar Limited "${frame.label}".`,
-      grantedBy: grantedBy || 'Admin',
-      read: false,
-      createdAt: now,
-    });
-  }
 
   return {
     ok: true,

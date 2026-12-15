@@ -30,7 +30,10 @@ export const authOptions = {
 
         try {
           const db = await getDb();
-          const user = await db.collection("users").findOne({ email });
+          const user = await db.collection("users").findOne(
+            { email },
+            { projection: { name: 1, email: 1, password: 1, role: 1 } }
+          );
 
           if (!user || typeof user.password !== "string") return null;
 
@@ -53,14 +56,23 @@ export const authOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
+        token.name = user.name;
         token.email = user.email;
         token.role = user.role || "user";
         token.revoked = false;
         token.checkedAt = Date.now();
         return token;
+      }
+
+      if (trigger === "update" && typeof session?.name === "string") {
+        const nextName = session.name.trim();
+        if (nextName.length >= 2 && nextName.length <= 40) {
+          token.name = nextName;
+          token.checkedAt = Date.now();
+        }
       }
 
       if (token.revoked || typeof token.email !== "string") {
@@ -73,15 +85,25 @@ export const authOptions = {
           const db = await getDb();
           const dbUser = await db.collection("users").findOne(
             { email: token.email.trim().toLowerCase() },
-            { projection: { email: 1, role: 1 } }
+            { projection: { name: 1, email: 1, role: 1, passwordUpdatedAt: 1 } }
           );
 
-          if (!dbUser) {
+          const pwUpdatedMs = dbUser?.passwordUpdatedAt
+            ? new Date(dbUser.passwordUpdatedAt).getTime()
+            : 0;
+          const tokenIatMs = typeof token.iat === "number" ? token.iat * 1000 : 0;
+          const isPasswordRevoked = pwUpdatedMs > 0 && tokenIatMs > 0 && pwUpdatedMs > tokenIatMs + 1000;
+
+          if (!dbUser || isPasswordRevoked) {
             token.revoked = true;
             delete token.id;
+            delete token.name;
             delete token.email;
             delete token.role;
           } else {
+            if (typeof dbUser.name === "string" && dbUser.name.trim()) {
+              token.name = dbUser.name.trim();
+            }
             token.role = dbUser.role === "admin" || isBootstrapAdminEmail(dbUser.email) ? "admin" : "user";
             token.checkedAt = now;
           }
@@ -98,6 +120,9 @@ export const authOptions = {
       }
       if (session?.user) {
         session.user.id = token.id;
+        if (typeof token.name === "string" && token.name.trim()) {
+          session.user.name = token.name;
+        }
         session.user.role = token.role || "user";
       }
       return session;

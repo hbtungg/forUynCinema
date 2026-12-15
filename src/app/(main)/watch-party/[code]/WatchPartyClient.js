@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import {
@@ -54,11 +54,13 @@ import { getMovieDetailWithHls, primeMovieDetailCache } from '@/lib/movies';
 import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { combineAbortSignals } from '@/lib/abortSignal';
 
-const POLL_INTERVAL_MS = 1500;
+const POLL_INTERVAL_MS = 3000;
+const POLL_IDLE_INTERVAL_MS = 5000;
 const POLL_MAX_BACKOFF_MS = 10000;
 const POLL_TIMEOUT_MS = 5000;
-const HOST_HEARTBEAT_MS = 4000;
+const HOST_HEARTBEAT_MS = 9000;
 const HOST_PAUSE_DEBOUNCE_MS = 150;
 const HOST_SEEK_DEBOUNCE_MS = 250;
 const VIEWER_SYNC_OK_SEC = 0.35;
@@ -196,6 +198,69 @@ function WatchPartySkeleton() {
   );
 }
 
+const QuickDanmakuForm = memo(function QuickDanmakuForm({
+  onSend,
+  isSending,
+  sendError,
+  onClearError,
+  placeholder,
+  ariaLabel,
+  formClassName,
+  inputClassName,
+  variant = 'plain',
+}) {
+  const [text, setText] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const toSend = text;
+    if (!toSend.trim() || isSending) return;
+    setText('');
+    const ok = await onSend?.(toSend);
+    if (!ok) {
+      setText((prev) => (prev ? prev : toSend));
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className={formClassName}>
+      <input
+        type="text"
+        value={text}
+        maxLength={200}
+        onChange={(event) => {
+          if (sendError) onClearError?.();
+          setText(event.target.value);
+        }}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        className={inputClassName}
+      />
+      {variant === 'glass' ? (
+        <GlassButton
+          type="submit"
+          size="sm"
+          material="tinted"
+          disabled={isSending || text.trim().length === 0}
+          className="min-h-[44px] bg-white text-black shrink-0"
+          icon={<Send className="size-3.5" />}
+        >
+          Gửi
+        </GlassButton>
+      ) : (
+        <button
+          type="submit"
+          disabled={isSending || text.trim().length === 0}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-black disabled:opacity-40 cursor-pointer shrink-0"
+        >
+          <Send className="size-3.5" aria-hidden="true" />
+          Gửi
+        </button>
+      )}
+    </form>
+  );
+});
+
 export default function WatchPartyClient({ roomCode, initialRoomMeta = null, initialMovieDetail = null }) {
   const { data: session, status: sessionStatus } = useSession();
   const isMobile = useMediaQuery('(max-width: 767px)') === true;
@@ -264,7 +329,6 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   }, []);
   const [chatOpen, setChatOpen] = useState(true);
   const [fsChatOpen, setFsChatOpen] = useState(false);
-  const [draft, setDraft] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -302,6 +366,16 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const syncedHostProviderRef = useRef('');
   const danmakuEnabledRef = useRef(danmakuEnabled);
   const roomPlaybackRef = useRef(room?.playback || null);
+  const pollIdleRef = useRef(false);
+  const pendingOptimisticRef = useRef([]);
+  const myChatMetaRef = useRef({
+    userTitleId: null,
+    userFrameId: null,
+    userAvatarUrl: null,
+    isAdmin: false,
+  });
+  const mountTimeRef = useRef(null);
+  if (mountTimeRef.current === null) mountTimeRef.current = Date.now();
   const wpHistoryRef = useRef({ lastSig: '', lastPos: null, accSec: 0 });
 
   useEffect(() => {
@@ -312,14 +386,21 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     danmakuEnabledRef.current = danmakuEnabled;
   }, [danmakuEnabled]);
 
-  // Lightweight 250ms UI ticker for Iframe Virtual Clock & 3-2-1 Sync Countdown (client-only, zero network)
+  // Lightweight 250ms UI ticker for Iframe Virtual Clock & 3-2-1 Sync Countdown (client-only, zero network; paused when hidden)
   useEffect(() => {
     if (playerMode !== 'embed' || roomStatus !== 'active') return;
     const id = window.setInterval(() => {
-      setEmbedTickNow(Date.now() + serverClockOffsetRef.current);
+      if (!document.hidden) {
+        setEmbedTickNow(Date.now() + serverClockOffsetRef.current);
+      }
     }, 250);
     return () => window.clearInterval(id);
   }, [playerMode, roomStatus]);
+
+  const isAsideChatLayout = useMediaQuery(
+    '(min-width: 768px) and (max-width: 1023px) and (orientation: landscape), (min-width: 1024px)'
+  );
+  const handleClearSendError = useCallback(() => setSendError(''), []);
 
   const currentUserId = session?.user?.id || session?.user?.email || '';
   const isHost = Boolean(room?.isHost);
@@ -396,7 +477,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       const signature = `${movieSlug}|${epNameValue}|${selectedServer}|${snap.positionSeconds}`;
 
       if (signature === track.lastSig && deltaSeconds <= 0) return;
-      track.lastSig = signature;
+      const prevSig = track.lastSig;
+      if (useKeepalive) {
+        track.lastSig = signature;
+      }
       if (deltaSeconds > 0) {
         track.accSec = Math.max(0, track.accSec - deltaSeconds);
       }
@@ -433,6 +517,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       })
         .then(async (res) => {
           if (res.ok) {
+            track.lastSig = signature;
             window.dispatchEvent(new Event('historyUpdated'));
             if (!useKeepalive) {
               try {
@@ -443,9 +528,17 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 }
               } catch {}
             }
+          } else if (!useKeepalive) {
+            track.lastSig = prevSig;
+            if (deltaSeconds > 0) track.accSec += deltaSeconds;
           }
         })
-        .catch(() => {})
+        .catch(() => {
+          if (!useKeepalive) {
+            track.lastSig = prevSig;
+            if (deltaSeconds > 0) track.accSec += deltaSeconds;
+          }
+        })
         .finally(() => {
           if (timeoutId) window.clearTimeout(timeoutId);
           saveInFlight = false;
@@ -835,37 +928,57 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     }
   }, [roomStatus, scheduleHostPatch]);
 
-  // Host heartbeat every 6s while playing and tab is visible (non-overlapping)
+  // Host heartbeat every 9s while playing and tab is visible (halted when tab is hidden)
   useEffect(() => {
     if (!isHost || roomStatus !== 'active' || sessionStatus !== 'authenticated') return;
 
     let cancelled = false;
     let timerId = null;
 
+    const clearTimer = () => {
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
     const scheduleNext = () => {
-      if (cancelled) return;
+      if (cancelled || document.hidden) return;
+      clearTimer();
       timerId = setTimeout(async () => {
-        if (cancelled) return;
-        if (document.visibilityState === 'visible') {
-          const video = videoElRef.current;
-          if (video && !video.paused && Number.isFinite(video.currentTime)) {
-            await sendHostPatch(
-              {
-                isPlaying: true,
-                currentTime: video.currentTime,
-              },
-              { isHeartbeat: true }
-            );
-          }
+        timerId = null;
+        if (cancelled || document.hidden) return;
+        const video = videoElRef.current;
+        if (video && !video.paused && Number.isFinite(video.currentTime)) {
+          await sendHostPatch(
+            {
+              isPlaying: true,
+              currentTime: video.currentTime,
+            },
+            { isHeartbeat: true }
+          );
         }
         scheduleNext();
       }, HOST_HEARTBEAT_MS);
     };
 
-    scheduleNext();
+    const handleVisibility = () => {
+      if (document.hidden) {
+        clearTimer();
+      } else {
+        scheduleNext();
+      }
+    };
+
+    if (!document.hidden) {
+      scheduleNext();
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       cancelled = true;
-      if (timerId) clearTimeout(timerId);
+      clearTimer();
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [isHost, roomStatus, sessionStatus, sendHostPatch]);
 
@@ -874,9 +987,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     if (!roomCode || sessionStatus !== 'authenticated') return true;
     const timeoutController = new AbortController();
     const timeoutId = setTimeout(() => timeoutController.abort(), POLL_TIMEOUT_MS);
-    const combinedSignal = signal
-      ? AbortSignal.any([signal, timeoutController.signal])
-      : timeoutController.signal;
+    const { signal: combinedSignal, cleanup: cleanupSignal } = combineAbortSignals(
+      signal,
+      timeoutController.signal
+    );
     try {
       const reqStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const afterQuery = lastMessageAtRef.current
@@ -908,9 +1022,31 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       }
       setRoomStatus('active');
       isHostRef.current = Boolean(data.room.isHost);
+      const isPlayingNow = Boolean(data.room.playback?.isPlaying);
+      const hostOnlineNow =
+        Boolean(data.room.isHost) ||
+        (Array.isArray(data.room.participants) &&
+          data.room.participants.some(
+            (p) => p.isHost || (data.room.hostId && p.id === data.room.hostId)
+          ));
+      pollIdleRef.current = !isPlayingNow || !hostOnlineNow;
       const remoteSeq = Number(data.room.playback?.seq) || 0;
+      const isStaleHostPoll = Boolean(data.room.isHost) && remoteSeq < hostSeqRef.current;
       if (remoteSeq > hostSeqRef.current) hostSeqRef.current = remoteSeq;
-      setRoom(data.room);
+      if (isStaleHostPoll) {
+        setRoom((prev) =>
+          prev
+            ? {
+                ...prev,
+                participants: data.room.participants,
+                viewerCount: data.room.viewerCount,
+                lastActiveAt: data.room.lastActiveAt,
+              }
+            : data.room
+        );
+      } else {
+        setRoom(data.room);
+      }
 
       // Viewer sync: provider (never downgrade active HLS to iframe) + server + episode + playback
       if (!data.room.isHost) {
@@ -961,6 +1097,17 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       // Messages + Danmaku
       const incoming = Array.isArray(data.messages) ? data.messages : [];
       if (incoming.length > 0) {
+        for (const msg of incoming) {
+          if (currentUserId && msg?.userId === currentUserId) {
+            myChatMetaRef.current = {
+              userTitleId: msg.userTitleId || null,
+              userFrameId: msg.userFrameId || null,
+              userAvatarUrl: msg.userAvatarUrl || null,
+              isAdmin: Boolean(msg.isAdmin),
+            };
+          }
+        }
+
         const fresh = incoming.filter((msg) => {
           if (!msg?.id || seenMessageIdsRef.current.has(msg.id)) return false;
           seenMessageIdsRef.current.add(msg.id);
@@ -971,11 +1118,34 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         if (newestTs) lastMessageAtRef.current = newestTs;
 
         if (fresh.length > 0) {
-          setMessages((prev) => [...prev, ...fresh].slice(-MAX_CHAT_ITEMS));
-          if (initializedMessagesRef.current) {
-            enqueueDanmaku(fresh);
+          const matchedTempIds = new Map();
+          const danmakuFresh = [];
+          for (const msg of fresh) {
+            let matchedTempId = null;
+            if (currentUserId && msg.userId === currentUserId && pendingOptimisticRef.current.length > 0) {
+              const idx = pendingOptimisticRef.current.findIndex((p) => p.content === msg.content);
+              if (idx !== -1) {
+                matchedTempId = pendingOptimisticRef.current[idx].tempId;
+                pendingOptimisticRef.current.splice(idx, 1);
+                matchedTempIds.set(matchedTempId, msg);
+              }
+            }
+            if (!matchedTempId) {
+              danmakuFresh.push(msg);
+            }
+          }
+
+          setMessages((prev) => {
+            const next = prev.map((m) => (matchedTempIds.has(m.id) ? matchedTempIds.get(m.id) : m));
+            const replacedRealIds = new Set(Array.from(matchedTempIds.values()).map((m) => m.id));
+            const toAppend = fresh.filter((m) => !replacedRealIds.has(m.id));
+            return [...next, ...toAppend].slice(-MAX_CHAT_ITEMS);
+          });
+
+          if (initializedMessagesRef.current && danmakuFresh.length > 0) {
+            enqueueDanmaku(danmakuFresh);
             if (!chatOpenRef.current) {
-              setUnreadCount((prev) => prev + fresh.length);
+              setUnreadCount((prev) => prev + danmakuFresh.length);
             }
           }
         }
@@ -987,6 +1157,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       return false;
     } finally {
       clearTimeout(timeoutId);
+      cleanupSignal();
     }
   });
 
@@ -999,24 +1170,29 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     let timerId = null;
     const lifecycleController = new AbortController();
 
+    const clearTimer = () => {
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
     const scheduleNext = () => {
-      if (cancelled) return;
-      if (timerId) clearTimeout(timerId);
+      if (cancelled || document.hidden) return;
+      clearTimer();
+      const baseInterval = pollIdleRef.current ? POLL_IDLE_INTERVAL_MS : POLL_INTERVAL_MS;
       const delay = consecutiveFailures === 0
-        ? POLL_INTERVAL_MS
-        : Math.min(POLL_MAX_BACKOFF_MS, POLL_INTERVAL_MS * (2 ** consecutiveFailures));
+        ? baseInterval
+        : Math.min(POLL_MAX_BACKOFF_MS, baseInterval * (2 ** consecutiveFailures));
       timerId = setTimeout(() => {
-        if (cancelled) return;
-        if (document.visibilityState === 'visible') {
-          void runPoll();
-        } else {
-          scheduleNext();
-        }
+        timerId = null;
+        if (cancelled || document.hidden) return;
+        void runPoll();
       }, delay);
     };
 
     const runPoll = async () => {
-      if (cancelled || inFlight) return;
+      if (cancelled || inFlight || document.hidden) return;
       inFlight = true;
       const ok = await pollRoom(lifecycleController.signal);
       inFlight = false;
@@ -1025,13 +1201,18 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       scheduleNext();
     };
 
-    timerId = setTimeout(() => {
-      void runPoll();
-    }, 0);
+    if (!document.hidden) {
+      timerId = setTimeout(() => {
+        timerId = null;
+        void runPoll();
+      }, 0);
+    }
 
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && !inFlight) {
-        if (timerId) clearTimeout(timerId);
+      if (document.hidden) {
+        clearTimer();
+      } else if (!inFlight) {
+        clearTimer();
         void runPoll();
       }
     };
@@ -1040,7 +1221,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     return () => {
       cancelled = true;
       lifecycleController.abort();
-      if (timerId) clearTimeout(timerId);
+      clearTimer();
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [sessionStatus, roomCode, roomStatus]);
@@ -1075,15 +1256,40 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     }, true);
   }, [isHost, selectedServer, servers, currentEp?.name, scheduleHostPatch]);
 
-  // Send chat / danmaku message (supports optional overrideContent for quick emoji reactions)
-  const handleSendMessage = useCallback(async (overrideContent) => {
-    const isOverride = typeof overrideContent === 'string';
-    const content = (isOverride ? overrideContent : draft).trim();
-    if (!content || isSending || roomStatus !== 'active') return;
+  // Send chat / danmaku message with Optimistic UI (0ms local display, zero extra API calls)
+  const handleSendMessage = useCallback(async (rawContent) => {
+    const content = typeof rawContent === 'string' ? rawContent.trim() : '';
+    if (!content || isSending || roomStatus !== 'active') return false;
     if (content.length > 200) {
       toast.error('Bình luận tối đa 200 ký tự.');
-      return;
+      return false;
     }
+
+    const danmakuStyle = {
+      color: danmakuPrefs.color,
+      size: danmakuPrefs.size,
+      mode: danmakuPrefs.mode,
+    };
+    const tempId = `opt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const cachedMeta = myChatMetaRef.current;
+    const optimisticMsg = {
+      id: tempId,
+      roomCode,
+      userId: currentUserId,
+      userName: session?.user?.name || 'Bạn',
+      userTitleId: cachedMeta.userTitleId,
+      userFrameId: cachedMeta.userFrameId,
+      userAvatarUrl: cachedMeta.userAvatarUrl,
+      isAdmin: cachedMeta.isAdmin || session?.user?.role === 'admin',
+      content,
+      danmakuStyle,
+      createdAt: new Date().toISOString(),
+      _optimistic: true,
+    };
+
+    pendingOptimisticRef.current.push({ tempId, content });
+    setMessages((prev) => [...prev, optimisticMsg].slice(-MAX_CHAT_ITEMS));
+    enqueueDanmaku([optimisticMsg]);
 
     setIsSending(true);
     setSendError('');
@@ -1093,43 +1299,61 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content,
-          danmakuStyle: {
-            color: danmakuPrefs.color,
-            size: danmakuPrefs.size,
-            mode: danmakuPrefs.mode,
-          },
+          danmakuStyle,
         }),
       });
       const data = await res.json().catch(() => ({}));
+      pendingOptimisticRef.current = pendingOptimisticRef.current.filter((p) => p.tempId !== tempId);
+
       if (res.status === 404) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
         setRoomStatus('closed');
-        return;
+        return false;
       }
       if (!res.ok) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
         const msg = data.error || 'Không thể gửi bình luận.';
         setSendError(msg);
         toast.error(msg);
-        return;
+        return false;
       }
-      if (data.message && !seenMessageIdsRef.current.has(data.message.id)) {
+      if (data.message) {
         seenMessageIdsRef.current.add(data.message.id);
         lastMessageAtRef.current = data.message.createdAt;
-        setMessages((prev) => [...prev, data.message].slice(-MAX_CHAT_ITEMS));
-        enqueueDanmaku([data.message]);
+        myChatMetaRef.current = {
+          userTitleId: data.message.userTitleId || null,
+          userFrameId: data.message.userFrameId || null,
+          userAvatarUrl: data.message.userAvatarUrl || null,
+          isAdmin: Boolean(data.message.isAdmin),
+        };
+        setMessages((prev) => {
+          const alreadyHasReal = prev.some((m) => m.id === data.message.id);
+          if (alreadyHasReal) {
+            return prev.filter((m) => m.id !== tempId);
+          }
+          const hasTemp = prev.some((m) => m.id === tempId);
+          if (hasTemp) {
+            return prev.map((m) => (m.id === tempId ? data.message : m));
+          }
+          return [...prev, data.message].slice(-MAX_CHAT_ITEMS);
+        });
       }
       if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
         window.dispatchEvent(new CustomEvent('uyn:achievement-unlocked', { detail: data.newlyUnlocked }));
       }
-      if (!isOverride) setDraft('');
       setSendError('');
+      return true;
     } catch {
+      pendingOptimisticRef.current = pendingOptimisticRef.current.filter((p) => p.tempId !== tempId);
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       const msg = 'Mất kết nối mạng, chưa gửi được bình luận.';
       setSendError(msg);
       toast.error(msg);
+      return false;
     } finally {
       setIsSending(false);
     }
-  }, [draft, isSending, roomStatus, roomCode, enqueueDanmaku, danmakuPrefs]);
+  }, [isSending, roomStatus, roomCode, currentUserId, session?.user?.name, session?.user?.role, enqueueDanmaku, danmakuPrefs]);
 
   const handleToggleChat = useCallback(() => {
     setChatOpen((prev) => {
@@ -1312,7 +1536,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const participants = Array.isArray(room?.participants) ? room.participants : [];
   const viewerCount = Math.max(participants.length, room?.viewerCount || 0);
   const hostIsPlaying = Boolean(room?.playback?.isPlaying);
-  const initialResumeSeconds = Math.max(0, Number(initialRoomMeta?.playback?.currentTime) || 0);
+  const initialResumeSeconds = (() => {
+    const base = Math.max(0, Number(initialRoomMeta?.playback?.currentTime) || 0);
+    if (!initialRoomMeta?.playback?.isPlaying || !initialRoomMeta?.playback?.updatedAt) return base;
+    const updatedMs = new Date(initialRoomMeta.playback.updatedAt).getTime();
+    if (!Number.isFinite(updatedMs)) return base;
+    const elapsedSec = Math.max(0, (mountTimeRef.current - updatedMs) / 1000);
+    return base + elapsedSec;
+  })();
 
   // Virtual Watch Clock & 3-2-1 Countdown state for Iframe embed mode
   const estServerNowMs = embedTickNow;
@@ -1459,34 +1690,17 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 </button>
               ))}
             </div>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                handleSendMessage();
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="text"
-                value={draft}
-                maxLength={200}
-                onChange={(event) => {
-                  if (sendError) setSendError('');
-                  setDraft(event.target.value);
-                }}
-                placeholder="Bắn bình luận trôi ngay trong toàn màn hình…"
-                aria-label="Nhập bình luận toàn màn hình"
-                className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/50 focus:border-white/45 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={isSending || draft.trim().length === 0}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-black disabled:opacity-40 cursor-pointer shrink-0"
-              >
-                <Send className="size-3.5" aria-hidden="true" />
-                Gửi
-              </button>
-            </form>
+            <QuickDanmakuForm
+              onSend={handleSendMessage}
+              isSending={isSending}
+              sendError={sendError}
+              onClearError={handleClearSendError}
+              placeholder="Bắn bình luận trôi ngay trong toàn màn hình…"
+              ariaLabel="Nhập bình luận toàn màn hình"
+              formClassName="flex items-center gap-2"
+              inputClassName="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/50 focus:border-white/45 focus:outline-none"
+              variant="plain"
+            />
           </div>
         </div>
       )}
@@ -1902,36 +2116,17 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                   </button>
                 ))}
               </div>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  handleSendMessage();
-                }}
-                className="flex items-center gap-2 flex-1 min-w-0"
-              >
-                <input
-                  type="text"
-                  value={draft}
-                  maxLength={200}
-                  onChange={(event) => {
-                    if (sendError) setSendError('');
-                    setDraft(event.target.value);
-                  }}
-                  placeholder="Bắn bình luận trôi lên màn hình…"
-                  aria-label="Gửi bình luận trôi nhanh"
-                  className="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
-                />
-                <GlassButton
-                  type="submit"
-                  size="sm"
-                  material="tinted"
-                  disabled={isSending || draft.trim().length === 0}
-                  className="min-h-[44px] bg-white text-black shrink-0"
-                  icon={<Send className="size-3.5" />}
-                >
-                  Gửi
-                </GlassButton>
-              </form>
+              <QuickDanmakuForm
+                onSend={handleSendMessage}
+                isSending={isSending}
+                sendError={sendError}
+                onClearError={handleClearSendError}
+                placeholder="Bắn bình luận trôi lên màn hình…"
+                ariaLabel="Gửi bình luận trôi nhanh"
+                formClassName="flex items-center gap-2 flex-1 min-w-0"
+                inputClassName="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none transition-colors"
+                variant="glass"
+              />
             </div>
           )}
 
@@ -2035,20 +2230,18 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
           )}
 
           {/* MOBILE & TABLET PORTRAIT CHAT SLOT: PLACED RIGHT UNDER PLAYER BEFORE EPISODES/METADATA */}
-          {chatOpen && (
+          {chatOpen && isAsideChatLayout === false && (
             <div className="wp-chat-stacked">
               <WatchPartyChat
                 messages={messages}
                 participants={participants}
                 hostId={room?.hostId}
                 currentUserId={currentUserId}
-                draft={draft}
-                onDraftChange={setDraft}
                 onSend={handleSendMessage}
                 onQuickReaction={handleSendMessage}
                 isSending={isSending}
                 sendError={sendError}
-                onClearError={() => setSendError('')}
+                onClearError={handleClearSendError}
                 onClose={handleToggleChat}
                 danmakuPrefs={danmakuPrefs}
                 onDanmakuPrefsChange={handleDanmakuPrefsChange}
@@ -2089,20 +2282,18 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         </div>
 
         {/* DESKTOP & TABLET LANDSCAPE RIGHT COLUMN: STICKY COLLAPSIBLE LIQUID GLASS CHAT */}
-        {chatOpen && (
+        {chatOpen && isAsideChatLayout === true && (
           <aside className="wp-chat-aside min-w-0 w-full sticky top-[calc(var(--header-clearance)+16px)]">
             <WatchPartyChat
               messages={messages}
               participants={participants}
               hostId={room?.hostId}
               currentUserId={currentUserId}
-              draft={draft}
-              onDraftChange={setDraft}
               onSend={handleSendMessage}
               onQuickReaction={handleSendMessage}
               isSending={isSending}
               sendError={sendError}
-              onClearError={() => setSendError('')}
+              onClearError={handleClearSendError}
               onClose={handleToggleChat}
               danmakuPrefs={danmakuPrefs}
               onDanmakuPrefsChange={handleDanmakuPrefsChange}

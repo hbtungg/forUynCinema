@@ -1,11 +1,10 @@
 'use client';
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Play, MessageSquare, Film, Send } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, Play, Film } from 'lucide-react';
 import MovieArtwork from '../MovieArtwork';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
-  ThemeButton as GlassButton,
   ThemeButtonGroup as GlassButtonGroup,
   ThemeButtonGroupItem as GlassButtonGroupItem,
   ThemeTabs as GlassTabs,
@@ -13,8 +12,6 @@ import {
   ThemeDropdownMenuContent as GlassDropdownMenuContent,
   ThemeDropdownMenuItem as GlassDropdownMenuItem,
   ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
-  ThemeInput as GlassInput,
-  toast,
 } from '@/components/theme';
 
 function formatEpisodeLabel(name) {
@@ -31,15 +28,6 @@ function formatEpisodeLabel(name) {
   }
   return text.startsWith('Tập ') ? text : `Tập ${text}`;
 }
-
-// ── Mock data bình luận (Giữ nguyên vẹn của anh) ──────────────────────
-const MOCK_COMMENTS = [
-  { id: 1, avatar: '🧑‍💻', name: 'minhduc.99', time: '2 giờ trước', text: 'Phim hay vãi, tập này căng thẳng quá xem mà tim đập loạn 😭🔥' },
-  { id: 2, avatar: '👩‍🦰', name: 'linh_xinh_gai', time: '5 giờ trước', text: 'Ôi trời diễn xuất của nam chính ở tập này đỉnh thật sự, xúc động đến chảy nước mắt luôn 😢❤️' },
-  { id: 3, avatar: '🎬', name: 'phimmaniac', time: '1 ngày trước', text: 'Đã xem đi xem lại 3 lần rồi mà vẫn không chán. Đỉnh nóc kịch trần!' },
-  { id: 4, avatar: '🕵️', name: 'anonymous_kun', time: '2 ngày trước', text: 'Plot twist tập 12 ai đoán được không? Mình bị sốc hoàn toàn 😤' },
-  { id: 5, avatar: '🌸', name: 'hana.watch', time: '3 ngày trước', text: 'Sub Vietsub dịch mượt lắm, cảm ơn team đã làm việc chăm chỉ ❤️🙏' },
-];
 
 // ── Component Sóng nhạc nhấp nháy màu vàng Moonlight Gold ──
 function PlaybackIndicator() {
@@ -59,60 +47,6 @@ const PROVIDER_OPTIONS = [
 ];
 
 const FILM_TAB_ICON = <Film className="w-3.5 h-3.5" />;
-const COMMENT_TAB_ICON = <MessageSquare className="w-3.5 h-3.5" />;
-
-// ── Component Bình luận cô lập state gõ phím (không re-render GlassTabs phía trên) ──
-const WatchComments = memo(function WatchComments({ comments, onAddComment }) {
-  const [commentInput, setCommentInput] = useState('');
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const text = commentInput.trim();
-    if (!text) return;
-    onAddComment(text);
-    setCommentInput('');
-  };
-
-  return (
-    <div className="space-y-2.5 animate-in fade-in duration-300">
-      {/* Ô nhập bình luận Liquid Glass */}
-      <form onSubmit={handleSubmit} className="flex items-center gap-2 mb-4">
-        <GlassInput
-          size="md"
-          type="text"
-          value={commentInput}
-          onValueChange={setCommentInput}
-          placeholder="Viết bình luận..."
-          aria-label="Viết bình luận"
-          clearLabel="Xóa bình luận"
-          start={<span className="text-sm">😊</span>}
-          className="flex-1"
-        />
-        <GlassButton type="submit" size="md" material="tinted" disabled={!commentInput.trim()} className="min-h-11 min-w-11 !w-11 !px-0 sm:min-h-10 sm:min-w-10 sm:!w-10 bg-white text-black" aria-label="Gửi bình luận">
-          <Send />
-        </GlassButton>
-      </form>
-
-      {/* Khay danh sách các bình luận */}
-      <div className="space-y-1">
-        {comments.map(c => (
-          <div key={c.id} className="group flex items-start gap-3.5 px-3 py-3 rounded-2xl hover:bg-white/[0.02] border border-transparent hover:border-white/5 transition-all duration-300">
-            <div className="shrink-0 w-9 h-9 rounded-full bg-white/[0.04] border border-white/5 flex items-center justify-center text-base shadow-inner">
-              {c.avatar}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-2 mb-1">
-                <span className="text-[11px] font-bold text-[#ffffff]">{c.name}</span>
-                <span className="text-[9px] text-[#808080] font-semibold uppercase font-mono tracking-wider">{c.time}</span>
-              </div>
-              <p className="text-xs text-[#b8b8b8] leading-relaxed font-medium">{c.text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-});
 
 function WatchTabs({
   episodeChunks,
@@ -132,16 +66,6 @@ function WatchTabs({
   const episodeRailRef = useRef(null);
   const activeEpisodeRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
-  const [activeTab, setActiveTab] = useState('episodes');
-  const [comments, setComments] = useState(MOCK_COMMENTS);
-
-  const tabOptions = useMemo(
-    () => [
-      { value: 'episodes', icon: FILM_TAB_ICON, label: 'Tập phim' },
-      { value: 'comments', icon: COMMENT_TAB_ICON, label: `Bình luận (${comments.length})` },
-    ],
-    [comments.length]
-  );
 
   const chunkOptions = useMemo(
     () =>
@@ -160,41 +84,26 @@ function WatchTabs({
   const chunkOffset = episodeChunks[activeChunk] ? activeChunk * 20 : 0;
 
   useEffect(() => {
-    if (activeTab !== 'episodes') return;
     activeEpisodeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  }, [selectedEpisode, activeChunk, activeTab]);
+  }, [selectedEpisode, activeChunk]);
 
   const scrollEpisodeRail = useCallback((dir) => {
     episodeRailRef.current?.scrollBy({ left: dir * 340, behavior: 'smooth' });
   }, []);
 
-  const handleAddComment = useCallback((text) => {
-    setComments((prev) => [
-      { id: Date.now(), avatar: '🍿', name: 'Bạn', time: 'Vừa xong', text },
-      ...prev,
-    ]);
-    toast.success('Đã gửi bình luận!');
-  }, []);
-
   return (
     <div className="space-y-5 font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
-      {/* ── LIQUID GLASS TAB BAR ── */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-white/5 pb-3">
-        <GlassTabs
-          aria-label="Nội dung trang xem phim"
-          size="md"
-          value={activeTab}
-          onValueChange={setActiveTab}
-          options={tabOptions}
-        />
+      {/* ── TIÊU ĐỀ TẬP PHIM ── */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/5 pb-3 text-xs font-bold uppercase tracking-widest text-[#e8e8e8]">
+        {FILM_TAB_ICON}
+        <span>Tập phim</span>
       </div>
 
       {/* ══════════════════════════════════════════
-          TAB: TẬP PHIM (GIAO DIỆN THỂ NGANG CAO CẤP)
+          TẬP PHIM (GIAO DIỆN THỂ NGANG CAO CẤP)
           ══════════════════════════════════════════ */}
-      {activeTab === 'episodes' && (
-        <div className="space-y-4 w-full animate-in fade-in duration-300">
+      <div className="space-y-4 w-full animate-in fade-in duration-300">
 
           {/* Top Toolbar căn góc trái mượt mà */}
           <div className="flex flex-wrap items-center gap-2 w-full border-b border-white/5 pb-3">
@@ -347,12 +256,6 @@ function WatchTabs({
             </div>
           )}
         </div>
-      )}
-
-      {/* ── TAB: BÌNH LUẬN KÍNH MỜ SANG TRỌNG ── */}
-      {activeTab === 'comments' && (
-        <WatchComments comments={comments} onAddComment={handleAddComment} />
-      )}
 
       {/* ANIMATION SÓNG NHẠC CHỐNG LỖI COMPILER TRÊN NHIỀU TRÌNH DUYỆT */}
       <style jsx global>{`

@@ -15,6 +15,8 @@ export default function DirectStreamPlayer({
 }) {
   const videoRef = useRef(null);
   const resumed = useRef(false);
+  const userSeekedRef = useRef(false);
+  const applyingResumeSeekRef = useRef(false);
   const initialStartRef = useRef(Number.isFinite(resumeSeconds) && resumeSeconds > 0 ? resumeSeconds : -1);
   const reportError = useEffectEvent(onError);
   const reportVideoElement = useEffectEvent((el) => onVideoElement?.(el));
@@ -25,9 +27,13 @@ export default function DirectStreamPlayer({
   }, []);
 
   function resume(video) {
-    if (resumed.current || !Number.isFinite(resumeSeconds) || resumeSeconds <= 0 || video.readyState < 1) return;
+    if (!video || resumed.current || !Number.isFinite(resumeSeconds) || resumeSeconds <= 0 || video.readyState < 1) return;
     resumed.current = true;
-    if (video.currentTime < 2 && resumeSeconds < video.duration - 10) video.currentTime = resumeSeconds;
+    const withinGraceWindow = !userSeekedRef.current && (video.currentTime < 2 || (resumeSeconds > 15 && video.currentTime < 8));
+    if (withinGraceWindow && Number.isFinite(video.duration) && resumeSeconds < video.duration - 10) {
+      applyingResumeSeekRef.current = true;
+      video.currentTime = resumeSeconds;
+    }
   }
 
   const applyResume = useEffectEvent(() => resume(videoRef.current));
@@ -122,6 +128,11 @@ export default function DirectStreamPlayer({
         onPlayStateChange?.({ isPlaying: false, currentTime: event.currentTarget.currentTime, reason: 'pause' });
       }}
       onSeeked={event => {
+        if (applyingResumeSeekRef.current) {
+          applyingResumeSeekRef.current = false;
+        } else {
+          userSeekedRef.current = true;
+        }
         onPlayStateChange?.({ isPlaying: !event.currentTarget.paused, currentTime: event.currentTarget.currentTime, reason: 'seek' });
       }}
       onWaiting={event => { if (!event.currentTarget.paused) onBuffering(); }}

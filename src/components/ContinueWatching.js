@@ -55,12 +55,16 @@ export default function ContinueWatching() {
         refresh();
       }
     };
+    const onHistoryUpdated = (event) => {
+      if (event?.detail?.source === 'continue-watching-delete') return;
+      refresh();
+    };
     refresh();
-    window.addEventListener('historyUpdated', refresh);
+    window.addEventListener('historyUpdated', onHistoryUpdated);
     window.addEventListener('focus', refreshOnFocus);
     return () => {
       cancelled = true;
-      window.removeEventListener('historyUpdated', refresh);
+      window.removeEventListener('historyUpdated', onHistoryUpdated);
       window.removeEventListener('focus', refreshOnFocus);
     };
   }, [email, loadHistory]);
@@ -80,7 +84,7 @@ export default function ContinueWatching() {
         setHistory(await loadHistory() || history);
         toast.error('Không thể xóa phim khỏi danh sách xem tiếp');
       } else {
-        window.dispatchEvent(new Event('historyUpdated'));
+        window.dispatchEvent(new CustomEvent('historyUpdated', { detail: { source: 'continue-watching-delete' } }));
         toast.success('Đã xóa khỏi phim đang xem');
       }
     } catch (error) {

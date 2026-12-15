@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { MessageCircle, Send, Trash2 } from 'lucide-react';
@@ -35,28 +35,33 @@ export default function MovieCommunity({ movieSlug }) {
   const [draft, setDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
+  const reactInFlightRef = useRef(false);
 
-  const loadCommunity = useCallback(async () => {
+  const loadCommunity = useCallback(async (signal) => {
     if (!movieSlug) return;
     try {
       const res = await fetch(`/api/movies/${encodeURIComponent(movieSlug)}/community`, {
         cache: 'no-store',
+        ...(signal ? { signal } : {}),
       });
-      if (!res.ok) return;
+      if (!res.ok || signal?.aborted) return;
       const data = await res.json();
+      if (signal?.aborted) return;
       if (data.reactionCounts) setReactionCounts(data.reactionCounts);
       setMyReaction(data.myReaction || null);
       setComments(Array.isArray(data.comments) ? data.comments : []);
-    } catch {
-      // Ignore network errors
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [movieSlug]);
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    loadCommunity();
+    void loadCommunity(controller.signal);
+    return () => controller.abort();
   }, [loadCommunity]);
 
   const handleReact = async (reactionId) => {
@@ -64,6 +69,8 @@ export default function MovieCommunity({ movieSlug }) {
       toast('Đăng nhập để thả cảm xúc cho bộ phim này nhé!');
       return;
     }
+    if (reactInFlightRef.current) return;
+    reactInFlightRef.current = true;
     try {
       const res = await fetch(`/api/movies/${encodeURIComponent(movieSlug)}/community`, {
         method: 'POST',
@@ -79,6 +86,8 @@ export default function MovieCommunity({ movieSlug }) {
       setMyReaction(data.myReaction || null);
     } catch {
       toast('Lỗi kết nối khi thả cảm xúc');
+    } finally {
+      reactInFlightRef.current = false;
     }
   };
 

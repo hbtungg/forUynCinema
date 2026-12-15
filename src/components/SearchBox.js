@@ -37,6 +37,22 @@ function SearchBox() {
       search: async (query, signal) => {
         const trimmed = query.trim();
         if (trimmed.length < 2) return [];
+        await new Promise((resolve, reject) => {
+          if (signal?.aborted) {
+            reject(new DOMException('Aborted', 'AbortError'));
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(timer);
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          const timer = setTimeout(() => {
+            signal?.removeEventListener('abort', onAbort);
+            resolve();
+          }, 280);
+          signal?.addEventListener('abort', onAbort, { once: true });
+        });
+        if (signal?.aborted) return [];
         const data = await searchMovies(trimmed, 1, { signal });
         const items = (data?.items || []).slice(0, 6);
         return items.map((movie) => ({

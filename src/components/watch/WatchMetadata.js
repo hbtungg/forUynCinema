@@ -3,6 +3,7 @@
 import { memo, useCallback, useState } from 'react';
 import { Star, Calendar } from 'lucide-react';
 import { ThemeActionButton as GlassActionButton, toast } from '@/components/theme';
+import { stripHtmlToText } from '@/lib/sanitizeText';
 
 function WatchMetadata({ 
   movie, 
@@ -11,7 +12,8 @@ function WatchMetadata({
 }) {
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const directorText = movie.director || 'Đang cập nhật';
-  const descriptionText = movie.description || movie.content || movie.desc || movie.summary || movie.overview || '';
+  const rawDescription = movie.description || movie.content || movie.desc || movie.summary || movie.overview || '';
+  const descriptionText = stripHtmlToText(rawDescription);
 
   const handleShareClick = useCallback(async () => {
     if (typeof window === 'undefined') return;
@@ -95,7 +97,7 @@ function WatchMetadata({
       <div className="border-t border-white/5 pt-5">
         <div className={`text-[#b8b8b8] text-xs md:text-sm font-medium leading-relaxed overflow-hidden transition-all duration-300 ease-out text-justify ${isDescExpanded ? '' : 'max-h-[3.6rem]'}`}>
           {descriptionText ? (
-            <div dangerouslySetInnerHTML={{ __html: descriptionText }} className="html-content" />
+            <p className="html-content whitespace-pre-line">{descriptionText}</p>
           ) : (
             <p className="text-[#808080] italic">Đang cập nhật nội dung phim.</p>
           )}

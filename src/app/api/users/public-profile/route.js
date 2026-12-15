@@ -65,6 +65,8 @@ export async function GET(request) {
       }
     }
 
+    const isHidden = Boolean(g.hideFromLeaderboard);
+
     return NextResponse.json(
       {
         profile: {
@@ -75,16 +77,26 @@ export async function GET(request) {
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,
           levelInfo,
-          stats: {
-            totalWatchSeconds: Number(g.totalWatchSeconds) || 0,
-            completedMoviesCount: Number(g.completedMoviesCount) || 0,
-            currentStreak: activeStreak,
-            longestStreak: Number(g.longestStreak) || 0,
-            unlockedCount: Array.isArray(g.achievements) ? g.achievements.length : 0,
-            totalAchievements: ACHIEVEMENTS.length,
-          },
+          stats: isHidden
+            ? {
+                totalWatchSeconds: 0,
+                completedMoviesCount: 0,
+                currentStreak: 0,
+                longestStreak: 0,
+                unlockedCount: 0,
+                totalAchievements: ACHIEVEMENTS.length,
+                hidden: true,
+              }
+            : {
+                totalWatchSeconds: Number(g.totalWatchSeconds) || 0,
+                completedMoviesCount: Number(g.completedMoviesCount) || 0,
+                currentStreak: activeStreak,
+                longestStreak: Number(g.longestStreak) || 0,
+                unlockedCount: Array.isArray(g.achievements) ? g.achievements.length : 0,
+                totalAchievements: ACHIEVEMENTS.length,
+              },
           joinedAt: userDoc.createdAt ? new Date(userDoc.createdAt).toISOString() : null,
-          recentMovie,
+          recentMovie: isHidden ? null : recentMovie,
         },
       },
       { headers: { 'Cache-Control': 'public, s-maxage=20, stale-while-revalidate=60' } }

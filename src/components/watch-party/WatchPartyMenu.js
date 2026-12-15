@@ -121,6 +121,9 @@ function WatchPartyMenu() {
         toast.error(data.error || 'Không thể tạo phòng xem chung.');
         return;
       }
+      if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
+        window.dispatchEvent(new CustomEvent('uyn:achievement-unlocked', { detail: data.newlyUnlocked }));
+      }
       const invitePath = data.invitePath || `/watch-party/${data.roomCode}`;
       const copied = await copyInviteSilently(invitePath);
       setOpen(false);
@@ -143,7 +146,7 @@ function WatchPartyMenu() {
   const handleCreateFromCurrentMovie = useCallback(() => {
     if (!activeMovieSlug) return;
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const episodeFromUrl = params?.get('tap') || params?.get('episode') || '1';
+    const episodeFromUrl = params?.get('ep') || params?.get('tap') || params?.get('episode') || '1';
     const providerFromUrl = params?.get('provider') || 'auto';
     const serverFromUrl = params?.get('serverName') || '';
     const pageTitle = typeof document !== 'undefined'

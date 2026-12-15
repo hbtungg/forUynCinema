@@ -58,8 +58,6 @@ function WatchPartyChat({
   participants = [],
   hostId,
   currentUserId,
-  draft,
-  onDraftChange,
   onSend,
   onQuickReaction,
   isSending,
@@ -79,6 +77,17 @@ function WatchPartyChat({
   const [pendingUnread, setPendingUnread] = useState(0);
   const [showDanmakuPanel, setShowDanmakuPanel] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
+  const [draft, setDraft] = useState('');
+
+  const handleSubmitDraft = useCallback(async () => {
+    const textToSend = draft;
+    if (!textToSend.trim()) return;
+    setDraft('');
+    const ok = await onSend?.(textToSend);
+    if (!ok) {
+      setDraft((prev) => (prev ? prev : textToSend));
+    }
+  }, [draft, onSend]);
 
   const prefs = {
     color: danmakuPrefs?.color || DEFAULT_DANMAKU_STYLE.color,
@@ -401,7 +410,7 @@ function WatchPartyChat({
               return (
                 <div
                   key={msg.id}
-                  className={`flex items-start gap-2 ${isSelf ? 'flex-row-reverse' : 'flex-row'}`}
+                  className={`flex items-start gap-2 transition-opacity duration-150 ${isSelf ? 'flex-row-reverse' : 'flex-row'} ${msg._optimistic ? 'opacity-70' : 'opacity-100'}`}
                 >
                   {/* Avatar tròn (bấm để xem hồ sơ thành viên) */}
                   <button
@@ -474,7 +483,7 @@ function WatchPartyChat({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          onSend?.();
+          void handleSubmitDraft();
         }}
         className="wp-chat-input-bar border-t border-white/10 px-3 pt-2.5 bg-white/[0.025] space-y-2"
       >
@@ -506,7 +515,7 @@ function WatchPartyChat({
             </span>
             <button
               type="button"
-              onClick={() => onSend?.()}
+              onClick={() => void handleSubmitDraft()}
               className="inline-flex items-center gap-1 shrink-0 font-semibold text-white hover:underline cursor-pointer"
             >
               <RotateCcw className="size-3" aria-hidden="true" />
@@ -531,7 +540,7 @@ function WatchPartyChat({
               maxLength={200}
               onChange={(event) => {
                 if (sendError) onClearError?.();
-                onDraftChange?.(event.target.value);
+                setDraft(event.target.value);
               }}
               placeholder="Nhập bình luận trôi…"
               aria-label="Nhập bình luận xem chung"

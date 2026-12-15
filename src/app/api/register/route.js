@@ -70,7 +70,7 @@ export async function POST(req) {
     }
 
     // Kiểm tra trùng lặp email trước khi hash mật khẩu
-    const existingUser = await db.collection("users").findOne({ email });
+    const existingUser = await db.collection("users").findOne({ email }, { projection: { _id: 1 } });
     if (existingUser) {
       return NextResponse.json({ error: "Email này đã đăng ký! ❌" }, { status: 409 });
     }

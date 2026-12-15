@@ -58,6 +58,7 @@ export async function uploadUserAvatarToCloudinary({ dataUri, userId }) {
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
     method: 'POST',
     body: form,
+    signal: AbortSignal.timeout(6000),
   });
 
   const json = await res.json().catch(() => null);
@@ -93,5 +94,6 @@ export async function deleteUserAvatarFromCloudinary(userId) {
   await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
     method: 'POST',
     body: form,
+    signal: AbortSignal.timeout(6000),
   }).catch(() => {});
 }

@@ -6,7 +6,7 @@ const CLIENT_NGUONC_TIMEOUT = 4000;
 const SERVER_NGUONC_TIMEOUT = 2500;
 const NGUONC_COOLDOWN_MS = 60 * 1000;
 const KKPHIM_COOLDOWN_MS = 45 * 1000;
-const HEDGE_DELAY_MS = 450;
+const HEDGE_DELAY_MS = 1800;
 const CLIENT_CACHE_TTL_MS = 3 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 60;
 
@@ -130,11 +130,40 @@ function parseRetryAfterMs(headerValue, fallbackMs) {
   return fallbackMs;
 }
 
+function combineAbortSignals(...signals) {
+  const active = signals.filter(Boolean);
+  if (active.length === 0) return { signal: undefined, cleanup: () => {} };
+  if (active.length === 1) return { signal: active[0], cleanup: () => {} };
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.any === "function") {
+    return { signal: AbortSignal.any(active), cleanup: () => {} };
+  }
+  const controller = new AbortController();
+  for (const sig of active) {
+    if (sig.aborted) {
+      controller.abort(sig.reason);
+      return { signal: controller.signal, cleanup: () => {} };
+    }
+  }
+  const onAbort = (event) => {
+    controller.abort(event?.target?.reason);
+    cleanup();
+  };
+  const cleanup = () => {
+    for (const sig of active) {
+      sig.removeEventListener("abort", onAbort);
+    }
+  };
+  for (const sig of active) {
+    sig.addEventListener("abort", onAbort, { once: true });
+  }
+  return { signal: controller.signal, cleanup };
+}
+
 async function safeFetchJson(url, options = {}) {
   const { timeout: customTimeout, signal: externalSignal, provider, ...fetchOptions } = options;
   const defaultTimeout = isBrowser() ? CLIENT_FETCH_TIMEOUT : SERVER_FETCH_TIMEOUT;
   const { controller, timeout } = withTimeout(customTimeout || defaultTimeout);
-  const signal = externalSignal ? AbortSignal.any([externalSignal, controller.signal]) : controller.signal;
+  const { signal, cleanup } = combineAbortSignals(externalSignal, controller.signal);
   const serverCacheOptions =
     typeof window === "undefined" && !fetchOptions.cache
       ? { next: fetchOptions.next ?? { revalidate: 300 } }
@@ -169,6 +198,7 @@ async function safeFetchJson(url, options = {}) {
     return null;
   } finally {
     clearTimeout(timeout);
+    cleanup();
   }
 }
 
@@ -300,8 +330,12 @@ function normalizeMovie(movie = {}, provider = "nguonc", cdnBase = "") {
     quality: movie.quality || "",
     time: movie.time || movie.duration || "",
     category: Array.isArray(movie.category)
-      ? { "3": { list: categoryList } }
-      : movie.category || { "3": { list: [] } },
+      ? {
+          "2": { list: categoryList },
+          ...(movie.year ? { "3": { list: [{ name: String(movie.year) }] } } : {}),
+          ...(countryList.length ? { "4": { list: countryList } } : {}),
+        }
+      : movie.category || { "2": { list: [] } },
     country: Array.isArray(movie.country)
       ? { "4": { list: countryList } }
       : movie.country || { "4": { list: [] } },
@@ -361,12 +395,14 @@ function normalizeDetailResponse(data, provider = "nguonc") {
 }
 
 async function fetchNguonc(path, params = {}, options) {
+  if (options?.signal?.aborted) return null;
   if (Date.now() < nguoncBlockedUntil) return null;
   const data = await safeFetchJson(buildNguoncUrl(path, params), {
     provider: "nguonc",
     timeout: isBrowser() ? CLIENT_NGUONC_TIMEOUT : SERVER_NGUONC_TIMEOUT,
     ...options,
   });
+  if (options?.signal?.aborted) return null;
   if (!data || data._proxyError) {
     nguoncBlockedUntil = Date.now() + NGUONC_COOLDOWN_MS;
   }
@@ -382,8 +418,8 @@ async function fetchKkphim(path, params = {}, options) {
   return data;
 }
 
-async function runProviderCall(provider, fn, normalize) {
-  const raw = await fn();
+async function runProviderCall(provider, fn, normalize, attemptSignal) {
+  const raw = await fn(attemptSignal);
   if (provider === "nguonc") {
     logNguoncProxyError(raw, { provider });
   }
@@ -392,12 +428,10 @@ async function runProviderCall(provider, fn, normalize) {
 }
 
 async function withHedgedFallback({ firstProvider, secondProvider, loaders, normalize, empty, signal, distinguishUnavailable }) {
-  const firstPromise = runProviderCall(firstProvider, loaders[firstProvider], normalize);
-
   // On server or when distinguishUnavailable needs both raw payloads cleanly, keep deterministic sequential fallback
   // (on server, KKPhim is already tried first so there is no Cloudflare 4s stall).
   if (!isBrowser() || distinguishUnavailable) {
-    const first = await firstPromise;
+    const first = await runProviderCall(firstProvider, loaders[firstProvider], normalize, signal);
     if (first.valid) {
       logProviderInfo(`Đang dùng API ${firstProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
         provider: firstProvider,
@@ -408,7 +442,7 @@ async function withHedgedFallback({ firstProvider, secondProvider, loaders, norm
     }
 
     signal?.throwIfAborted();
-    const second = await runProviderCall(secondProvider, loaders[secondProvider], normalize);
+    const second = await runProviderCall(secondProvider, loaders[secondProvider], normalize, signal);
     signal?.throwIfAborted();
     if (second.valid) {
       logProviderInfo(`Đang dùng API ${secondProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
@@ -434,71 +468,89 @@ async function withHedgedFallback({ firstProvider, secondProvider, loaders, norm
   }
 
   // Client-side hedged fallback: if primary doesn't return valid data within HEDGE_DELAY_MS,
-  // start secondary in parallel and return whichever succeeds first.
-  const hedge = await new Promise((resolve) => {
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        resolve({ timedOut: true });
-      }
-    }, HEDGE_DELAY_MS);
+  // start secondary in parallel and abort whichever request loses once a valid result arrives.
+  const firstController = new AbortController();
+  const secondController = new AbortController();
+  const firstCombined = combineAbortSignals(signal, firstController.signal);
+  let secondCombined = null;
 
-    firstPromise.then((res) => {
-      clearTimeout(timer);
-      if (!settled) {
-        settled = true;
-        resolve({ timedOut: false, first: res });
-      }
+  try {
+    const firstPromise = runProviderCall(firstProvider, loaders[firstProvider], normalize, firstCombined.signal);
+
+    const hedge = await new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          resolve({ timedOut: true });
+        }
+      }, HEDGE_DELAY_MS);
+
+      firstPromise.then((res) => {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          resolve({ timedOut: false, first: res });
+        }
+      });
     });
-  });
 
-  if (!hedge.timedOut && hedge.first?.valid) {
-    return hedge.first.normalized;
-  }
+    if (!hedge.timedOut && hedge.first?.valid) {
+      return hedge.first.normalized;
+    }
 
-  signal?.throwIfAborted();
-  const secondPromise = runProviderCall(secondProvider, loaders[secondProvider], normalize);
-
-  if (!hedge.timedOut) {
-    // Primary already finished and had no valid data; just await secondary.
-    const second = await secondPromise;
     signal?.throwIfAborted();
-    if (second.valid) return second.normalized;
+    secondCombined = combineAbortSignals(signal, secondController.signal);
+    const secondPromise = runProviderCall(secondProvider, loaders[secondProvider], normalize, secondCombined.signal);
+
+    if (!hedge.timedOut) {
+      // Primary already finished and had no valid data; just await secondary.
+      const second = await secondPromise;
+      signal?.throwIfAborted();
+      if (second.valid) return second.normalized;
+      logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
+        tried: [firstProvider, secondProvider],
+      });
+      return empty;
+    }
+
+    // Both are now in flight: resolve as soon as either returns valid data and abort the loser.
+    const winner = await new Promise((resolve) => {
+      let pendingCount = 2;
+      let resolved = false;
+      const onSettled = (res) => {
+        if (resolved) return;
+        if (res.valid) {
+          resolved = true;
+          if (res.provider === firstProvider) {
+            secondController.abort();
+          } else {
+            firstController.abort();
+          }
+          resolve(res.normalized);
+          return;
+        }
+        pendingCount -= 1;
+        if (pendingCount === 0) {
+          resolved = true;
+          resolve(null);
+        }
+      };
+      firstPromise.then(onSettled);
+      secondPromise.then(onSettled);
+    });
+
+    signal?.throwIfAborted();
+    if (winner) return winner;
+
     logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
       tried: [firstProvider, secondProvider],
     });
     return empty;
+  } finally {
+    firstCombined.cleanup();
+    secondCombined?.cleanup();
   }
-
-  // Both are now in flight: resolve as soon as either returns valid data.
-  const winner = await new Promise((resolve) => {
-    let pendingCount = 2;
-    let resolved = false;
-    const onSettled = (res) => {
-      if (resolved) return;
-      if (res.valid) {
-        resolved = true;
-        resolve(res.normalized);
-        return;
-      }
-      pendingCount -= 1;
-      if (pendingCount === 0) {
-        resolved = true;
-        resolve(null);
-      }
-    };
-    firstPromise.then(onSettled);
-    secondPromise.then(onSettled);
-  });
-
-  signal?.throwIfAborted();
-  if (winner) return winner;
-
-  logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
-    tried: [firstProvider, secondProvider],
-  });
-  return empty;
 }
 
 async function withFallback({ nguonc, kkphim, normalize, empty, signal, distinguishUnavailable }) {
@@ -517,9 +569,9 @@ async function withFallback({ nguonc, kkphim, normalize, empty, signal, distingu
   });
 }
 
-async function withPreferredFallback({ preferredProvider, nguonc, kkphim, normalize, empty }) {
+async function withPreferredFallback({ preferredProvider, nguonc, kkphim, normalize, empty, signal }) {
   if (!preferredProvider) {
-    return withFallback({ nguonc, kkphim, normalize, empty });
+    return withFallback({ nguonc, kkphim, normalize, empty, signal });
   }
 
   const providerOrder = preferredProvider === "kkphim"
@@ -527,7 +579,8 @@ async function withPreferredFallback({ preferredProvider, nguonc, kkphim, normal
     : ["nguonc", "kkphim"];
 
   for (const provider of providerOrder) {
-    const res = await runProviderCall(provider, provider === "nguonc" ? nguonc : kkphim, normalize);
+    if (signal?.aborted) return empty;
+    const res = await runProviderCall(provider, provider === "nguonc" ? nguonc : kkphim, normalize, signal);
     if (res.valid) {
       logProviderInfo(`Đang dùng API ${provider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
         provider,
@@ -547,8 +600,8 @@ async function withPreferredFallback({ preferredProvider, nguonc, kkphim, normal
 export async function getProviderMovies(page = 1) {
   return withClientCache(`movies:${page}`, () =>
     withFallback({
-      nguonc: () => fetchNguonc("films/phim-moi-cap-nhat", { page }),
-      kkphim: () => fetchKkphim("danh-sach/phim-moi-cap-nhat", { page }),
+      nguonc: (sig) => fetchNguonc("films/phim-moi-cap-nhat", { page }, sig ? { signal: sig } : undefined),
+      kkphim: (sig) => fetchKkphim("danh-sach/phim-moi-cap-nhat", { page }, sig ? { signal: sig } : undefined),
       normalize: normalizeListResponse,
       empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
     })
@@ -617,7 +670,18 @@ export async function getProviderMovieDetailWithHls(slug, movieName = "", prefer
         return { movie: null, episodes: [], source: "empty" };
       }
 
-      // 3. Fallback to standard preferred provider lookup
+      // 3. Fallback: if KKPhim was already tried above, only query NguonC to avoid a duplicate KKPhim call.
+      if (preferredProvider !== "nguonc") {
+        const nguoncFallback = await runProviderCall(
+          "nguonc",
+          () => fetchNguonc(`film/${slug}`, {}, options),
+          normalizeDetailResponse
+        );
+        return nguoncFallback.valid
+          ? nguoncFallback.normalized
+          : { movie: null, episodes: [], source: "empty" };
+      }
+
       return getProviderMovieDetail(slug, preferredProvider, options);
     },
     { skipInFlight: Boolean(options?.signal) }
@@ -636,8 +700,9 @@ export async function getProviderMovieDetail(slug, preferredProvider = null, opt
     () =>
       withPreferredFallback({
         preferredProvider,
-        nguonc: () => fetchNguonc(`film/${slug}`, {}, options),
-        kkphim: () => fetchKkphim(`phim/${slug}`, {}, options),
+        signal: options?.signal,
+        nguonc: (sig) => fetchNguonc(`film/${slug}`, {}, sig ? { ...options, signal: sig } : options),
+        kkphim: (sig) => fetchKkphim(`phim/${slug}`, {}, sig ? { ...options, signal: sig } : options),
         normalize: normalizeDetailResponse,
         empty: { movie: null, episodes: [], source: "empty" },
       }),
@@ -655,8 +720,8 @@ export async function searchProviderMovies(keyword, page = 1, options) {
     cacheKey,
     () =>
       withFallback({
-        nguonc: () => fetchNguonc("films/search", { keyword, page }, options),
-        kkphim: () => fetchKkphim("v1/api/tim-kiem", { keyword, page, limit: 24 }, options),
+        nguonc: (sig) => fetchNguonc("films/search", { keyword, page }, sig ? { ...options, signal: sig } : options),
+        kkphim: (sig) => fetchKkphim("v1/api/tim-kiem", { keyword, page, limit: 24 }, sig ? { ...options, signal: sig } : options),
         signal: options?.signal,
         distinguishUnavailable: options?.distinguishUnavailable,
         normalize: normalizeListResponse,
@@ -671,8 +736,8 @@ export async function getProviderMoviesByCategory(slug, page = 1, type = "", opt
     `category:${slug}:${page}:${type}`,
     () =>
       withFallback({
-        nguonc: () => fetchNguonc(`films/the-loai/${slug}`, { page, ...(type && { type }) }, options),
-        kkphim: () => fetchKkphim(`v1/api/the-loai/${slug}`, { page, limit: 24 }, options),
+        nguonc: (sig) => fetchNguonc(`films/the-loai/${slug}`, { page, ...(type && { type }) }, sig ? { ...options, signal: sig } : options),
+        kkphim: (sig) => fetchKkphim(`v1/api/the-loai/${slug}`, { page, limit: 24 }, sig ? { ...options, signal: sig } : options),
         signal: options?.signal,
         normalize: normalizeListResponse,
         empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
@@ -684,8 +749,8 @@ export async function getProviderMoviesByCategory(slug, page = 1, type = "", opt
 export async function getProviderMoviesByCountry(slug, page = 1, type = "") {
   return withClientCache(`country:${slug}:${page}:${type}`, () =>
     withFallback({
-      nguonc: () => fetchNguonc(`films/quoc-gia/${slug}`, { page, ...(type && { type }) }),
-      kkphim: () => fetchKkphim(`v1/api/quoc-gia/${slug}`, { page, limit: 24 }),
+      nguonc: (sig) => fetchNguonc(`films/quoc-gia/${slug}`, { page, ...(type && { type }) }, sig ? { signal: sig } : undefined),
+      kkphim: (sig) => fetchKkphim(`v1/api/quoc-gia/${slug}`, { page, limit: 24 }, sig ? { signal: sig } : undefined),
       normalize: normalizeListResponse,
       empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
     })
@@ -695,8 +760,8 @@ export async function getProviderMoviesByCountry(slug, page = 1, type = "") {
 export async function getProviderMoviesByYear(slug, page = 1) {
   return withClientCache(`year:${slug}:${page}`, () =>
     withFallback({
-      nguonc: () => fetchNguonc(`films/nam-phat-hanh/${slug}`, { page }),
-      kkphim: () => fetchKkphim(`v1/api/nam/${slug}`, { page, limit: 24 }),
+      nguonc: (sig) => fetchNguonc(`films/nam-phat-hanh/${slug}`, { page }, sig ? { signal: sig } : undefined),
+      kkphim: (sig) => fetchKkphim(`v1/api/nam/${slug}`, { page, limit: 24 }, sig ? { signal: sig } : undefined),
       normalize: normalizeListResponse,
       empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
     })
@@ -709,8 +774,8 @@ export async function getProviderList(typeList, page = 1) {
   if (LIST_TYPES.has(typeList)) {
     return withClientCache(`list:${typeList}:${page}`, () =>
       withFallback({
-        nguonc: () => fetchNguonc(`films/danh-sach/${typeList}`, { page }),
-        kkphim: () => fetchKkphim(`v1/api/danh-sach/${typeList}`, { page, limit: 24 }),
+        nguonc: (sig) => fetchNguonc(`films/danh-sach/${typeList}`, { page }, sig ? { signal: sig } : undefined),
+        kkphim: (sig) => fetchKkphim(`v1/api/danh-sach/${typeList}`, { page, limit: 24 }, sig ? { signal: sig } : undefined),
         normalize: normalizeListResponse,
         empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
       })

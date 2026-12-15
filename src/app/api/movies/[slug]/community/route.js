@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions, isBootstrapAdminEmail } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
+import { isAdminSession } from '@/lib/adminApi';
+import { checkDbRateLimit } from '@/lib/rateLimit';
 
 export const maxDuration = 10;
 
@@ -111,6 +113,18 @@ export async function POST(request, { params }) {
     const email = user.email.trim().toLowerCase();
 
     if (type === 'reaction') {
+      const rate = await checkDbRateLimit(db, {
+        key: `community:react:${email}`,
+        limit: 20,
+        windowMs: 60 * 1000,
+      });
+      if (!rate.allowed) {
+        return NextResponse.json(
+          { error: 'Bạn thao tác hơi nhanh, chờ vài giây nhé!' },
+          { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+        );
+      }
+
       const reaction = body?.reaction;
       if (!VALID_REACTIONS.includes(reaction)) {
         return NextResponse.json({ error: 'Cảm xúc không hợp lệ' }, { status: 400, headers: NO_STORE });
@@ -164,10 +178,16 @@ export async function POST(request, { params }) {
 
       const commentsCol = db.collection('movie_comments');
       const now = new Date();
-      const latest = await commentsCol.findOne(
-        { movieSlug, userEmail: email },
-        { sort: { createdAt: -1 }, projection: { createdAt: 1 } }
-      );
+      const [latest, userDoc] = await Promise.all([
+        commentsCol.findOne(
+          { movieSlug, userEmail: email },
+          { sort: { createdAt: -1 }, projection: { createdAt: 1 } }
+        ),
+        db.collection('users').findOne(
+          { email },
+          { projection: { role: 1, avatarUrl: 1, 'gamification.equippedTitleId': 1, 'gamification.equippedFrameId': 1 } }
+        ),
+      ]);
       if (latest?.createdAt && now.getTime() - new Date(latest.createdAt).getTime() < COMMENT_COOLDOWN_MS) {
         return NextResponse.json(
           { error: 'Bạn bình luận hơi nhanh, chờ vài giây nhé!' },
@@ -175,10 +195,6 @@ export async function POST(request, { params }) {
         );
       }
 
-      const userDoc = await db.collection('users').findOne(
-        { email },
-        { projection: { role: 1, avatarUrl: 1, 'gamification.equippedTitleId': 1, 'gamification.equippedFrameId': 1 } }
-      );
       const isAdmin = userDoc?.role === 'admin' || isBootstrapAdminEmail(email);
 
       const doc = {
@@ -244,9 +260,11 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: 'Không tìm thấy bình luận' }, { status: 404, headers: NO_STORE });
     }
 
-    const isAdmin = user.role === 'admin' || isBootstrapAdminEmail(email);
-    if (comment.userEmail !== email && !isAdmin) {
-      return NextResponse.json({ error: 'Bạn không có quyền xóa bình luận này' }, { status: 403, headers: NO_STORE });
+    if (comment.userEmail !== email) {
+      const isAdmin = await isAdminSession({ user: { email } });
+      if (!isAdmin) {
+        return NextResponse.json({ error: 'Bạn không có quyền xóa bình luận này' }, { status: 403, headers: NO_STORE });
+      }
     }
 
     await db.collection('movie_comments').deleteOne({ _id: new ObjectId(commentId) });
