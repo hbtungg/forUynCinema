@@ -144,12 +144,12 @@ export const TITLES = {
   },
   admin_sovereign: {
     id: 'admin_sovereign',
-    label: 'Chí Tôn Uynflix',
+    label: 'Khai Nguyên',
     icon: '⚡',
     rightIcon: '⚡',
     rarity: 'mythic',
     effectClass: 'uyn-title-admin-sovereign',
-    description: 'Danh hiệu tối thượng độc quyền của Quản trị viên Uynflix.',
+    description: 'Danh hiệu Hắc Kim Khai Nguyên độc quyền của Quản trị viên Uynflix.',
     special: 'admin',
   },
   limited_vo_iu_tung: {
@@ -276,12 +276,12 @@ export const AVATAR_FRAMES = {
   },
   frame_admin_sovereign: {
     id: 'frame_admin_sovereign',
-    label: 'Chí Tôn Admin',
+    label: 'Hắc Kim Khai Nguyên',
     rarity: 'mythic',
     effectClass: 'uyn-frame-admin-sovereign',
     badge: '⚡',
     special: 'admin',
-    description: 'Khung avatar Hắc Kim Chí Tôn độc quyền của Quản trị viên Uynflix.',
+    description: 'Khung avatar Hắc Kim Khai Nguyên độc quyền của Quản trị viên Uynflix.',
   },
   frame_noel_wreath: {
     id: 'frame_noel_wreath',
