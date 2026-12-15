@@ -23,7 +23,7 @@ export async function GET(request) {
         .toArray(),
       db.collection('users').findOne(
         { email },
-        { projection: { 'gamification.noelGiftLastDate': 1 } }
+        { projection: { avatarUrl: 1, 'gamification.noelGiftLastDate': 1, 'gamification.equippedFrameId': 1 } }
       ),
       getSiteSettings().catch(() => ({ noelEventEnabled: false })),
     ]);
@@ -50,6 +50,10 @@ export async function GET(request) {
         unreadCount,
         noelEventEnabled: Boolean(siteSettings?.noelEventEnabled),
         noelGiftClaimedToday,
+        userAvatar: {
+          avatarUrl: userDoc?.avatarUrl || null,
+          equippedFrameId: userDoc?.gamification?.equippedFrameId || null,
+        },
       },
       { headers: PRIVATE_NO_STORE }
     );

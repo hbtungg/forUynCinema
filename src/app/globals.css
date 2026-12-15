@@ -66,13 +66,26 @@ body {
 input, select, textarea { accent-color: var(--theme-accent); }
 input:not([data-glass-host] *)::placeholder, textarea:not([data-glass-host] *)::placeholder { color: #808080; opacity: 1; }
 select option { background: var(--theme-surface); color: var(--theme-text); }
-:where(button, a, select):not([data-glass-host]):not([data-glass-host] *):not([data-glass-popup]):not([data-glass-popup] *):focus-visible {
+:where(button, a):not([data-glass-host]):not([data-glass-host] *):not([data-glass-popup]):not([data-glass-popup] *):focus-visible {
   outline: 2px solid var(--theme-focus-ring) !important;
   outline-offset: 4px;
 }
-:where(input, textarea):focus,
-:where(input, textarea):focus-visible {
-  outline: none;
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible,
+[contenteditable]:focus,
+[contenteditable]:focus-visible,
+[role="combobox"]:focus,
+[role="combobox"]:focus-visible,
+[role="searchbox"]:focus,
+[role="searchbox"]:focus-visible,
+[role="textbox"]:focus,
+[role="textbox"]:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 :where(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], input, select, textarea) { -webkit-tap-highlight-color: transparent; }
 :where(h1, h2, h3) { text-wrap: balance; }
@@ -1020,6 +1033,98 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-heart-beat 1.2s ease-in-out 0.35s infinite;
 }
 
+/* Custom SVG Avatar Frame Overlay Animations */
+@keyframes uyn-svg-spin-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes uyn-svg-spin-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes uyn-svg-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.2px); }
+}
+
+@keyframes uyn-svg-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.76); }
+}
+
+@keyframes uyn-svg-flame {
+  0%, 100% { transform: scale(1) translateY(0px); opacity: 0.96; }
+  50% { transform: scale(1.035) translateY(-1.6px); opacity: 1; }
+}
+
+@keyframes uyn-svg-ember {
+  0% { transform: translateY(2px) scale(0.8); opacity: 0.25; }
+  50% { transform: translateY(-3px) scale(1.1); opacity: 1; }
+  100% { transform: translateY(-7px) scale(0.7); opacity: 0; }
+}
+
+@keyframes uyn-svg-heart {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.14); }
+  45% { transform: scale(0.98); }
+  65% { transform: scale(1.1); }
+}
+
+.uyn-frame-svg {
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+
+.uyn-svg-orbit-slow {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-spin-cw 18s linear infinite;
+}
+
+.uyn-svg-spin-cw {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-spin-cw 8s linear infinite;
+}
+
+.uyn-svg-spin-ccw {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-spin-ccw 6s linear infinite;
+}
+
+.uyn-svg-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uyn-svg-float 2.8s ease-in-out infinite;
+}
+
+.uyn-svg-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uyn-svg-twinkle 2.1s ease-in-out infinite;
+}
+
+.uyn-svg-twinkle-delay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uyn-svg-twinkle 2.1s ease-in-out 1.05s infinite;
+}
+
+.uyn-svg-flame {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-flame 1.4s ease-in-out infinite;
+}
+
+.uyn-svg-ember {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-ember 2.2s ease-out infinite;
+}
+
+.uyn-svg-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uyn-svg-heart 1.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .uyn-title-badge,
   .uyn-title-badge::after,
@@ -1029,7 +1134,16 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   .uyn-avatar-frame,
   .uyn-avatar-ring,
   .uyn-frame-badge,
-  .uyn-frame-bottom-badge {
+  .uyn-frame-bottom-badge,
+  .uyn-svg-orbit-slow,
+  .uyn-svg-spin-cw,
+  .uyn-svg-spin-ccw,
+  .uyn-svg-float,
+  .uyn-svg-twinkle,
+  .uyn-svg-twinkle-delay,
+  .uyn-svg-flame,
+  .uyn-svg-ember,
+  .uyn-svg-heart {
     animation: none !important;
   }
 }

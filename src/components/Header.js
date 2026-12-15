@@ -9,6 +9,7 @@ import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
 import BrandLogo from './BrandLogo';
 import TitleBadge from './TitleBadge';
+import UserAvatar from './UserAvatar';
 import WatchPartyMenu from './watch-party/WatchPartyMenu';
 import ThemeSwitcher from './theme/ThemeSwitcher';
 import { useMediaQuery } from '@/lib/useMediaQuery';
@@ -55,6 +56,7 @@ function Header() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [noelClaimedToday, setNoelClaimedToday] = useState(false);
   const [claimingNoel, setClaimingNoel] = useState(false);
+  const [userAvatar, setUserAvatar] = useState({ avatarUrl: null, equippedFrameId: null });
   const announcedNotifIdsRef = useRef(new Set());
   const notifInFlightRef = useRef(false);
 
@@ -73,6 +75,12 @@ function Header() {
       setNotifications(list);
       setUnreadCount(data.unreadCount || 0);
       setNoelClaimedToday(Boolean(data.noelGiftClaimedToday));
+      if (data.userAvatar) {
+        setUserAvatar({
+          avatarUrl: data.userAvatar.avatarUrl || null,
+          equippedFrameId: data.userAvatar.equippedFrameId || null,
+        });
+      }
 
       // Pop celebratory toast for any unread Limited title or avatar frame grants
       const freshGrants = list.filter(
@@ -111,10 +119,15 @@ function Header() {
       setNotifications([]);
       setUnreadCount(0);
       setNoelClaimedToday(false);
+      setUserAvatar({ avatarUrl: null, equippedFrameId: null });
       return undefined;
     }
     const controller = new AbortController();
     void fetchNotifications(controller.signal);
+    const handleProfileUpdated = () => {
+      void fetchNotifications(controller.signal);
+    };
+    window.addEventListener('uyn:profile-updated', handleProfileUpdated);
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchNotifications(controller.signal);
@@ -122,6 +135,7 @@ function Header() {
     }, 120000);
     return () => {
       controller.abort();
+      window.removeEventListener('uyn:profile-updated', handleProfileUpdated);
       window.clearInterval(timer);
     };
   }, [status, fetchNotifications]);
@@ -330,11 +344,20 @@ function Header() {
           {/* Profile User Menu hoặc Nút đăng nhập Liquid Glass */}
           {status !== "loading" && session ? (
             <GlassDropdownMenu tempo="quick">
-              <GlassDropdownMenuTrigger
-                aria-label="Tài khoản"
-                className="min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center font-mono text-xs font-bold uppercase [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
-              >
-                {session.user?.name?.charAt(0) || "U"}
+              <GlassDropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Tài khoản"
+                  className="relative inline-flex min-h-11 min-w-11 md:min-h-10 md:min-w-10 items-center justify-center rounded-full cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 outline-none"
+                >
+                  <UserAvatar
+                    name={session.user?.name || "U"}
+                    avatarUrl={userAvatar.avatarUrl}
+                    frameId={userAvatar.equippedFrameId}
+                    size="sm"
+                    isAdmin={session.user?.role === 'admin'}
+                  />
+                </button>
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="end" className="w-64 p-4">
                 <UserMenu />

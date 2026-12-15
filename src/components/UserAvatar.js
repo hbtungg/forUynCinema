@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getAvatarFrameById } from '@/lib/gamification';
+import AvatarFrameOverlay, { CUSTOM_SVG_FRAME_IDS } from './AvatarFrameOverlay';
 
 const SIZE_MAP = {
   xs: {
@@ -74,6 +75,7 @@ export default function UserAvatar({
   }, [avatarUrl]);
 
   const frame = getAvatarFrameById(frameId);
+  const hasSvgOverlay = Boolean(frame && CUSTOM_SVG_FRAME_IDS.has(frame.id));
   const s = SIZE_MAP[size] || SIZE_MAP.md;
   const initial = String(name || 'U').trim().charAt(0).toUpperCase() || 'U';
   const showImage = Boolean(avatarUrl && !imgFailed);
@@ -114,7 +116,11 @@ export default function UserAvatar({
         )}
       </div>
 
-      {frame?.badge && (
+      {frame && (
+        <AvatarFrameOverlay frameId={frame.id} size={size} />
+      )}
+
+      {frame?.badge && !hasSvgOverlay && (
         <span
           aria-hidden="true"
           className={`uyn-frame-badge pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 leading-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] ${s.badge}`}
@@ -123,7 +129,7 @@ export default function UserAvatar({
         </span>
       )}
 
-      {frame?.bottomBadge && !online && (
+      {frame?.bottomBadge && !hasSvgOverlay && !online && (
         <span
           aria-hidden="true"
           className={`uyn-frame-bottom-badge pointer-events-none absolute z-20 leading-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] ${s.bottomBadge}`}
@@ -135,7 +141,7 @@ export default function UserAvatar({
       {online && (
         <span
           aria-hidden="true"
-          className={`absolute bottom-0 right-0 z-20 rounded-full bg-emerald-500 border-[#0b0b0e] animate-pulse ${s.dot}`}
+          className={`absolute bottom-0 right-0 z-30 rounded-full bg-emerald-500 border-[#0b0b0e] animate-pulse ${s.dot}`}
         />
       )}
     </div>
