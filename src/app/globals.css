@@ -933,10 +933,16 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 
 @keyframes uyn-frame-admin-blink {
-  0% { box-shadow: 0 0 10px rgba(253, 224, 71, 0.9), 0 0 22px rgba(255, 42, 133, 0.65); }
-  33% { box-shadow: 0 0 14px rgba(0, 240, 255, 0.95), 0 0 26px rgba(168, 85, 247, 0.7); }
-  66% { box-shadow: 0 0 14px rgba(244, 114, 182, 0.95), 0 0 26px rgba(74, 222, 128, 0.7); }
-  100% { box-shadow: 0 0 10px rgba(253, 224, 71, 0.9), 0 0 22px rgba(255, 42, 133, 0.65); }
+  0%, 100% {
+    box-shadow:
+      0 0 10px rgba(245, 197, 66, 0.72),
+      0 0 22px rgba(220, 38, 38, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 16px rgba(239, 68, 68, 0.92),
+      0 0 30px rgba(245, 197, 66, 0.65);
+  }
 }
 
 @keyframes uyn-frame-royal-love-blink {
@@ -1008,11 +1014,11 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 
 .uyn-frame-admin-sovereign {
-  animation: uyn-frame-admin-blink 1.6s linear infinite;
+  animation: uyn-frame-admin-blink 2.2s ease-in-out infinite;
 }
 .uyn-frame-admin-sovereign .uyn-avatar-ring {
-  background: conic-gradient(from 0deg, #fde047, #ff2a85, #00f0ff, #4ade80, #c084fc, #ffffff, #fde047);
-  animation: uyn-ring-rotate 2s linear infinite;
+  background: conic-gradient(from 0deg, #09090b, #b45309, #fde68a, #ffffff, #ef4444, #7f1d1d, #09090b);
+  animation: uyn-ring-rotate 2.4s linear infinite;
 }
 .uyn-frame-admin-sovereign .uyn-frame-badge {
   animation: uyn-icon-bounce 0.9s ease-in-out infinite;
@@ -1031,6 +1037,71 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 .uyn-frame-vo-iu-tung .uyn-frame-bottom-badge {
   animation: uyn-heart-beat 1.2s ease-in-out 0.35s infinite;
+}
+
+/* 8. Cuộn Phim Điện Ảnh (Cinema) */
+@keyframes uyn-frame-cinema-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.55), 0 0 18px rgba(146, 64, 14, 0.35); }
+  50% { box-shadow: 0 0 14px rgba(253, 230, 138, 0.85), 0 0 24px rgba(245, 158, 11, 0.55); }
+}
+.uyn-frame-cinema-reel {
+  animation: uyn-frame-cinema-glow 2.4s ease-in-out infinite;
+}
+.uyn-frame-cinema-reel .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #18181b, #d97706, #fef3c7, #18181b, #f59e0b, #18181b);
+  animation: uyn-ring-rotate 4s linear infinite;
+}
+
+/* 9. Anh Đào Kiếm Khí (Anime) */
+@keyframes uyn-frame-sakura-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(244, 114, 182, 0.65), 0 0 18px rgba(244, 63, 94, 0.35); }
+  50% { box-shadow: 0 0 14px rgba(251, 207, 232, 0.92), 0 0 26px rgba(244, 114, 182, 0.65); }
+}
+.uyn-frame-sakura-katana {
+  animation: uyn-frame-sakura-glow 2.3s ease-in-out infinite;
+}
+.uyn-frame-sakura-katana .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #1f121b, #f43f5e, #fbcfe8, #ffffff, #f472b6, #1f121b);
+  animation: uyn-ring-rotate 2.8s linear infinite;
+}
+
+/* 10. Giáp Cơ Khí Mecha (Anime Sci-Fi) */
+@keyframes uyn-frame-mecha-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(0, 245, 212, 0.65), 0 0 18px rgba(16, 185, 129, 0.38); }
+  50% { box-shadow: 0 0 15px rgba(0, 245, 212, 0.92), 0 0 26px rgba(245, 158, 11, 0.55); }
+}
+.uyn-frame-cyber-mecha {
+  animation: uyn-frame-mecha-glow 2s ease-in-out infinite;
+}
+.uyn-frame-cyber-mecha .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #0f172a, #00f5d4, #10b981, #0f172a, #f59e0b, #00f5d4, #0f172a);
+  animation: uyn-ring-rotate 2.6s linear infinite;
+}
+
+/* 11. Lãnh Địa Chú Thuật (Dark Anime) */
+@keyframes uyn-frame-cursed-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(139, 92, 246, 0.8), 0 0 22px rgba(79, 70, 229, 0.5); }
+  50% { box-shadow: 0 0 18px rgba(196, 181, 253, 0.95), 0 0 32px rgba(139, 92, 246, 0.8); }
+}
+.uyn-frame-cursed-domain {
+  animation: uyn-frame-cursed-glow 1.8s ease-in-out infinite;
+}
+.uyn-frame-cursed-domain .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #090617, #6366f1, #c4b5fd, #ffffff, #8b5cf6, #1e1b4b, #090617);
+  animation: uyn-ring-rotate 2.2s linear infinite;
+}
+
+/* 12. Đạo Diễn Đại Bậc Thầy (Prestige Cinema) */
+@keyframes uyn-frame-oscar-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(252, 211, 77, 0.72), 0 0 22px rgba(190, 18, 60, 0.5); }
+  50% { box-shadow: 0 0 16px rgba(255, 251, 235, 0.92), 0 0 30px rgba(217, 119, 6, 0.72); }
+}
+.uyn-frame-oscar-director {
+  animation: uyn-frame-oscar-glow 2.2s ease-in-out infinite;
+}
+.uyn-frame-oscar-director .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #4c0519, #be123c, #fcd34d, #fffbeb, #d97706, #4c0519);
+  animation: uyn-ring-rotate 3s linear infinite;
 }
 
 /* Custom SVG Avatar Frame Overlay Animations */
@@ -1072,6 +1143,35 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   65% { transform: scale(1.1); }
 }
 
+@keyframes uyn-svg-shockwave {
+  0% { transform: scale(0.95); opacity: 0.78; }
+  70% { transform: scale(1.16); opacity: 0; }
+  100% { transform: scale(1.16); opacity: 0; }
+}
+
+@keyframes uyn-svg-blade-l {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-2px); }
+}
+
+@keyframes uyn-svg-blade-r {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(2px); }
+}
+
+@keyframes uyn-svg-petal {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); opacity: 0.92; }
+  50% { transform: translate(-2.5px, 3px) rotate(12deg); opacity: 0.55; }
+}
+
+@keyframes uyn-svg-crackle {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  20% { opacity: 0.35; transform: scale(0.98); }
+  35% { opacity: 1; transform: scale(1.03); }
+  65% { opacity: 0.45; transform: scale(0.99); }
+  80% { opacity: 1; transform: scale(1.02); }
+}
+
 .uyn-frame-svg {
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
 }
@@ -1079,6 +1179,43 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 .uyn-svg-orbit-slow {
   transform-origin: 75px 75px;
   animation: uyn-svg-spin-cw 18s linear infinite;
+}
+
+.uyn-svg-orbit-fast {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-spin-cw 4.2s linear infinite;
+}
+
+.uyn-svg-shockwave {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-shockwave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.uyn-svg-blade-left {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-blade-l 2.2s ease-in-out infinite;
+}
+
+.uyn-svg-blade-right {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-blade-r 2.2s ease-in-out infinite;
+}
+
+.uyn-svg-petal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uyn-svg-petal 3.2s ease-in-out infinite;
+}
+
+.uyn-svg-petal-delay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: uyn-svg-petal 3.6s ease-in-out 1.4s infinite;
+}
+
+.uyn-svg-crackle {
+  transform-origin: 75px 75px;
+  animation: uyn-svg-crackle 1.5s steps(2, end) infinite;
 }
 
 .uyn-svg-spin-cw {
@@ -1136,6 +1273,13 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   .uyn-frame-badge,
   .uyn-frame-bottom-badge,
   .uyn-svg-orbit-slow,
+  .uyn-svg-orbit-fast,
+  .uyn-svg-shockwave,
+  .uyn-svg-blade-left,
+  .uyn-svg-blade-right,
+  .uyn-svg-petal,
+  .uyn-svg-petal-delay,
+  .uyn-svg-crackle,
   .uyn-svg-spin-cw,
   .uyn-svg-spin-ccw,
   .uyn-svg-float,
