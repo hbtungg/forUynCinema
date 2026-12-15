@@ -154,7 +154,7 @@ export const TITLES = {
   },
   limited_vo_iu_tung: {
     id: 'limited_vo_iu_tung',
-    label: 'Vợ iu của Tùng',
+    label: 'em iu',
     icon: '👑',
     rightIcon: '💖',
     rarity: 'limited',
