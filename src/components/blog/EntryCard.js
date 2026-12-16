@@ -26,14 +26,14 @@ function renderFormattedLine(line, lineIndex) {
         if (tok.type === 'bold') {
           return (
             <strong key={idx} className="font-bold text-[var(--theme-text)]">
-              {tok.text}
+              {tok.value}
             </strong>
           );
         }
         if (tok.type === 'italic') {
           return (
             <em key={idx} className="italic">
-              {tok.text}
+              {tok.value}
             </em>
           );
         }
@@ -41,12 +41,12 @@ function renderFormattedLine(line, lineIndex) {
           return (
             <a
               key={idx}
-              href={tok.url}
+              href={tok.href}
               target="_blank"
               rel="noopener noreferrer"
               className="underline font-semibold text-[var(--theme-accent)] hover:opacity-85"
             >
-              {tok.text}
+              {tok.label}
             </a>
           );
         }
@@ -55,7 +55,7 @@ function renderFormattedLine(line, lineIndex) {
             <span key={idx} className="block my-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={tok.url}
+                src={tok.src}
                 alt={tok.alt}
                 loading="lazy"
                 className="max-h-[420px] max-w-full rounded-[var(--theme-radius-btn)] object-contain border border-[var(--theme-border)]"
@@ -63,7 +63,7 @@ function renderFormattedLine(line, lineIndex) {
             </span>
           );
         }
-        return <span key={idx}>{tok.text}</span>;
+        return <span key={idx}>{tok.value}</span>;
       })}
     </p>
   );
