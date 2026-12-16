@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Clock, Film, Flame, Loader2, Play, Trophy, X } from 'lucide-react';
+import { BookOpen, Clock, Film, Flame, Loader2, Play, Trophy, X } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
 import { formatWatchDuration } from '@/lib/gamification';
@@ -176,6 +176,16 @@ export default function UserProfileModal({ target, onClose }) {
                 <Play className="size-4 shrink-0 text-amber-300" />
               </Link>
             )}
+
+            {/* User Wall / 360° Blog link */}
+            <Link
+              href={`/blog/${encodeURIComponent(profile.name || profile.id)}`}
+              onClick={onClose}
+              className="flex items-center justify-center gap-2 rounded-xl border border-sky-400/35 bg-sky-500/15 px-3.5 py-2.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 transition-colors"
+            >
+              <BookOpen className="size-3.5" aria-hidden="true" />
+              Ghé thăm Blog 360° của {profile.name}
+            </Link>
           </div>
         ) : null}
       </div>

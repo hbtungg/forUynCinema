@@ -105,9 +105,9 @@ export default function AccountSettingsTab({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
       {/* 1. THÔNG TIN CÁ NHÂN */}
-      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 flex flex-col gap-4">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
             <User className="size-4 text-cyan-400" aria-hidden="true" />
@@ -118,7 +118,7 @@ export default function AccountSettingsTab({
           </p>
         </div>
 
-        <form onSubmit={handleSaveName} className="space-y-3.5">
+        <form onSubmit={handleSaveName} className="flex flex-1 flex-col gap-3.5">
           <div className="space-y-1.5">
             <label htmlFor="account-display-name" className="block text-xs font-semibold text-[var(--theme-text)]">
               Tên hiển thị
@@ -148,7 +148,7 @@ export default function AccountSettingsTab({
             />
           </div>
 
-          <div className="pt-1">
+          <div className="mt-auto pt-2">
             <ThemeButton
               type="submit"
               size="sm"
@@ -164,7 +164,7 @@ export default function AccountSettingsTab({
       </section>
 
       {/* 2. ĐỔI MẬT KHẨU */}
-      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
             <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
@@ -178,14 +178,14 @@ export default function AccountSettingsTab({
           <button
             type="button"
             onClick={() => setShowPasswords((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] cursor-pointer shrink-0"
           >
             {showPasswords ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
             {showPasswords ? 'Ẩn' : 'Hiện'}
           </button>
         </div>
 
-        <form onSubmit={handleChangePassword} className="space-y-3">
+        <form onSubmit={handleChangePassword} className="flex flex-1 flex-col gap-3">
           <div className="space-y-1">
             <label htmlFor="account-current-pw" className="block text-xs font-semibold text-[var(--theme-text)]">
               Mật khẩu hiện tại
@@ -234,7 +234,7 @@ export default function AccountSettingsTab({
             />
           </div>
 
-          <div className="pt-1">
+          <div className="mt-auto pt-2">
             <ThemeButton
               type="submit"
               size="sm"

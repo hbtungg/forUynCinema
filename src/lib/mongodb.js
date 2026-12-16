@@ -53,6 +53,10 @@ export async function ensureIndexes(db) {
       db.collection('movie_comments').createIndex({ movieSlug: 1, createdAt: -1 }, { name: 'movie_comments_slug_createdAt' }),
       db.collection('movie_comments').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'movie_comments_user_createdAt' }),
       db.collection('movie_reactions').createIndex({ movieSlug: 1, userEmail: 1 }, { unique: true, name: 'movie_reactions_slug_user_unique' }),
+      db.collection('user_blogs').createIndex({ userEmail: 1 }, { unique: true, name: 'user_blogs_email_unique' }),
+      db.collection('user_blogs').createIndex({ slug: 1 }, { unique: true, name: 'user_blogs_slug_unique' }),
+      db.collection('blog_entries').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'blog_entries_user_createdAt_desc' }),
+      db.collection('blog_entries').createIndex({ userEmail: 1, category: 1, createdAt: -1 }, { name: 'blog_entries_user_cat_createdAt_desc' }),
     ]);
   };
 

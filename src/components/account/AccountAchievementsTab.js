@@ -76,7 +76,7 @@ export default function AccountAchievementsTab({ achievements = [] }) {
           Chưa có thành tựu nào trong nhóm này.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3.5">
           {filteredAchievements.map((ach) => (
             <div
               key={ach.id}
