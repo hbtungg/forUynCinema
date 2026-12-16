@@ -424,7 +424,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
 
     const serverName = servers[selectedServer]?.server_name || room?.serverName || '';
     const epNameValue = currentEp.name || room?.episodeSlug || '1';
-    wpHistoryRef.current = { lastSig: '', lastPos: null, accSec: 0 };
+    wpHistoryRef.current = { lastSig: '', lastPos: null, lastWallMs: null, accSec: 0 };
 
     let saveInFlight = false;
 
@@ -450,22 +450,30 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     const sampleProgress = () => {
       if (document.visibilityState !== 'visible') return;
       const track = wpHistoryRef.current;
+      const nowMs = Date.now();
       if (playerMode === 'hls') {
         const video = videoElRef.current;
         if (video && !video.paused && !video.ended && Number.isFinite(video.currentTime)) {
           const pos = video.currentTime;
-          if (track.lastPos !== null) {
+          if (track.lastPos !== null && track.lastWallMs !== null) {
             const diff = pos - track.lastPos;
-            if (diff > 0 && diff <= 5) {
-              track.accSec += diff;
+            const wallElapsedSec = Math.max(0, (nowMs - track.lastWallMs) / 1000);
+            if (diff > 0 && diff <= 5 && wallElapsedSec > 0) {
+              track.accSec += Math.min(diff, wallElapsedSec * 1.15);
             }
           }
           track.lastPos = pos;
+          track.lastWallMs = nowMs;
         } else if (video && Number.isFinite(video.currentTime)) {
           track.lastPos = video.currentTime;
+          track.lastWallMs = nowMs;
         }
       } else if (roomPlaybackRef.current?.isPlaying) {
-        track.accSec += 1;
+        const wallElapsedSec = track.lastWallMs !== null ? Math.max(0, (nowMs - track.lastWallMs) / 1000) : 1;
+        track.accSec += Math.min(1, wallElapsedSec);
+        track.lastWallMs = nowMs;
+      } else {
+        track.lastWallMs = nowMs;
       }
     };
 

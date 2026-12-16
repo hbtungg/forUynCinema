@@ -1,12 +1,17 @@
 import { requireUserEmail, apiError, validMovieKey } from "@/lib/userApi";
 import { getDb } from "@/lib/mongodb";
 import { recordWatchProgress } from "@/lib/gamificationServer";
+import { checkMemoryRateLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
 
 const HISTORY_MOVIE_PROJECTION = { _id: 0, movie: 1 };
 const PRIVATE_NO_STORE = { "Cache-Control": "private, no-store" };
+const HISTORY_POST_RATE_LIMIT = 8;
+const HISTORY_POST_WINDOW_MS = 60 * 1000;
+const HISTORY_DELETE_RATE_LIMIT = 20;
+const HISTORY_DELETE_WINDOW_MS = 60 * 1000;
 
 function cleanString(value, maxLen = 300) {
   if (typeof value !== "string") return "";
@@ -53,6 +58,18 @@ function sanitizeMoviePayload(raw) {
 export async function POST(req) {
   try {
     const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
+
+    const rate = checkMemoryRateLimit({
+      key: `history:post:${userEmail}`,
+      limit: HISTORY_POST_RATE_LIMIT,
+      windowMs: HISTORY_POST_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Đồng bộ lịch sử quá nhanh, vui lòng thử lại sau." },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
 
     let body;
     try {
@@ -193,6 +210,18 @@ export async function GET(req) {
 export async function DELETE(req) {
   try {
     const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
+
+    const rate = checkMemoryRateLimit({
+      key: `history:delete:${userEmail}`,
+      limit: HISTORY_DELETE_RATE_LIMIT,
+      windowMs: HISTORY_DELETE_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Bạn thao tác quá nhanh, vui lòng thử lại sau." },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
 
     let body;
     try {

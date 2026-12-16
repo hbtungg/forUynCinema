@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
+import { checkMemoryRateLimit } from '@/lib/rateLimit';
 import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_PARTY_MAX_HISTORY,
@@ -169,6 +170,18 @@ export async function PATCH(req, { params }) {
     const roomCode = normalizeRoomCode(rawCode);
     if (!roomCode) {
       return NextResponse.json({ error: 'Mã phòng không hợp lệ' }, { status: 400, headers: NO_STORE });
+    }
+
+    const rate = checkMemoryRateLimit({
+      key: `watch-party:patch:${user.id}:${roomCode}`,
+      limit: 30,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Thao tác điều khiển quá nhanh, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
     }
 
     let body;

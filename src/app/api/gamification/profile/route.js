@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserEmail } from '@/lib/userApi';
+import { checkMemoryRateLimit } from '@/lib/rateLimit';
 import {
   getUserGamificationProfile,
   updateUserGamificationSettings,
@@ -27,6 +28,17 @@ export async function GET(req) {
 export async function PATCH(req) {
   try {
     const email = await requireUserEmail(req);
+    const rate = checkMemoryRateLimit({
+      key: `gamification:profile:${email}`,
+      limit: 15,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
     let body;
     try {
       body = await req.json();

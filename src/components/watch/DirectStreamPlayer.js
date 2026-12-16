@@ -139,6 +139,7 @@ export default function DirectStreamPlayer({
       onTimeUpdate={event => onProgress?.({
         positionSeconds: event.currentTarget.currentTime,
         durationSeconds: event.currentTarget.duration,
+        isPaused: event.currentTarget.paused,
       })} />
   );
 }

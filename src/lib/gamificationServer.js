@@ -16,10 +16,15 @@ import {
   getVietnamYesterdayKey,
 } from '@/lib/gamification';
 
-const MAX_WATCH_DELTA_PER_CALL = 120; // cap at 2 min per sync to prevent abuse
+const MAX_WATCH_DELTA_PER_CALL = 60; // cap at 1 min per sync (client syncs every 30s)
+const MIN_WATCH_SYNC_INTERVAL_SEC = 10; // minimum server-side interval between credited syncs
+const FIRST_SYNC_MAX_DELTA_SEC = 45; // cap first sync after idle >= 3 min
 const MAX_DAILY_WATCH_SECONDS = 14 * 3600; // cap at 14h/day
+const MAX_DAILY_COMPLETIONS = 25; // cap completed episodes/day to prevent farming
 const COMPLETION_RATIO = 0.85;
 const MIN_COMPLETION_DURATION_SEC = 120;
+const MIN_EPISODE_WATCH_FOR_COMPLETION_CAP = 300; // require up to 5 min real watch time before completion
+const MAX_RECENT_EPISODE_WATCH_TRACKED = 5;
 const XP_PER_MINUTE = 1;
 const XP_PER_COMPLETION = 25;
 const XP_PER_STREAK_DAY = 15;
@@ -43,6 +48,9 @@ function createDefaultGamification() {
     lastWatchDate: '',
     dailyWatchDate: '',
     dailyWatchSeconds: 0,
+    dailyCompletionsDate: '',
+    dailyCompletionsCount: 0,
+    recentEpisodeWatch: [], // [{ key, seconds }]
     maxDailyWatchSeconds: 0,
     nightOwlCount: 0,
     roomsHosted: 0,
@@ -66,6 +74,12 @@ function normalizeGamification(raw) {
     ...raw,
     completedEpisodeKeys: Array.isArray(raw.completedEpisodeKeys) ? raw.completedEpisodeKeys : [],
     completedMovieKeys: Array.isArray(raw.completedMovieKeys) ? raw.completedMovieKeys : [],
+    recentEpisodeWatch: Array.isArray(raw.recentEpisodeWatch)
+      ? raw.recentEpisodeWatch
+          .filter((item) => item && typeof item.key === 'string' && Number.isFinite(Number(item.seconds)))
+          .map((item) => ({ key: item.key.slice(0, 220), seconds: Math.max(0, Math.floor(Number(item.seconds))) }))
+          .slice(-MAX_RECENT_EPISODE_WATCH_TRACKED)
+      : [],
     achievements: Array.isArray(raw.achievements) ? raw.achievements : [],
     grantedTitleIds: Array.isArray(raw.grantedTitleIds) ? raw.grantedTitleIds : [],
     grantedFrameIds: Array.isArray(raw.grantedFrameIds) ? raw.grantedFrameIds : [],
@@ -223,19 +237,70 @@ export async function recordWatchProgress(db, {
   const yesterdayKey = getVietnamYesterdayKey(now);
   const vnHour = getVietnamHour(now);
 
-  // Daily watch tracking + cap + server-side elapsed anti-farm cap
-  if (g.dailyWatchDate !== todayKey) {
+  // Daily watch tracking + cap + strict server-side elapsed anti-farm cap
+  const isNewDailyWatchDay = g.dailyWatchDate !== todayKey;
+  if (isNewDailyWatchDay) {
     g.dailyWatchDate = todayKey;
     g.dailyWatchSeconds = 0;
   }
+  const isNewCompletionDay = g.dailyCompletionsDate !== todayKey;
+  if (isNewCompletionDay) {
+    g.dailyCompletionsDate = todayKey;
+    g.dailyCompletionsCount = 0;
+  }
+
   const remainingDailyBudget = Math.max(0, MAX_DAILY_WATCH_SECONDS - g.dailyWatchSeconds);
-  const lastSyncMs = userDoc.gamification?.lastWatchSyncAt
-    ? new Date(userDoc.gamification.lastWatchSyncAt).getTime()
-    : 0;
+  const prevSyncAt = userDoc.gamification?.lastWatchSyncAt ?? null;
+  const lastSyncMs = prevSyncAt ? new Date(prevSyncAt).getTime() : 0;
   const elapsedSec = lastSyncMs > 0 ? Math.max(0, (now.getTime() - lastSyncMs) / 1000) : Infinity;
-  const elapsedCap = elapsedSec < 300 ? Math.floor(elapsedSec) + 20 : clampedDelta;
+
+  let elapsedCap = 0;
+  if (elapsedSec >= 180) {
+    elapsedCap = FIRST_SYNC_MAX_DELTA_SEC;
+  } else if (elapsedSec >= MIN_WATCH_SYNC_INTERVAL_SEC) {
+    // Strictly bound to real server elapsed time (allow <= 5% jitter, max +2s)
+    elapsedCap = Math.min(
+      MAX_WATCH_DELTA_PER_CALL,
+      Math.floor(elapsedSec) + Math.min(2, Math.floor(elapsedSec * 0.05))
+    );
+  } else {
+    elapsedCap = 0;
+  }
+
   const acceptedDelta = Math.min(clampedDelta, remainingDailyBudget, elapsedCap);
   const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
+
+  // Track server-verified watch seconds per active episode to prevent fake/scrubbed completions
+  const epKey = canonicalKey
+    ? `${canonicalKey}#${String(episode || '1').slice(0, 40)}`.slice(0, 220)
+    : '';
+  let epWatchedSeconds = 0;
+  if (epKey) {
+    const existingIdx = g.recentEpisodeWatch.findIndex((entry) => entry.key === epKey);
+    const prevEpSec = existingIdx >= 0 ? g.recentEpisodeWatch[existingIdx].seconds : 0;
+    epWatchedSeconds = prevEpSec + acceptedDelta;
+    if (acceptedDelta > 0) {
+      if (existingIdx >= 0) g.recentEpisodeWatch.splice(existingIdx, 1);
+      g.recentEpisodeWatch.push({ key: epKey, seconds: epWatchedSeconds });
+      if (g.recentEpisodeWatch.length > MAX_RECENT_EPISODE_WATCH_TRACKED) {
+        g.recentEpisodeWatch = g.recentEpisodeWatch.slice(-MAX_RECENT_EPISODE_WATCH_TRACKED);
+      }
+    }
+  }
+
+  const minWatchForCompletion = Number.isFinite(durationSeconds) && durationSeconds > 0
+    ? Math.min(MIN_EPISODE_WATCH_FOR_COMPLETION_CAP, Math.max(60, Math.floor(durationSeconds * 0.4)))
+    : MIN_EPISODE_WATCH_FOR_COMPLETION_CAP;
+  const canCompleteNow =
+    isCompletedNow &&
+    Boolean(epKey) &&
+    epWatchedSeconds >= minWatchForCompletion &&
+    g.dailyCompletionsCount < MAX_DAILY_COMPLETIONS;
+
+  // Fast-path skip: if throttled (< MIN_WATCH_SYNC_INTERVAL_SEC) and not eligible to complete, avoid DB writes
+  if (acceptedDelta <= 0 && !canCompleteNow) {
+    return { newlyUnlocked: [], xpGained: 0, throttled: elapsedSec < MIN_WATCH_SYNC_INTERVAL_SEC };
+  }
 
   let xpGained = 0;
   let completedDelta = 0;
@@ -278,15 +343,15 @@ export async function recordWatchProgress(db, {
     }
   }
 
-  // Completion check
-  if (isCompletedNow) {
-    const epKey = `${canonicalKey}#${String(episode || '1').slice(0, 40)}`.slice(0, 220);
+  // Completion check (requires server-verified episode watch time & daily completion budget)
+  if (canCompleteNow) {
     if (!g.completedEpisodeKeys.includes(epKey)) {
       g.completedEpisodeKeys.push(epKey);
       if (g.completedEpisodeKeys.length > MAX_RECENT_COMPLETED_EPISODES) {
         g.completedEpisodeKeys = g.completedEpisodeKeys.slice(-MAX_RECENT_COMPLETED_EPISODES);
       }
       g.completedEpisodesCount += 1;
+      g.dailyCompletionsCount += 1;
       const completionXp = XP_PER_COMPLETION * xpMultiplier;
       g.xp += completionXp;
       xpGained += completionXp;
@@ -314,21 +379,38 @@ export async function recordWatchProgress(db, {
   const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
   const setFields = {
     'gamification.dailyWatchDate': g.dailyWatchDate,
-    'gamification.dailyWatchSeconds': g.dailyWatchSeconds,
+    'gamification.dailyCompletionsDate': g.dailyCompletionsDate,
     'gamification.unconvertedWatchSeconds': g.unconvertedWatchSeconds,
     'gamification.lastWatchDate': g.lastWatchDate,
     'gamification.currentStreak': g.currentStreak,
     'gamification.lastWatchSyncAt': now,
     'gamification.completedEpisodeKeys': g.completedEpisodeKeys,
     'gamification.completedMovieKeys': g.completedMovieKeys,
+    'gamification.recentEpisodeWatch': g.recentEpisodeWatch,
   };
+  if (isNewDailyWatchDay) {
+    setFields['gamification.dailyWatchSeconds'] = g.dailyWatchSeconds;
+  }
+  if (isNewCompletionDay) {
+    setFields['gamification.dailyCompletionsCount'] = g.dailyCompletionsCount;
+  }
   if (isAdmin && !userDoc.gamification?.equippedTitleId) {
     setFields['gamification.equippedTitleId'] = g.equippedTitleId;
   }
   const incFields = {};
   if (xpGained > 0) incFields['gamification.xp'] = xpGained;
-  if (acceptedDelta > 0) incFields['gamification.totalWatchSeconds'] = acceptedDelta;
-  if (completedDelta > 0) incFields['gamification.completedEpisodesCount'] = completedDelta;
+  if (acceptedDelta > 0) {
+    incFields['gamification.totalWatchSeconds'] = acceptedDelta;
+    if (!isNewDailyWatchDay) {
+      incFields['gamification.dailyWatchSeconds'] = acceptedDelta;
+    }
+  }
+  if (completedDelta > 0) {
+    incFields['gamification.completedEpisodesCount'] = completedDelta;
+    if (!isNewCompletionDay) {
+      incFields['gamification.dailyCompletionsCount'] = completedDelta;
+    }
+  }
   const completedMoviesAdded =
     g.completedMoviesCount - (Number(userDoc.gamification?.completedMoviesCount) || 0);
   if (completedMoviesAdded > 0) incFields['gamification.completedMoviesCount'] = completedMoviesAdded;
@@ -346,22 +428,29 @@ export async function recordWatchProgress(db, {
     updateDoc.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
   }
 
-  await Promise.all([
-    users.updateOne({ email }, updateDoc),
-    upsertLeaderboardBuckets(db, {
-      userEmail: email,
-      userName: userDoc.name || email.split('@')[0],
-      isAdmin,
-      equippedTitleId: g.equippedTitleId,
-      equippedFrameId: g.equippedFrameId || null,
-      avatarUrl: userDoc.avatarUrl || null,
-      hideFromLeaderboard: g.hideFromLeaderboard,
-      watchSecondsDelta: acceptedDelta,
-      xpDelta: xpGained,
-      completedDelta,
-      now,
-    }),
-  ]);
+  // Optimistic concurrency lock on lastWatchSyncAt prevents parallel request race-condition farming
+  const syncFilter = prevSyncAt
+    ? { email, 'gamification.lastWatchSyncAt': prevSyncAt }
+    : { email, 'gamification.lastWatchSyncAt': { $exists: false } };
+
+  const updateRes = await users.updateOne(syncFilter, updateDoc);
+  if (updateRes.modifiedCount === 0) {
+    return { newlyUnlocked: [], xpGained: 0, raceSkipped: true };
+  }
+
+  await upsertLeaderboardBuckets(db, {
+    userEmail: email,
+    userName: userDoc.name || email.split('@')[0],
+    isAdmin,
+    equippedTitleId: g.equippedTitleId,
+    equippedFrameId: g.equippedFrameId || null,
+    avatarUrl: userDoc.avatarUrl || null,
+    hideFromLeaderboard: g.hideFromLeaderboard,
+    watchSecondsDelta: acceptedDelta,
+    xpDelta: xpGained,
+    completedDelta,
+    now,
+  });
 
   return {
     newlyUnlocked,

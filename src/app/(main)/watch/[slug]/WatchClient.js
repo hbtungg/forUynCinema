@@ -106,6 +106,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const historyTimerRef = useRef(null);
   const playbackRef = useRef({});
   const lastProgressPosRef = useRef(null);
+  const lastProgressWallMsRef = useRef(null);
   const watchedAccumulatorRef = useRef(0);
   const lastSavedSignatureRef = useRef("");
   const [resumeHistory, setResumeHistory] = useState(null);
@@ -115,17 +116,25 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   const handleProgress = useCallback((progress) => {
     const pos = Number(progress?.positionSeconds);
+    const nowMs = Date.now();
     if (Number.isFinite(pos) && pos >= 0) {
       const prev = lastProgressPosRef.current;
-      if (prev !== null) {
+      const prevWallMs = lastProgressWallMsRef.current;
+      if (!progress?.isPaused && prev !== null && prevWallMs !== null) {
         const diff = pos - prev;
-        if (diff > 0 && diff <= 6) {
-          watchedAccumulatorRef.current += diff;
+        const wallElapsedSec = Math.max(0, (nowMs - prevWallMs) / 1000);
+        if (diff > 0 && diff <= 6 && wallElapsedSec > 0) {
+          // Bound accumulated watch time to wall-clock elapsed time (prevents +5s scrub / 2x-16x speed inflation)
+          watchedAccumulatorRef.current += Math.min(diff, wallElapsedSec * 1.15);
         }
       }
       lastProgressPosRef.current = pos;
+      lastProgressWallMsRef.current = nowMs;
     }
-    playbackRef.current = progress;
+    playbackRef.current = {
+      positionSeconds: progress?.positionSeconds,
+      durationSeconds: progress?.durationSeconds,
+    };
   }, []);
 
   const currentEpisodes = useMemo(() => servers[selectedServer]?.items || [], [servers, selectedServer]);
@@ -163,6 +172,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   useEffect(() => {
     playbackRef.current = {};
     lastProgressPosRef.current = null;
+    lastProgressWallMsRef.current = null;
   }, [currentEp?.name, currentEp?.m3u8, currentEp?.embed]);
 
   const getPreviousSelection = useEffectEvent(() => ({

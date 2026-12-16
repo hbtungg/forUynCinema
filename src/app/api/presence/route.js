@@ -2,6 +2,7 @@ import { getDb } from "@/lib/mongodb";
 import { requireUserEmail, apiError } from "@/lib/userApi";
 import { requireAdmin } from "@/lib/adminApi";
 import { recordDailyVisitStreak } from "@/lib/gamificationServer";
+import { checkMemoryRateLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
@@ -99,8 +100,16 @@ export async function POST(req) {
         newlyUnlocked: streakResult?.newlyUnlocked || [],
       });
     } else {
+      const rate = checkMemoryRateLimit({
+        key: `presence:offline:${userEmail}`,
+        limit: 6,
+        windowMs: 60 * 1000,
+      });
+      if (!rate.allowed) {
+        return NextResponse.json({ success: true, throttled: true });
+      }
       await db.collection("users").updateOne(
-        { email: userEmail },
+        { email: userEmail, isOnline: { $ne: false } },
         {
           $set: {
             isOnline: false,

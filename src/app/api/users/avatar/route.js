@@ -146,6 +146,17 @@ export async function DELETE(request) {
     const email = user.email.trim().toLowerCase();
 
     const db = await getDb();
+    const rate = await checkDbRateLimit(db, {
+      key: `avatar:delete:${email}`,
+      limit: AVATAR_UPLOAD_RATE_LIMIT,
+      windowMs: AVATAR_UPLOAD_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
     await Promise.all([
       db.collection('users').updateOne(
         { email },
