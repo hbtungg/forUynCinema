@@ -39,6 +39,7 @@ import CinemaPassportCard from '@/components/CinemaPassportCard';
 import AccountCosmeticsTab from '@/components/account/AccountCosmeticsTab';
 import AccountAchievementsTab from '@/components/account/AccountAchievementsTab';
 import AccountSettingsTab from '@/components/account/AccountSettingsTab';
+import BlogPageClient from '@/components/blog/BlogPageClient';
 import { ACHIEVEMENTS, AVATAR_FRAMES, TITLES, formatWatchDuration } from '@/lib/gamification';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -46,6 +47,7 @@ const ALLOWED_AVATAR_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'i
 
 const ACCOUNT_TABS = [
   { value: 'overview', label: 'Tổng quan', icon: <LayoutGrid className="size-3.5" aria-hidden="true" /> },
+  { value: 'blog', label: 'Blog 360°', icon: <BookOpen className="size-3.5" aria-hidden="true" /> },
   { value: 'cosmetics', label: 'Trang bị', icon: <Sparkles className="size-3.5" aria-hidden="true" /> },
   { value: 'achievements', label: 'Thành tựu', icon: <Crown className="size-3.5" aria-hidden="true" /> },
   { value: 'settings', label: 'Cài đặt', icon: <Settings className="size-3.5" aria-hidden="true" /> },
@@ -447,13 +449,13 @@ export default function AccountPage() {
                   <Link href="/leaderboard">Bảng xếp hạng</Link>
                 </ThemeButton>
                 <ThemeButton
-                  asChild
                   size="sm"
                   material="tinted"
                   className="bg-sky-500/20 text-sky-400 dark:text-sky-200 border border-sky-400/35 xl:col-span-2 xl:w-full justify-center"
                   icon={<BookOpen className="size-4" />}
+                  onClick={() => setActiveTab('blog')}
                 >
-                  <Link href={`/blog/${encodeURIComponent(displayName)}`}>Blog 360° của tôi</Link>
+                  Blog 360° của tôi
                 </ThemeButton>
                 <ThemeButton
                   size="sm"
@@ -602,6 +604,10 @@ export default function AccountPage() {
                 </ThemeButton>
               </section>
             </div>
+          )}
+
+          {activeTab === 'blog' && (
+            <BlogPageClient username={displayName} embedded />
           )}
 
           {activeTab === 'cosmetics' && (

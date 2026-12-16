@@ -14,7 +14,7 @@ import EntryCard from './EntryCard';
 import EntryEditor from './EntryEditor';
 import ThemeCustomizer from './ThemeCustomizer';
 
-export default function BlogPageClient({ username }) {
+export default function BlogPageClient({ username, embedded = false }) {
   const [data, setData] = useState(null);
   const [loadedKey, setLoadedKey] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
@@ -79,12 +79,13 @@ export default function BlogPageClient({ username }) {
   }, [encodedUsername, page, category, requestKey]);
 
   useEffect(() => {
+    if (embedded) return;
     if (data?.blog?.blogTitle) {
       document.title = `${data.blog.blogTitle} - 360° Blog | Uynflix`;
     } else if (notFound) {
       document.title = 'Không tìm thấy Blog - Uynflix';
     }
-  }, [data?.blog?.blogTitle, notFound]);
+  }, [data?.blog?.blogTitle, notFound, embedded]);
 
   // Increment hit counter once per browser session for visitors (non-owner)
   useEffect(() => {
@@ -210,6 +211,7 @@ export default function BlogPageClient({ username }) {
   if (notFound) {
     return (
       <BlogShell
+        embedded={embedded}
         theme={DEFAULT_BLOG_THEME}
         header={
           <div
@@ -259,6 +261,7 @@ export default function BlogPageClient({ username }) {
   if (loading && !data) {
     return (
       <BlogShell
+        embedded={embedded}
         theme={DEFAULT_BLOG_THEME}
         header={
           <div
@@ -301,6 +304,7 @@ export default function BlogPageClient({ username }) {
   if (error && !data) {
     return (
       <BlogShell
+        embedded={embedded}
         theme={DEFAULT_BLOG_THEME}
         header={null}
         sidebar={null}
@@ -332,12 +336,14 @@ export default function BlogPageClient({ username }) {
 
   return (
     <BlogShell
+      embedded={embedded}
       theme={activeTheme}
       header={
         <BlogHeader
           blog={{ ...data.blog, theme: activeTheme }}
           owner={data.owner}
           isOwner={data.isOwner}
+          embedded={embedded}
           onOpenEditor={() => {
             setEditingEntry(null);
             setEditorOpen(true);

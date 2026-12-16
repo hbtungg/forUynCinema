@@ -141,26 +141,46 @@ export default function ThemeCustomizer({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {BLOG_PRESET_LIST.map((preset) => {
                 const active = theme.preset === preset.id;
+                const isSync = Boolean(preset.syncWithAppTheme);
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => applyPreset(preset)}
-                    className="flex items-center gap-2.5 p-2 text-left rounded-[2px] cursor-pointer transition-opacity hover:opacity-90"
-                    style={{
-                      backgroundColor: preset.theme.moduleBgColor,
-                      color: preset.theme.textColor,
-                      borderWidth: active ? '2px' : '1px',
-                      borderStyle: preset.theme.borderStyle,
-                      borderColor: active ? preset.theme.titleBarBgColor : preset.theme.borderColor,
-                    }}
+                    className={`flex items-center gap-2.5 p-2 text-left rounded-[2px] cursor-pointer transition-opacity hover:opacity-90 ${
+                      isSync ? 'sm:col-span-2' : ''
+                    }`}
+                    style={
+                      isSync
+                        ? {
+                            backgroundColor: 'var(--theme-surface)',
+                            color: 'var(--theme-text)',
+                            borderWidth: active ? '2px' : '1px',
+                            borderStyle: 'solid',
+                            borderColor: active ? 'var(--theme-accent)' : 'var(--theme-border-strong)',
+                          }
+                        : {
+                            backgroundColor: preset.theme.moduleBgColor,
+                            color: preset.theme.textColor,
+                            borderWidth: active ? '2px' : '1px',
+                            borderStyle: preset.theme.borderStyle,
+                            borderColor: active ? preset.theme.titleBarBgColor : preset.theme.borderColor,
+                          }
+                    }
                   >
                     <span
                       className="size-7 shrink-0 rounded-[2px] border"
-                      style={{
-                        backgroundColor: preset.theme.titleBarBgColor,
-                        borderColor: preset.theme.borderColor,
-                      }}
+                      style={
+                        isSync
+                          ? {
+                              backgroundColor: 'var(--theme-accent)',
+                              borderColor: 'var(--theme-border-strong)',
+                            }
+                          : {
+                              backgroundColor: preset.theme.titleBarBgColor,
+                              borderColor: preset.theme.borderColor,
+                            }
+                      }
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold text-[12px] truncate">{preset.label}</span>

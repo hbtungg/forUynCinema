@@ -1,16 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Paintbrush, PenSquare } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Paintbrush, PenSquare } from 'lucide-react';
 
 export default function BlogHeader({
   blog,
   owner,
   isOwner,
+  embedded = false,
   onOpenEditor,
   onOpenCustomizer,
 }) {
   const bannerUrl = blog?.theme?.headerBannerUrl || '';
+  const publicPath = `/blog/${encodeURIComponent(blog?.slug || owner?.name || '')}`;
 
   return (
     <div className="space-y-2.5">
@@ -25,18 +27,31 @@ export default function BlogHeader({
         }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <Link
-            href="/home"
-            className="inline-flex items-center gap-1 font-bold hover:underline"
-            style={{ color: 'var(--blog-link)' }}
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Quay lại Uynflix
-          </Link>
-          <span className="opacity-45">|</span>
-          <span className="truncate opacity-75 text-[11px]">
-            360° Blog · /blog/{blog?.slug || owner?.name}
-          </span>
+          {embedded ? (
+            <Link
+              href={publicPath}
+              className="inline-flex items-center gap-1 font-bold hover:underline"
+              style={{ color: 'var(--blog-link)' }}
+            >
+              <ExternalLink className="size-3.5" aria-hidden="true" />
+              Link công khai: /blog/{blog?.slug || owner?.name}
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-1 font-bold hover:underline"
+                style={{ color: 'var(--blog-link)' }}
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                Về Hồ sơ
+              </Link>
+              <span className="opacity-45">|</span>
+              <span className="truncate opacity-75 text-[11px]">
+                360° Blog · /blog/{blog?.slug || owner?.name}
+              </span>
+            </>
+          )}
         </div>
 
         {isOwner && (

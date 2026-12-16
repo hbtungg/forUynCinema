@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserEmail } from '@/lib/userApi';
 import { checkMemoryRateLimit } from '@/lib/rateLimit';
@@ -94,6 +95,54 @@ export async function PATCH(request) {
       .updateMany({ userEmail: email, read: { $ne: true } }, { $set: { read: true } });
 
     return NextResponse.json({ success: true }, { headers: PRIVATE_NO_STORE });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const email = await requireUserEmail(request);
+    const rate = checkMemoryRateLimit({
+      key: `notifications:delete:${email}`,
+      limit: 30,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const body = await request.json().catch(() => null);
+    const id = (typeof body?.id === 'string' ? body.id : searchParams.get('id') || '').trim();
+    const deleteAll = body?.all === true || searchParams.get('all') === '1';
+
+    const db = await getDb();
+    const col = db.collection('user_notifications');
+
+    if (deleteAll) {
+      const result = await col.deleteMany({ userEmail: email });
+      return NextResponse.json(
+        { success: true, deletedCount: result.deletedCount || 0 },
+        { headers: PRIVATE_NO_STORE }
+      );
+    }
+
+    if (!id || !ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { error: 'Mã thông báo không hợp lệ.' },
+        { status: 400, headers: PRIVATE_NO_STORE }
+      );
+    }
+
+    const result = await col.deleteOne({ _id: new ObjectId(id), userEmail: email });
+    return NextResponse.json(
+      { success: true, deletedCount: result.deletedCount || 0 },
+      { headers: PRIVATE_NO_STORE }
+    );
   } catch (error) {
     return apiError(error);
   }

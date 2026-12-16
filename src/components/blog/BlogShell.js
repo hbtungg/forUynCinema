@@ -45,25 +45,49 @@ export function BlogModuleBox({ title, rightSlot = null, children, className = '
  * - Classic 2-column layout: 260px sidebar (left) + ~680px main column (right), 1-col on mobile
  * - Theme controlled purely via local CSS variables (never affects rest of Uynflix)
  */
-export default function BlogShell({ theme, header, sidebar, main, footer = null }) {
+export default function BlogShell({
+  theme,
+  header,
+  sidebar,
+  main,
+  footer = null,
+  embedded = false,
+}) {
   const t = normalizeBlogTheme(theme);
-  const fontCss = BLOG_FONT_MAP[t.fontFamily]?.cssValue || BLOG_FONT_MAP.tahoma.cssValue;
+  const isSynced = t.preset === 'uynflix-sync';
+  const fontCss = BLOG_FONT_MAP[t.fontFamily]?.cssValue || BLOG_FONT_MAP.system.cssValue;
 
-  const cssVars = {
-    '--blog-page-bg': t.pageBgColor,
-    '--blog-box-bg': t.moduleBgColor,
-    '--blog-titlebar-bg': t.titleBarBgColor,
-    '--blog-titlebar-text': t.titleBarTextColor,
-    '--blog-text': t.textColor,
-    '--blog-link': t.linkColor,
-    '--blog-border': t.borderColor,
-    '--blog-border-style': t.borderStyle,
-    '--blog-font': fontCss,
-  };
+  const cssVars = isSynced
+    ? {
+        '--blog-page-bg': 'var(--theme-surface-container)',
+        '--blog-box-bg': 'var(--theme-surface)',
+        '--blog-titlebar-bg': 'var(--theme-surface-elevated)',
+        '--blog-titlebar-text': 'var(--theme-text)',
+        '--blog-text': 'var(--theme-text)',
+        '--blog-link': 'var(--theme-accent)',
+        '--blog-border': 'var(--theme-border-strong)',
+        '--blog-border-style': t.borderStyle,
+        '--blog-font': fontCss,
+      }
+    : {
+        '--blog-page-bg': t.pageBgColor,
+        '--blog-box-bg': t.moduleBgColor,
+        '--blog-titlebar-bg': t.titleBarBgColor,
+        '--blog-titlebar-text': t.titleBarTextColor,
+        '--blog-text': t.textColor,
+        '--blog-link': t.linkColor,
+        '--blog-border': t.borderColor,
+        '--blog-border-style': t.borderStyle,
+        '--blog-font': fontCss,
+      };
 
   return (
     <div
-      className="min-h-dvh w-full py-3 px-2.5 sm:px-4 sm:py-5"
+      className={
+        embedded
+          ? 'w-full rounded-[var(--theme-radius-card)] p-3 sm:p-4 overflow-hidden'
+          : 'mx-auto w-full max-w-[1100px] my-2 md:my-4 rounded-[var(--theme-radius-card)] p-3 sm:p-5 overflow-hidden'
+      }
       style={{
         ...cssVars,
         backgroundColor: 'var(--blog-page-bg)',
@@ -74,12 +98,15 @@ export default function BlogShell({ theme, header, sidebar, main, footer = null 
         fontFamily: 'var(--blog-font)',
         fontSize: '13px',
         lineHeight: 1.55,
+        borderWidth: '1px',
+        borderStyle: 'var(--blog-border-style)',
+        borderColor: 'var(--blog-border)',
       }}
     >
       <div className="mx-auto w-full max-w-[960px] space-y-3">
         {header}
 
-        <div className="grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] gap-3 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-3 items-start">
           <aside className="space-y-3 min-w-0">{sidebar}</aside>
           <main className="space-y-3 min-w-0">{main}</main>
         </div>

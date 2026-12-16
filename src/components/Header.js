@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Gift, Heart, User } from 'lucide-react';
+import { Bell, Gift, Heart, Trash2, User, X } from 'lucide-react';
 import SearchBox from './SearchBox';
 import UserMenu from './UserMenu';
 import BrandLogo from './BrandLogo';
@@ -150,6 +150,49 @@ function Header() {
       // Ignore
     }
   }, [unreadCount, status]);
+
+  const handleDeleteNotification = useCallback(
+    async (notifId) => {
+      if (!notifId || status !== 'authenticated') return;
+      const previous = notifications;
+      const next = previous.filter((n) => n.id !== notifId);
+      setNotifications(next);
+      setUnreadCount(next.filter((n) => !n.read).length);
+      try {
+        const res = await fetch('/api/notifications', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: notifId }),
+        });
+        if (!res.ok) throw new Error('Delete failed');
+      } catch {
+        setNotifications(previous);
+        setUnreadCount(previous.filter((n) => !n.read).length);
+        toast('Không thể xóa thông báo lúc này.');
+      }
+    },
+    [notifications, status]
+  );
+
+  const handleClearAllNotifications = useCallback(async () => {
+    if (notifications.length === 0 || status !== 'authenticated') return;
+    const previous = notifications;
+    setNotifications([]);
+    setUnreadCount(0);
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ all: true }),
+      });
+      if (!res.ok) throw new Error('Clear all failed');
+      toast('Đã xóa tất cả thông báo.');
+    } catch {
+      setNotifications(previous);
+      setUnreadCount(previous.filter((n) => !n.read).length);
+      toast('Không thể xóa tất cả thông báo lúc này.');
+    }
+  }, [notifications, status]);
 
   const handleClaimNoelGift = useCallback(async () => {
     if (claimingNoel) return;
@@ -316,15 +359,34 @@ function Header() {
 
               {notifications.length > 0 && (
                 <div className="border-t border-white/10 pt-2.5 space-y-2">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-400">
-                    Thông báo của bạn ({notifications.length})
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+                      Thông báo của bạn ({notifications.length})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleClearAllNotifications}
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="size-3" aria-hidden="true" />
+                      Xóa tất cả
+                    </button>
+                  </div>
                   <div className="space-y-2">
                     {notifications.slice(0, 8).map((notif) => (
                       <div
                         key={notif.id}
-                        className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5 space-y-1.5 text-xs"
+                        className="relative rounded-xl border border-white/10 bg-white/[0.04] p-2.5 pr-8 space-y-1.5 text-xs"
                       >
+                        <button
+                          type="button"
+                          aria-label="Xóa thông báo"
+                          title="Xóa thông báo"
+                          onClick={() => handleDeleteNotification(notif.id)}
+                          className="absolute top-2 right-2 inline-flex size-5 items-center justify-center rounded-md text-zinc-400 hover:bg-white/10 hover:text-rose-300 transition-colors cursor-pointer"
+                        >
+                          <X className="size-3" aria-hidden="true" />
+                        </button>
                         {notif.titleId && (
                           <div>
                             <TitleBadge titleId={notif.titleId} size="xs" />

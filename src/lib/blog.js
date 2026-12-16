@@ -19,6 +19,11 @@ export const BLOG_LIMITS = {
 
 export const BLOG_FONTS = [
   {
+    id: 'system',
+    label: 'Đồng bộ font Uynflix (Mặc định)',
+    cssValue: 'var(--theme-font-body)',
+  },
+  {
     id: 'tahoma',
     label: 'Tahoma / Verdana (Cổ điển)',
     cssValue: 'Tahoma, Verdana, "Segoe UI", Arial, sans-serif',
@@ -43,6 +48,26 @@ export const BLOG_BORDER_STYLES = [
 ];
 
 export const BLOG_PRESETS = {
+  'uynflix-sync': {
+    id: 'uynflix-sync',
+    label: 'Đồng bộ giao diện Uynflix',
+    description: 'Tự động đổi màu theo theme Uynflix bạn đang dùng',
+    syncWithAppTheme: true,
+    theme: {
+      preset: 'uynflix-sync',
+      headerBannerUrl: '',
+      pageBgColor: '#121212',
+      pageBgImageUrl: '',
+      moduleBgColor: '#0B0B0B',
+      titleBarBgColor: '#1C1C1C',
+      titleBarTextColor: '#FFFFFF',
+      textColor: '#FFFFFF',
+      linkColor: '#E8E8E8',
+      borderColor: '#3A3A3A',
+      borderStyle: 'solid',
+      fontFamily: 'system',
+    },
+  },
   'yahoo-classic': {
     id: 'yahoo-classic',
     label: 'Yahoo Classic Blue',
@@ -123,7 +148,7 @@ export const BLOG_PRESETS = {
 
 export const BLOG_PRESET_LIST = Object.values(BLOG_PRESETS);
 
-export const DEFAULT_BLOG_THEME = { ...BLOG_PRESETS['yahoo-classic'].theme };
+export const DEFAULT_BLOG_THEME = { ...BLOG_PRESETS['uynflix-sync'].theme };
 
 export const BLOG_MOODS = [
   { id: 'happy', label: 'Vui vẻ', emoji: '😊' },
@@ -191,7 +216,7 @@ export function normalizeBlogTheme(rawTheme = {}) {
   const presetId =
     typeof source.preset === 'string' && (BLOG_PRESETS[source.preset] || source.preset === 'custom')
       ? source.preset
-      : 'yahoo-classic';
+      : 'uynflix-sync';
   const base = BLOG_PRESETS[presetId]?.theme || DEFAULT_BLOG_THEME;
 
   return {
