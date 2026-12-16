@@ -22,7 +22,8 @@ const FIRST_SYNC_MAX_DELTA_SEC = 45; // cap first sync after idle >= 3 min
 const MAX_DAILY_WATCH_SECONDS = 14 * 3600; // cap at 14h/day
 const MAX_DAILY_COMPLETIONS = 25; // cap completed episodes/day to prevent farming
 const COMPLETION_RATIO = 0.85;
-const MIN_COMPLETION_DURATION_SEC = 120;
+const MIN_COMPLETION_DURATION_SEC = 180;
+const MIN_EPISODE_WATCH_FOR_COMPLETION_MIN = 120; // minimum 2 min real watch time even for short episodes
 const MIN_EPISODE_WATCH_FOR_COMPLETION_CAP = 300; // require up to 5 min real watch time before completion
 const MAX_RECENT_EPISODE_WATCH_TRACKED = 5;
 const XP_PER_MINUTE = 1;
@@ -88,6 +89,33 @@ function normalizeGamification(raw) {
 
 function isUserAdminDoc(userDoc, email) {
   return userDoc?.role === 'admin' || isBootstrapAdminEmail(email);
+}
+
+function formatGrantedBy(raw) {
+  const text = String(raw || '').trim();
+  if (!text || text.includes('@')) return 'Admin';
+  return text.slice(0, 60);
+}
+
+async function claimAchievementsAtomically(users, email, candidateUnlocked, now) {
+  const claimedUnlocked = [];
+  let claimedBonusXp = 0;
+
+  for (const ach of candidateUnlocked) {
+    const claimRes = await users.updateOne(
+      { email, 'gamification.achievements.id': { $ne: ach.id } },
+      {
+        $push: { 'gamification.achievements': { id: ach.id, unlockedAt: now.toISOString() } },
+        $inc: { 'gamification.xp': ach.xp },
+      }
+    );
+    if (claimRes.modifiedCount === 1) {
+      claimedUnlocked.push(ach);
+      claimedBonusXp += ach.xp;
+    }
+  }
+
+  return { claimedUnlocked, claimedBonusXp };
 }
 
 function evaluateAchievements(g, now) {
@@ -289,7 +317,10 @@ export async function recordWatchProgress(db, {
   }
 
   const minWatchForCompletion = Number.isFinite(durationSeconds) && durationSeconds > 0
-    ? Math.min(MIN_EPISODE_WATCH_FOR_COMPLETION_CAP, Math.max(60, Math.floor(durationSeconds * 0.4)))
+    ? Math.min(
+        MIN_EPISODE_WATCH_FOR_COMPLETION_CAP,
+        Math.max(MIN_EPISODE_WATCH_FOR_COMPLETION_MIN, Math.floor(durationSeconds * 0.4))
+      )
     : MIN_EPISODE_WATCH_FOR_COMPLETION_CAP;
   const canCompleteNow =
     isCompletedNow &&
@@ -368,15 +399,13 @@ export async function recordWatchProgress(db, {
     }
   }
 
-  const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
-  xpGained += bonusXp;
+  const { newlyUnlocked: candidateUnlocked } = evaluateAchievements(g, now);
 
   // Auto-equip admin sovereign if admin has no title equipped yet
   if (isAdmin && !g.equippedTitleId) {
     g.equippedTitleId = 'admin_sovereign';
   }
 
-  const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
   const setFields = {
     'gamification.dailyWatchDate': g.dailyWatchDate,
     'gamification.dailyCompletionsDate': g.dailyCompletionsDate,
@@ -424,9 +453,6 @@ export async function recordWatchProgress(db, {
     },
   };
   if (Object.keys(incFields).length > 0) updateDoc.$inc = incFields;
-  if (newAchDocs.length > 0) {
-    updateDoc.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
-  }
 
   // Optimistic concurrency lock on lastWatchSyncAt prevents parallel request race-condition farming
   const syncFilter = prevSyncAt
@@ -438,6 +464,14 @@ export async function recordWatchProgress(db, {
     return { newlyUnlocked: [], xpGained: 0, raceSkipped: true };
   }
 
+  const { claimedUnlocked, claimedBonusXp } = await claimAchievementsAtomically(
+    users,
+    email,
+    candidateUnlocked,
+    now
+  );
+  const totalXpGained = xpGained + claimedBonusXp;
+
   await upsertLeaderboardBuckets(db, {
     userEmail: email,
     userName: userDoc.name || email.split('@')[0],
@@ -447,15 +481,15 @@ export async function recordWatchProgress(db, {
     avatarUrl: userDoc.avatarUrl || null,
     hideFromLeaderboard: g.hideFromLeaderboard,
     watchSecondsDelta: acceptedDelta,
-    xpDelta: xpGained,
+    xpDelta: totalXpGained,
     completedDelta,
     now,
   });
 
   return {
-    newlyUnlocked,
-    xpGained,
-    level: computeLevelInfo(g.xp).level,
+    newlyUnlocked: claimedUnlocked,
+    xpGained: totalXpGained,
+    level: computeLevelInfo((Number(userDoc.gamification?.xp) || 0) + totalXpGained).level,
     currentStreak: g.currentStreak,
   };
 }
@@ -499,14 +533,12 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
   const streakXp = XP_PER_STREAK_DAY * xpMultiplier;
   g.xp += streakXp;
 
-  const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
-  const totalXpGained = streakXp + bonusXp;
+  const { newlyUnlocked: candidateUnlocked } = evaluateAchievements(g, now);
 
   if (isAdmin && !g.equippedTitleId) {
     g.equippedTitleId = 'admin_sovereign';
   }
 
-  const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
   const setFields = {
     'gamification.lastWatchDate': todayKey,
     'gamification.currentStreak': g.currentStreak,
@@ -516,12 +548,9 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
   }
   const updateDoc = {
     $set: setFields,
-    $inc: { 'gamification.xp': totalXpGained },
+    $inc: { 'gamification.xp': streakXp },
     $max: { 'gamification.longestStreak': g.longestStreak },
   };
-  if (newAchDocs.length > 0) {
-    updateDoc.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
-  }
 
   const updateRes = await users.updateOne(
     { email, 'gamification.lastWatchDate': { $ne: todayKey } },
@@ -530,6 +559,14 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
   if (updateRes.modifiedCount === 0) {
     return { streakUpdated: false, newlyUnlocked: [] };
   }
+
+  const { claimedUnlocked, claimedBonusXp } = await claimAchievementsAtomically(
+    users,
+    email,
+    candidateUnlocked,
+    now
+  );
+  const totalXpGained = streakXp + claimedBonusXp;
 
   await upsertLeaderboardBuckets(db, {
     userEmail: email,
@@ -543,7 +580,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
     now,
   });
 
-  if (newlyUnlocked.length > 0) {
+  if (claimedUnlocked.length > 0) {
     globalThis._uynLeaderboardCache.clear();
   }
 
@@ -551,7 +588,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
     streakUpdated: true,
     currentStreak: g.currentStreak,
     xpGained: totalXpGained,
-    newlyUnlocked,
+    newlyUnlocked: claimedUnlocked,
   };
 }
 
@@ -565,82 +602,64 @@ export async function recordWatchPartyEvent(db, {
   if (!email) return { newlyUnlocked: [], equippedTitleId: null, isAdmin: false };
 
   const users = db.collection('users');
-  const userDoc = await users.findOne(
-    { email },
-    { projection: { name: 1, role: 1, avatarUrl: 1, gamification: 1 } }
-  );
+  const projection = { name: 1, role: 1, avatarUrl: 1, gamification: 1 };
+  const statUpdate = {};
+
+  if (type === 'create_room') {
+    statUpdate.$inc = { 'gamification.roomsHosted': 1 };
+  } else if (type === 'chat_message') {
+    statUpdate.$inc = { 'gamification.chatMessagesSent': 1 };
+  } else if (type === 'crowd_join') {
+    const count = Math.max(1, Math.floor(Number(viewerCount) || 1));
+    statUpdate.$max = { 'gamification.maxPartySize': count };
+  }
+
+  // Atomically update counter first and read post-update snapshot to prevent stale reads
+  const userDoc = Object.keys(statUpdate).length > 0
+    ? await users.findOneAndUpdate(
+        { email },
+        statUpdate,
+        { returnDocument: 'after', projection }
+      )
+    : await users.findOne({ email }, { projection });
+
   if (!userDoc) return { newlyUnlocked: [], equippedTitleId: null, isAdmin: false };
 
   const isAdmin = isUserAdminDoc(userDoc, email);
   const g = normalizeGamification(userDoc.gamification);
-  let dirty = false;
 
-  if (type === 'create_room') {
-    g.roomsHosted += 1;
-    dirty = true;
-  } else if (type === 'chat_message') {
-    g.chatMessagesSent += 1;
-    dirty = true;
-  } else if (type === 'crowd_join') {
-    const count = Math.max(1, Math.floor(Number(viewerCount) || 1));
-    if (count > g.maxPartySize) {
-      g.maxPartySize = count;
-      dirty = true;
-    }
-  }
-
-  if (isAdmin && !g.equippedTitleId) {
+  if (isAdmin && !userDoc.gamification?.equippedTitleId) {
     g.equippedTitleId = 'admin_sovereign';
-    dirty = true;
+    await users.updateOne(
+      { email, 'gamification.equippedTitleId': { $in: [null, ''] } },
+      { $set: { 'gamification.equippedTitleId': 'admin_sovereign' } }
+    );
   }
 
-  if (!dirty) {
-    return {
-      newlyUnlocked: [],
-      equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+  const { newlyUnlocked: candidateUnlocked } = evaluateAchievements(g, now);
+  const { claimedUnlocked, claimedBonusXp } = await claimAchievementsAtomically(
+    users,
+    email,
+    candidateUnlocked,
+    now
+  );
+
+  if (claimedBonusXp > 0) {
+    await upsertLeaderboardBuckets(db, {
+      userEmail: email,
+      userName: userDoc.name || email.split('@')[0],
+      isAdmin,
+      equippedTitleId: g.equippedTitleId,
       equippedFrameId: g.equippedFrameId || null,
       avatarUrl: userDoc.avatarUrl || null,
-      isAdmin,
-    };
+      hideFromLeaderboard: g.hideFromLeaderboard,
+      xpDelta: claimedBonusXp,
+      now,
+    });
   }
-
-  const { newlyUnlocked, bonusXp } = evaluateAchievements(g, now);
-  const newAchDocs = newlyUnlocked.map((a) => ({ id: a.id, unlockedAt: now.toISOString() }));
-  const wpUpdate = {};
-  const wpInc = {};
-  if (type === 'create_room') wpInc['gamification.roomsHosted'] = 1;
-  if (type === 'chat_message') wpInc['gamification.chatMessagesSent'] = 1;
-  if (bonusXp > 0) wpInc['gamification.xp'] = bonusXp;
-  if (Object.keys(wpInc).length > 0) wpUpdate.$inc = wpInc;
-  if (type === 'crowd_join') {
-    wpUpdate.$max = { 'gamification.maxPartySize': g.maxPartySize };
-  }
-  if (isAdmin && !userDoc.gamification?.equippedTitleId) {
-    wpUpdate.$set = { 'gamification.equippedTitleId': g.equippedTitleId };
-  }
-  if (newAchDocs.length > 0) {
-    wpUpdate.$addToSet = { 'gamification.achievements': { $each: newAchDocs } };
-  }
-
-  await Promise.all([
-    Object.keys(wpUpdate).length > 0 ? users.updateOne({ email }, wpUpdate) : Promise.resolve(),
-    bonusXp > 0
-      ? upsertLeaderboardBuckets(db, {
-          userEmail: email,
-          userName: userDoc.name || email.split('@')[0],
-          isAdmin,
-          equippedTitleId: g.equippedTitleId,
-          equippedFrameId: g.equippedFrameId || null,
-          avatarUrl: userDoc.avatarUrl || null,
-          hideFromLeaderboard: g.hideFromLeaderboard,
-          xpDelta: bonusXp,
-          now,
-        })
-      : Promise.resolve(),
-  ]);
 
   return {
-    newlyUnlocked,
+    newlyUnlocked: claimedUnlocked,
     equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
     equippedFrameId: g.equippedFrameId || null,
     avatarUrl: userDoc.avatarUrl || null,
@@ -949,7 +968,7 @@ export async function grantOrRevokeLimitedTitle(
           message:
             customMsg ||
             `Chúc mừng! Admin vừa trao tặng bạn danh hiệu Limited "${title.label}".`,
-          grantedBy: grantedBy || 'Admin',
+          grantedBy: formatGrantedBy(grantedBy),
           read: false,
           createdAt: now,
         })
@@ -1038,8 +1057,9 @@ export async function claimNoelDailyGift(db, userEmail) {
   });
   globalThis._uynLeaderboardCache.clear();
 
+  const specialNoelEmail = (process.env.NOEL_SPECIAL_EMAIL || '').trim().toLowerCase();
   const wish =
-    email === 'thuuyen009900@gmail.com'
+    specialNoelEmail && email === specialNoelEmail
       ? '💖 Giáng Sinh an lành nha vợ iu của anh! Anh iu vk nhấttt trên đời 🎄✨'
       : NOEL_WISHES[Math.floor(Math.random() * NOEL_WISHES.length)];
 
@@ -1114,7 +1134,7 @@ export async function grantOrRevokeLimitedFrame(
           message:
             customMsg ||
             `Chúc mừng! Admin vừa trao tặng bạn Khung Avatar Limited "${frame.label}".`,
-          grantedBy: grantedBy || 'Admin',
+          grantedBy: formatGrantedBy(grantedBy),
           read: false,
           createdAt: now,
         })

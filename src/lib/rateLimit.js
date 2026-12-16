@@ -3,12 +3,18 @@ const memoryBuckets = new Map();
 
 export function getClientIp(req) {
   if (!req?.headers?.get) return 'unknown';
-  const candidates = [
-    req.headers.get('x-vercel-forwarded-for'),
-    req.headers.get('x-forwarded-for'),
-    req.headers.get('x-real-ip'),
-    req.headers.get('cf-connecting-ip'),
-  ];
+  const isVercel = process.env.VERCEL === '1';
+  const candidates = isVercel
+    ? [
+        req.headers.get('x-vercel-forwarded-for'),
+        req.headers.get('x-real-ip'),
+      ]
+    : [
+        req.headers.get('x-vercel-forwarded-for'),
+        req.headers.get('x-forwarded-for'),
+        req.headers.get('x-real-ip'),
+        req.headers.get('cf-connecting-ip'),
+      ];
 
   for (const raw of candidates) {
     if (typeof raw !== 'string' || !raw.trim()) continue;
@@ -18,6 +24,55 @@ export function getClientIp(req) {
     }
   }
   return 'unknown';
+}
+
+export function isBodyTooLarge(req, maxBytes = 32768) {
+  const rawLen = req?.headers?.get?.('content-length');
+  if (!rawLen) return false;
+  const len = Number(rawLen);
+  return Number.isFinite(len) && len > maxBytes;
+}
+
+export async function readJsonWithLimit(req, maxBytes = 32768) {
+  if (isBodyTooLarge(req, maxBytes)) {
+    return { tooLarge: true, invalid: false, data: null };
+  }
+
+  let text;
+  try {
+    if (req.body && typeof req.body.getReader === 'function') {
+      const reader = req.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel().catch(() => {});
+            return { tooLarge: true, invalid: false, data: null };
+          }
+          chunks.push(value);
+        }
+      }
+      text = Buffer.concat(chunks.map((c) => Buffer.from(c.buffer, c.byteOffset, c.byteLength))).toString('utf8');
+    } else {
+      text = await req.text();
+      if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+        return { tooLarge: true, invalid: false, data: null };
+      }
+    }
+  } catch {
+    return { tooLarge: false, invalid: true, data: null };
+  }
+
+  try {
+    const data = JSON.parse(text);
+    return { tooLarge: false, invalid: false, data };
+  } catch {
+    return { tooLarge: false, invalid: true, data: null };
+  }
 }
 
 function pruneMemoryBuckets(now) {
@@ -70,13 +125,46 @@ export async function checkDbRateLimit(db, { key, limit, windowMs }) {
   const now = new Date(nowMs);
   const expiresAt = new Date(nowMs + windowMs);
 
-  try {
+  const runAtomicIncrement = async () => {
     const col = db.collection('rate_limits');
-    const updated = await col.findOneAndUpdate(
-      { _id: key, expiresAt: { $gt: now } },
-      { $inc: { count: 1 } },
-      { returnDocument: 'after' }
+    return col.findOneAndUpdate(
+      { _id: key },
+      [
+        {
+          $set: {
+            count: {
+              $cond: [
+                { $gt: [{ $ifNull: ['$expiresAt', new Date(0)] }, now] },
+                { $add: [{ $ifNull: ['$count', 0] }, 1] },
+                1,
+              ],
+            },
+            expiresAt: {
+              $cond: [
+                { $gt: [{ $ifNull: ['$expiresAt', new Date(0)] }, now] },
+                '$expiresAt',
+                expiresAt,
+              ],
+            },
+          },
+        },
+      ],
+      { upsert: true, returnDocument: 'after' }
     );
+  };
+
+  try {
+    let updated;
+    try {
+      updated = await runAtomicIncrement();
+    } catch (err) {
+      // Retry once if two concurrent upserts collide on initial _id insert
+      if (err?.code === 11000) {
+        updated = await runAtomicIncrement();
+      } else {
+        throw err;
+      }
+    }
 
     if (updated) {
       const resetAt = new Date(updated.expiresAt).getTime();
@@ -89,18 +177,7 @@ export async function checkDbRateLimit(db, { key, limit, windowMs }) {
       };
     }
 
-    await col.replaceOne(
-      { _id: key },
-      { _id: key, count: 1, expiresAt },
-      { upsert: true }
-    );
-
-    return {
-      allowed: true,
-      remaining: Math.max(0, limit - 1),
-      resetAt: expiresAt.getTime(),
-      retryAfterSec: Math.ceil(windowMs / 1000),
-    };
+    return checkMemoryRateLimit({ key, limit, windowMs });
   } catch {
     return checkMemoryRateLimit({ key, limit, windowMs });
   }

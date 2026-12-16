@@ -2,15 +2,28 @@ import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { isBootstrapAdminEmail } from '@/lib/auth';
+import { checkMemoryRateLimit, getClientIp } from '@/lib/rateLimit';
 import { ACHIEVEMENTS, computeLevelInfo, getVietnamDateKey, getVietnamYesterdayKey } from '@/lib/gamification';
 
 export const maxDuration = 10;
 
 export async function GET(request) {
   try {
+    const rate = checkMemoryRateLimit({
+      key: `public-profile:${getClientIp(request)}`,
+      limit: 30,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Quá nhiều yêu cầu, vui lòng thử lại sau.' },
+        { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
-    const id = (searchParams.get('id') || '').trim();
-    const name = (searchParams.get('name') || '').trim();
+    const id = (searchParams.get('id') || '').trim().slice(0, 64);
+    const name = (searchParams.get('name') || '').trim().slice(0, 80);
 
     if (!id && !name) {
       return NextResponse.json({ error: 'Thiếu thông tin người dùng' }, { status: 400 });
@@ -76,7 +89,17 @@ export async function GET(request) {
           isAdmin,
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,
-          levelInfo,
+          levelInfo: isHidden
+            ? {
+                level: 0,
+                rankName: 'Ẩn danh',
+                xp: 0,
+                currentLevelXp: 0,
+                nextLevelXp: 0,
+                progressPct: 0,
+                hidden: true,
+              }
+            : levelInfo,
           stats: isHidden
             ? {
                 totalWatchSeconds: 0,

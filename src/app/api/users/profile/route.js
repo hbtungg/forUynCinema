@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
-import { checkDbRateLimit } from '@/lib/rateLimit';
+import { checkDbRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import {
   LEADERBOARD_BUCKETS_COLLECTION,
   getVietnamMonthKey,
@@ -17,12 +17,14 @@ export async function PATCH(request) {
     const user = await requireUserSession(request);
     const email = user.email.trim().toLowerCase();
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
+    const parsed = await readJsonWithLimit(request, 8 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên quá lớn' }, { status: 413, headers: NO_STORE });
+    }
+    if (parsed.invalid) {
       return NextResponse.json({ error: 'Dữ liệu không hợp lệ' }, { status: 400, headers: NO_STORE });
     }
+    const body = parsed.data;
 
     if (typeof body?.name !== 'string') {
       return NextResponse.json({ error: 'Vui lòng nhập tên hiển thị' }, { status: 400, headers: NO_STORE });

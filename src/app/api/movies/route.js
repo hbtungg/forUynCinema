@@ -4,6 +4,7 @@ import { checkMemoryRateLimit, getClientIp } from '@/lib/rateLimit';
 export const runtime = 'edge';
 
 const ALLOWED_PATH_PREFIXES = ['films/', 'film/', 'the-loai', 'quoc-gia'];
+const ALLOWED_UPSTREAM_PARAMS = new Set(['page', 'keyword', 'sort_field', 'category', 'country', 'year', 'limit']);
 const PROXY_RATE_LIMIT = 60;
 const PROXY_RATE_WINDOW_MS = 60 * 1000;
 
@@ -69,8 +70,9 @@ export async function GET(request) {
   try {
     const upstreamUrl = new URL(`https://phim.nguonc.com/api/${path}`);
     searchParams.forEach((value, key) => {
-      if (key !== 'path') {
-        upstreamUrl.searchParams.set(key, value);
+      if (ALLOWED_UPSTREAM_PARAMS.has(key)) {
+        const cleaned = String(value || '').trim().slice(0, 80);
+        if (cleaned) upstreamUrl.searchParams.set(key, cleaned);
       }
     });
     if (!upstreamUrl.searchParams.has('page')) {
@@ -100,9 +102,7 @@ export async function GET(request) {
           _proxyError: {
             provider: 'nguonc',
             status: res.status,
-            statusText: res.statusText,
             path,
-            url: upstreamUrl.toString(),
           },
         },
         isBlockedOrLimited
@@ -139,7 +139,7 @@ export async function GET(request) {
       items: [],
       _proxyError: {
         provider: 'nguonc',
-        message: error instanceof Error ? error.message : 'Unknown proxy error',
+        message: 'Upstream request failed',
         path,
       },
     });

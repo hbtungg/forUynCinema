@@ -30,8 +30,8 @@ export async function GET(request) {
     const db = await getDb();
     const { searchParams } = new URL(request.url);
     const pageParam = searchParams.get('page');
-    const search = (searchParams.get('search') || '').trim();
-    const userEmail = (searchParams.get('userEmail') || '').trim().toLowerCase();
+    const search = (searchParams.get('search') || '').trim().slice(0, 80);
+    const userEmail = (searchParams.get('userEmail') || '').trim().toLowerCase().slice(0, 254);
 
     const query = {};
     if (userEmail) {

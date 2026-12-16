@@ -42,6 +42,7 @@ export async function ensureIndexes(db) {
       db.collection('history').createIndex({ userEmail: 1, 'movie.slug': 1 }, { name: 'history_user_slug' }),
       db.collection('history').createIndex({ updatedAt: -1 }, { name: 'history_updatedAt' }),
       db.collection('watch_rooms').createIndex({ roomCode: 1 }, { unique: true, name: 'watch_rooms_code_unique' }),
+      db.collection('watch_rooms').createIndex({ hostEmail: 1, lastActiveAt: -1 }, { name: 'watch_rooms_host_lastActiveAt' }),
       db.collection('watch_rooms').createIndex({ lastActiveAt: 1 }, { expireAfterSeconds: 14400, name: 'watch_rooms_ttl_lastActiveAt' }),
       db.collection('watch_room_messages').createIndex({ roomCode: 1, createdAt: 1 }, { name: 'watch_room_messages_code_createdAt' }),
       db.collection('watch_room_messages').createIndex({ roomCode: 1, userId: 1, createdAt: -1 }, { name: 'watch_room_messages_code_user_createdAt' }),
@@ -50,6 +51,7 @@ export async function ensureIndexes(db) {
       db.collection('user_notifications').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'user_notifications_email_createdAt' }),
       db.collection('user_notifications').createIndex({ createdAt: 1 }, { expireAfterSeconds: 7776000, name: 'user_notifications_ttl_createdAt' }),
       db.collection('movie_comments').createIndex({ movieSlug: 1, createdAt: -1 }, { name: 'movie_comments_slug_createdAt' }),
+      db.collection('movie_comments').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'movie_comments_user_createdAt' }),
       db.collection('movie_reactions').createIndex({ movieSlug: 1, userEmail: 1 }, { unique: true, name: 'movie_reactions_slug_user_unique' }),
     ]);
   };

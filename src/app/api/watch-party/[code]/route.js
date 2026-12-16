@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
-import { checkMemoryRateLimit } from '@/lib/rateLimit';
+import { checkMemoryRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_PARTY_MAX_HISTORY,
@@ -52,6 +52,17 @@ const MESSAGE_PROJECTION = {
 export async function GET(req, { params }) {
   try {
     const user = await requireUserSession(req);
+    const rate = checkMemoryRateLimit({
+      key: `watch-party:get:${user.id}`,
+      limit: 60,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Quá nhiều yêu cầu đồng bộ phòng.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
     const { code: rawCode } = await params;
     const roomCode = normalizeRoomCode(rawCode);
     if (!roomCode) {
@@ -184,12 +195,14 @@ export async function PATCH(req, { params }) {
       );
     }
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonWithLimit(req, 16 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên quá lớn' }, { status: 413, headers: NO_STORE });
+    }
+    if (parsed.invalid) {
       return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400, headers: NO_STORE });
     }
+    const body = parsed.data;
 
     const db = await getDb();
     const rooms = db.collection(WATCH_ROOMS_COLLECTION);
@@ -243,7 +256,9 @@ export async function PATCH(req, { params }) {
       );
     }
 
-    const nextSeq = clientSeq !== null ? Math.max(existingSeq + 1, clientSeq) : existingSeq + 1;
+    // Cap client seq jump to prevent MAX_SAFE_INTEGER lockout while preserving client-monotonic seq
+    const boundedClientSeq = clientSeq !== null ? Math.min(clientSeq, existingSeq + 100) : null;
+    const nextSeq = boundedClientSeq !== null ? Math.max(existingSeq + 1, boundedClientSeq) : existingSeq + 1;
     const nextIsPlaying = typeof body?.isPlaying === 'boolean'
       ? body.isPlaying
       : Boolean(room.playback?.isPlaying);
@@ -339,6 +354,17 @@ export async function PATCH(req, { params }) {
 export async function DELETE(req, { params }) {
   try {
     const user = await requireUserSession(req);
+    const rate = checkMemoryRateLimit({
+      key: `watch-party:delete:${user.id}`,
+      limit: 10,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
     const { code: rawCode } = await params;
     const roomCode = normalizeRoomCode(rawCode);
     if (!roomCode) {

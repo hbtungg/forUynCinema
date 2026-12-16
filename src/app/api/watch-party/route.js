@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession, validMovieKey } from '@/lib/userApi';
-import { checkDbRateLimit } from '@/lib/rateLimit';
+import { checkDbRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_ROOMS_COLLECTION,
@@ -18,17 +18,21 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_CODE_ATTEMPTS = 5;
 const CREATE_ROOM_RATE_LIMIT = 8;
 const CREATE_ROOM_WINDOW_MS = 10 * 60 * 1000;
+const MAX_ACTIVE_ROOMS_PER_USER = 2;
+const ACTIVE_ROOM_WINDOW_MS = 4 * 60 * 60 * 1000;
 
 export async function POST(req) {
   try {
     const user = await requireUserSession(req);
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonWithLimit(req, 16 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên quá lớn' }, { status: 413, headers: NO_STORE });
+    }
+    if (parsed.invalid) {
       return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400, headers: NO_STORE });
     }
+    const body = parsed.data;
 
     const movieSlug = typeof body?.movieSlug === 'string' ? body.movieSlug.trim() : '';
     if (!validMovieKey(movieSlug)) {
@@ -57,6 +61,17 @@ export async function POST(req) {
 
     const rooms = db.collection(WATCH_ROOMS_COLLECTION);
     const now = new Date();
+    const activeCutoff = new Date(now.getTime() - ACTIVE_ROOM_WINDOW_MS);
+    const activeRoomsCount = await rooms.countDocuments({
+      hostEmail: user.email,
+      lastActiveAt: { $gte: activeCutoff },
+    });
+    if (activeRoomsCount >= MAX_ACTIVE_ROOMS_PER_USER) {
+      return NextResponse.json(
+        { error: `Bạn chỉ có thể mở tối đa ${MAX_ACTIVE_ROOMS_PER_USER} phòng xem chung cùng lúc. Hãy đóng phòng cũ trước.` },
+        { status: 429, headers: NO_STORE }
+      );
+    }
 
     let createdDoc = null;
     for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
@@ -102,6 +117,19 @@ export async function POST(req) {
 
     if (!createdDoc) {
       return NextResponse.json({ error: 'Không thể tạo mã phòng, vui lòng thử lại' }, { status: 500, headers: NO_STORE });
+    }
+
+    // Re-verify active room cap after insert to prevent concurrent race-condition bypass
+    const postInsertActiveCount = await rooms.countDocuments({
+      hostEmail: user.email,
+      lastActiveAt: { $gte: activeCutoff },
+    });
+    if (postInsertActiveCount > MAX_ACTIVE_ROOMS_PER_USER) {
+      await rooms.deleteOne({ roomCode: createdDoc.roomCode });
+      return NextResponse.json(
+        { error: `Bạn chỉ có thể mở tối đa ${MAX_ACTIVE_ROOMS_PER_USER} phòng xem chung cùng lúc. Hãy đóng phòng cũ trước.` },
+        { status: 429, headers: NO_STORE }
+      );
     }
 
     let newlyUnlocked = [];

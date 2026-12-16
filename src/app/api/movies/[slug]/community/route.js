@@ -5,7 +5,7 @@ import { authOptions, isBootstrapAdminEmail } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
 import { isAdminSession } from '@/lib/adminApi';
-import { checkDbRateLimit } from '@/lib/rateLimit';
+import { checkDbRateLimit, checkMemoryRateLimit, getClientIp, readJsonWithLimit } from '@/lib/rateLimit';
 
 export const maxDuration = 10;
 
@@ -30,6 +30,19 @@ function sanitizeComment(raw) {
 
 export async function GET(request, { params }) {
   try {
+    const clientIp = getClientIp(request);
+    const rate = checkMemoryRateLimit({
+      key: `community:get:${clientIp}`,
+      limit: 60,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Quá nhiều yêu cầu, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
+
     const { slug: rawSlug } = await params;
     const movieSlug = normalizeSlug(rawSlug);
     if (!movieSlug) {
@@ -90,7 +103,13 @@ export async function GET(request, { params }) {
         myReaction: myReactionDoc?.reaction || null,
         comments,
       },
-      { headers: { 'Cache-Control': 'private, no-store' } }
+      {
+        headers: {
+          'Cache-Control': currentEmail
+            ? 'private, no-store'
+            : 'public, s-maxage=15, stale-while-revalidate=30',
+        },
+      }
     );
   } catch (error) {
     console.error('[api/movies/[slug]/community] GET error:', error);
@@ -107,7 +126,11 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: 'Slug phim không hợp lệ' }, { status: 400, headers: NO_STORE });
     }
 
-    const body = await request.json().catch(() => null);
+    const parsed = await readJsonWithLimit(request, 16 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên quá lớn' }, { status: 413, headers: NO_STORE });
+    }
+    const body = parsed.invalid ? null : parsed.data;
     const type = body?.type;
     const db = await getDb();
     const email = user.email.trim().toLowerCase();
@@ -165,6 +188,37 @@ export async function POST(request, { params }) {
     }
 
     if (type === 'comment') {
+      const [cooldownRate, minuteRate, dailyRate] = await Promise.all([
+        checkDbRateLimit(db, {
+          key: `community:comment:cd:${email}`,
+          limit: 1,
+          windowMs: COMMENT_COOLDOWN_MS,
+        }),
+        checkDbRateLimit(db, {
+          key: `community:comment:min:${email}`,
+          limit: 5,
+          windowMs: 60 * 1000,
+        }),
+        checkDbRateLimit(db, {
+          key: `community:comment:day:${email}`,
+          limit: 30,
+          windowMs: 24 * 60 * 60 * 1000,
+        }),
+      ]);
+      const blockedRate = !cooldownRate.allowed
+        ? cooldownRate
+        : !minuteRate.allowed
+          ? minuteRate
+          : !dailyRate.allowed
+            ? dailyRate
+            : null;
+      if (blockedRate) {
+        return NextResponse.json(
+          { error: 'Bạn đã bình luận quá nhiều, vui lòng thử lại sau nhé!' },
+          { status: 429, headers: { ...NO_STORE, 'Retry-After': String(blockedRate.retryAfterSec) } }
+        );
+      }
+
       const content = sanitizeComment(body?.content);
       if (!content) {
         return NextResponse.json({ error: 'Nội dung bình luận không được để trống' }, { status: 400, headers: NO_STORE });
@@ -178,9 +232,10 @@ export async function POST(request, { params }) {
 
       const commentsCol = db.collection('movie_comments');
       const now = new Date();
+      // Global per-user cooldown (across all movie slugs) to prevent fake-slug spam
       const [latest, userDoc] = await Promise.all([
         commentsCol.findOne(
-          { movieSlug, userEmail: email },
+          { userEmail: email },
           { sort: { createdAt: -1 }, projection: { createdAt: 1 } }
         ),
         db.collection('users').findOne(
@@ -241,6 +296,17 @@ export async function POST(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const user = await requireUserSession(request);
+    const delRate = checkMemoryRateLimit({
+      key: `community:del:${user.email}`,
+      limit: 15,
+      windowMs: 60 * 1000,
+    });
+    if (!delRate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(delRate.retryAfterSec) } }
+      );
+    }
     const { slug: rawSlug } = await params;
     const movieSlug = normalizeSlug(rawSlug);
     const { searchParams } = new URL(request.url);

@@ -36,6 +36,11 @@ function createMockDb(initialUser) {
 
   const matchesFilter = (doc, filter) => {
     for (const [key, expected] of Object.entries(filter)) {
+      if (key === 'gamification.achievements.id' && expected?.$ne) {
+        const list = doc.gamification?.achievements || [];
+        if (list.some((a) => a.id === expected.$ne)) return false;
+        continue;
+      }
       const actual = getNested(doc, key);
       if (expected && typeof expected === 'object' && '$exists' in expected) {
         const exists = actual !== undefined;
@@ -77,6 +82,13 @@ function createMockDb(initialUser) {
               for (const [k, v] of Object.entries(update.$max)) {
                 const prev = Number(getNested(userDoc, k)) || 0;
                 setNested(userDoc, k, Math.max(prev, v));
+              }
+            }
+            if (update.$push) {
+              for (const [k, v] of Object.entries(update.$push)) {
+                const arr = Array.isArray(getNested(userDoc, k)) ? getNested(userDoc, k) : [];
+                arr.push(structuredClone(v));
+                setNested(userDoc, k, arr);
               }
             }
             if (update.$addToSet) {

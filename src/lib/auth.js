@@ -2,16 +2,16 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { getDb } from "@/lib/mongodb";
 import bcrypt from "bcryptjs";
 
-const DEFAULT_ADMIN_EMAIL = "hb.tungg@gmail.com";
-const SESSION_SYNC_INTERVAL_MS = 60 * 1000;
+const SESSION_SYNC_INTERVAL_MS = 15 * 1000;
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 export function getAdminEmail() {
-  return (process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+  return (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 }
 
 export function isBootstrapAdminEmail(email) {
-  return typeof email === "string" && email.trim().toLowerCase() === getAdminEmail();
+  const adminEmail = getAdminEmail();
+  return Boolean(adminEmail) && typeof email === "string" && email.trim().toLowerCase() === adminEmail;
 }
 
 export const authOptions = {
@@ -32,10 +32,10 @@ export const authOptions = {
           const db = await getDb();
           const user = await db.collection("users").findOne(
             { email },
-            { projection: { name: 1, email: 1, password: 1, role: 1 } }
+            { projection: { name: 1, email: 1, password: 1, role: 1, banned: 1 } }
           );
 
-          if (!user || typeof user.password !== "string") return null;
+          if (!user || user.banned || typeof user.password !== "string") return null;
 
           const passwordMatch = await bcrypt.compare(password, user.password);
           if (!passwordMatch) return null;
@@ -67,11 +67,11 @@ export const authOptions = {
         return token;
       }
 
-      if (trigger === "update" && typeof session?.name === "string") {
+      const forceDbSync = trigger === "update";
+      if (forceDbSync && typeof session?.name === "string") {
         const nextName = session.name.trim();
         if (nextName.length >= 2 && nextName.length <= 40) {
           token.name = nextName;
-          token.checkedAt = Date.now();
         }
       }
 
@@ -80,12 +80,12 @@ export const authOptions = {
       }
 
       const now = Date.now();
-      if (!token.checkedAt || now - token.checkedAt >= SESSION_SYNC_INTERVAL_MS) {
+      if (forceDbSync || !token.checkedAt || now - token.checkedAt >= SESSION_SYNC_INTERVAL_MS) {
         try {
           const db = await getDb();
           const dbUser = await db.collection("users").findOne(
             { email: token.email.trim().toLowerCase() },
-            { projection: { name: 1, email: 1, role: 1, passwordUpdatedAt: 1 } }
+            { projection: { name: 1, email: 1, role: 1, banned: 1, passwordUpdatedAt: 1 } }
           );
 
           const pwUpdatedMs = dbUser?.passwordUpdatedAt
@@ -94,7 +94,7 @@ export const authOptions = {
           const tokenIatMs = typeof token.iat === "number" ? token.iat * 1000 : 0;
           const isPasswordRevoked = pwUpdatedMs > 0 && tokenIatMs > 0 && pwUpdatedMs > tokenIatMs + 1000;
 
-          if (!dbUser || isPasswordRevoked) {
+          if (!dbUser || dbUser.banned || isPasswordRevoked) {
             token.revoked = true;
             delete token.id;
             delete token.name;

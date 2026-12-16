@@ -1,7 +1,7 @@
 import { requireUserEmail, apiError, validMovieKey } from "@/lib/userApi";
 import { getDb } from "@/lib/mongodb";
 import { recordWatchProgress } from "@/lib/gamificationServer";
-import { checkMemoryRateLimit } from "@/lib/rateLimit";
+import { checkMemoryRateLimit, readJsonWithLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
@@ -12,6 +12,9 @@ const HISTORY_POST_RATE_LIMIT = 8;
 const HISTORY_POST_WINDOW_MS = 60 * 1000;
 const HISTORY_DELETE_RATE_LIMIT = 20;
 const HISTORY_DELETE_WINDOW_MS = 60 * 1000;
+const HISTORY_GET_RATE_LIMIT = 40;
+const HISTORY_GET_WINDOW_MS = 60 * 1000;
+const MAX_HISTORY_PER_USER = 100;
 
 function cleanString(value, maxLen = 300) {
   if (typeof value !== "string") return "";
@@ -23,6 +26,19 @@ function cleanNonNegativeNumber(value) {
   return Number.isFinite(num) && num >= 0 ? num : undefined;
 }
 
+function cleanImageUrl(value, maxLen = 600) {
+  const cleaned = cleanString(value, maxLen);
+  if (!cleaned) return "";
+  if (cleaned.startsWith("/") && !cleaned.startsWith("//")) return cleaned;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === "https:") return parsed.href.slice(0, maxLen);
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 function sanitizeMoviePayload(raw) {
   const sanitized = {
     slug: raw.slug.trim(),
@@ -32,8 +48,8 @@ function sanitizeMoviePayload(raw) {
     name: cleanString(raw.name, 200),
     origin_name: cleanString(raw.origin_name, 200),
     year: raw.year !== undefined && raw.year !== null ? String(raw.year).trim().slice(0, 16) : "",
-    thumb_url: cleanString(raw.thumb_url, 600),
-    poster_url: cleanString(raw.poster_url, 600),
+    thumb_url: cleanImageUrl(raw.thumb_url, 600),
+    poster_url: cleanImageUrl(raw.poster_url, 600),
     time: cleanString(raw.time, 40),
     episode: cleanString(raw.episode, 60) || "1",
     serverName: cleanString(raw.serverName, 120),
@@ -71,12 +87,14 @@ export async function POST(req) {
       );
     }
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonWithLimit(req, 32 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: "Dữ liệu gửi lên quá lớn" }, { status: 413, headers: PRIVATE_NO_STORE });
+    }
+    if (parsed.invalid) {
       return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ" }, { status: 400 });
     }
+    const body = parsed.data;
 
     const movie = body?.movie;
     if (!movie || !validMovieKey(movie.slug)) {
@@ -92,7 +110,8 @@ export async function POST(req) {
     const db = await getDb();
     const now = new Date();
 
-    await db.collection("history").updateOne(
+    const historyCol = db.collection("history");
+    const upsertRes = await historyCol.updateOne(
       {
         userEmail,
         $or: [
@@ -112,6 +131,19 @@ export async function POST(req) {
       },
       { upsert: true }
     );
+
+    // Cap history documents per user only when a new movie entry is inserted (0 overhead on regular heartbeats)
+    if (upsertRes.upsertedCount > 0) {
+      const overflowDocs = await historyCol
+        .find({ userEmail }, { projection: { _id: 1 } })
+        .sort({ updatedAt: -1 })
+        .skip(MAX_HISTORY_PER_USER)
+        .limit(20)
+        .toArray();
+      if (overflowDocs.length > 0) {
+        await historyCol.deleteMany({ _id: { $in: overflowDocs.map((d) => d._id) } });
+      }
+    }
     const watchedDeltaSeconds = cleanNonNegativeNumber(body?.watchedDeltaSeconds) || 0;
     let gamification = null;
     try {
@@ -138,6 +170,17 @@ export async function POST(req) {
 export async function GET(req) {
   try {
     const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
+    const rate = checkMemoryRateLimit({
+      key: `history:get:${userEmail}`,
+      limit: HISTORY_GET_RATE_LIMIT,
+      windowMs: HISTORY_GET_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Quá nhiều yêu cầu, vui lòng thử lại sau." },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, "Retry-After": String(rate.retryAfterSec) } }
+      );
+    }
     const { searchParams } = new URL(req.url);
 
     const slugParam = searchParams.get("slug");
@@ -223,12 +266,14 @@ export async function DELETE(req) {
       );
     }
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonWithLimit(req, 8 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: "Dữ liệu gửi lên quá lớn" }, { status: 413, headers: PRIVATE_NO_STORE });
+    }
+    if (parsed.invalid) {
       return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ" }, { status: 400 });
     }
+    const body = parsed.data;
 
     const { slug, canonicalKey } = body || {};
     if (!validMovieKey(slug) || (canonicalKey !== undefined && !validMovieKey(canonicalKey))) {

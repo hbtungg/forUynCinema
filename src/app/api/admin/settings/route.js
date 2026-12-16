@@ -29,6 +29,7 @@ export async function PATCH(request) {
     const body = await request.json().catch(() => null);
     const defaultTheme = body?.defaultTheme;
     const noelEventEnabled = body?.noelEventEnabled;
+    const registrationEnabled = body?.registrationEnabled;
 
     if (defaultTheme !== undefined && !isValidTheme(defaultTheme)) {
       return NextResponse.json(
@@ -47,14 +48,21 @@ export async function PATCH(request) {
       );
     }
 
-    if (defaultTheme === undefined && noelEventEnabled === undefined) {
+    if (registrationEnabled !== undefined && typeof registrationEnabled !== 'boolean') {
+      return NextResponse.json(
+        { success: false, error: 'Giá trị registrationEnabled không hợp lệ' },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    if (defaultTheme === undefined && noelEventEnabled === undefined && registrationEnabled === undefined) {
       return NextResponse.json(
         { success: false, error: 'Không có cấu hình nào cần cập nhật' },
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
-    const data = await updateSiteSettings({ defaultTheme, noelEventEnabled }, email);
+    const data = await updateSiteSettings({ defaultTheme, noelEventEnabled, registrationEnabled }, email);
     return NextResponse.json(
       { success: true, data },
       { headers: { 'Cache-Control': 'no-store' } }

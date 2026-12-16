@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
+import { checkDbRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_PARTY_MAX_MESSAGE_LENGTH,
@@ -26,12 +27,14 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Mã phòng không hợp lệ' }, { status: 400, headers: NO_STORE });
     }
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonWithLimit(req, 16 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: 'Dữ liệu gửi lên quá lớn' }, { status: 413, headers: NO_STORE });
+    }
+    if (parsed.invalid) {
       return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400, headers: NO_STORE });
     }
+    const body = parsed.data;
 
     const content = sanitizeMessageContent(body?.content);
     if (!content) {
@@ -45,6 +48,26 @@ export async function POST(req, { params }) {
     }
 
     const db = await getDb();
+    const [rate, cooldownRate] = await Promise.all([
+      checkDbRateLimit(db, {
+        key: `watch-party:msg:${user.id}`,
+        limit: 10,
+        windowMs: 30 * 1000,
+      }),
+      checkDbRateLimit(db, {
+        key: `watch-party:msg-cd:${user.id}:${roomCode}`,
+        limit: 1,
+        windowMs: WATCH_PARTY_MESSAGE_COOLDOWN_MS,
+      }),
+    ]);
+    const blocked = !rate.allowed ? rate : !cooldownRate.allowed ? cooldownRate : null;
+    if (blocked) {
+      return NextResponse.json(
+        { error: 'Bạn gửi tin nhắn quá nhanh, vui lòng chờ giây lát' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(blocked.retryAfterSec) } }
+      );
+    }
+
     const rooms = db.collection(WATCH_ROOMS_COLLECTION);
     const room = await rooms.findOne({ roomCode }, { projection: { _id: 1, roomCode: 1 } });
     if (!room) {

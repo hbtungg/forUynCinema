@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserEmail } from '@/lib/userApi';
+import { checkMemoryRateLimit } from '@/lib/rateLimit';
 import { getVietnamDateKey } from '@/lib/gamification';
 import { getSiteSettings } from '@/lib/siteSettings';
 
@@ -11,6 +12,17 @@ const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 export async function GET(request) {
   try {
     const email = await requireUserEmail(request);
+    const rate = checkMemoryRateLimit({
+      key: `notifications:get:${email}`,
+      limit: 30,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Quá nhiều yêu cầu, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
     const db = await getDb();
     const todayKey = getVietnamDateKey();
 
@@ -36,7 +48,7 @@ export async function GET(request) {
       frameId: doc.frameId || null,
       frameLabel: doc.frameLabel || null,
       message: doc.message || '',
-      grantedBy: doc.grantedBy || null,
+      grantedBy: doc.grantedBy && !String(doc.grantedBy).includes('@') ? doc.grantedBy : 'Admin',
       read: Boolean(doc.read),
       createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : null,
     }));
@@ -65,6 +77,17 @@ export async function GET(request) {
 export async function PATCH(request) {
   try {
     const email = await requireUserEmail(request);
+    const rate = checkMemoryRateLimit({
+      key: `notifications:patch:${email}`,
+      limit: 15,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Bạn thao tác quá nhanh, vui lòng thử lại sau.' },
+        { status: 429, headers: { ...PRIVATE_NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
+      );
+    }
     const db = await getDb();
     await db
       .collection('user_notifications')

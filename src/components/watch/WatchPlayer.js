@@ -9,6 +9,19 @@ import { ThemeButton as GlassButton } from '@/components/theme';
 
 const frame = 'watch-frame relative w-full overflow-hidden rounded-xl border border-border-subtle bg-black';
 
+export function sanitizeEmbedUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
 function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const [mode, setMode] = useState(stream ? 'hls' : 'embed');
   const [attempt, setAttempt] = useState(0);
@@ -69,6 +82,8 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
           onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} />
       ) : (
         <iframe key={attempt} src={source} title={title} allowFullScreen allow="autoplay; fullscreen"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
           onLoad={handleReady} onError={fail} />
       )}
 
@@ -94,8 +109,8 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
 function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const { data: session, status } = useSession();
   const stream = currentEp?.m3u8 || currentEp?.link_m3u8 || '';
-  const embedUrl = currentEp?.embed;
-  const embed = embedUrl && embedUrl + (embedUrl.includes('?') ? '&' : '?') + 't=0&autoplay=1';
+  const embedUrl = sanitizeEmbedUrl(currentEp?.embed);
+  const embed = embedUrl ? embedUrl + (embedUrl.includes('?') ? '&' : '?') + 't=0&autoplay=1' : '';
   const title = [movie.name, epName].filter(Boolean).join(' · ');
 
   useEffect(() => { document.title = title + ' - Uynflix'; }, [title]);

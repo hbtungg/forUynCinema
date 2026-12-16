@@ -20,6 +20,7 @@ const USER_LIST_PROJECTION = {
   name: 1,
   email: 1,
   role: 1,
+  banned: 1,
   isOnline: 1,
   lastSeenAt: 1,
   createdAt: 1,
@@ -44,6 +45,7 @@ function formatUser(user, now) {
     name: user.name,
     email: user.email,
     role: user.role || 'user',
+    banned: Boolean(user.banned),
     isOnline,
     lastSeenAt: user.lastSeenAt || null,
     createdAt: user.createdAt || null,
@@ -72,7 +74,7 @@ export async function GET(request) {
     if (pageParam) {
       const page = Math.max(1, Math.min(10000, parseInt(pageParam, 10) || 1));
       const limit = Math.max(1, Math.min(50, parseInt(searchParams.get('limit') || '8', 10) || 8));
-      const search = (searchParams.get('search') || '').trim();
+      const search = (searchParams.get('search') || '').trim().slice(0, 80);
       const filter = searchParams.get('filter') || 'all';
 
       const query = {};
@@ -209,7 +211,7 @@ export async function POST(request) {
 // ── 3. API CẬP NHẬT THÔNG TIN TÀI KHOẢN (PATCH) ──
 export async function PATCH(request) {
   try {
-    await requireAdmin(request);
+    const { email: adminEmail } = await requireAdmin(request);
 
     let body;
     try {
@@ -218,7 +220,7 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Dữ liệu gửi lên không hợp lệ' }, { status: 400 });
     }
 
-    const { id, name, role } = body || {};
+    const { id, name, role, banned } = body || {};
     if (typeof id !== 'string' || !ObjectId.isValid(id)) {
       return NextResponse.json({ error: 'User ID không hợp lệ' }, { status: 400 });
     }
@@ -238,6 +240,13 @@ export async function PATCH(request) {
       updateDoc.role = role;
     }
 
+    if (banned !== undefined) {
+      if (typeof banned !== 'boolean') {
+        return NextResponse.json({ error: 'Trạng thái khóa tài khoản không hợp lệ' }, { status: 400 });
+      }
+      updateDoc.banned = banned;
+    }
+
     if (Object.keys(updateDoc).length === 0) {
       return NextResponse.json({ error: 'Không có thông tin cần cập nhật' }, { status: 400 });
     }
@@ -253,9 +262,10 @@ export async function PATCH(request) {
       return NextResponse.json({ error: 'Không tìm thấy người dùng này' }, { status: 404 });
     }
 
-    // Không cho phép hạ quyền tài khoản admin sáng lập chính
-    if (isBootstrapAdminEmail(userToUpdate.email) && updateDoc.role && updateDoc.role !== 'admin') {
-      return NextResponse.json({ error: 'Không thể thay đổi vai trò tài khoản Admin sáng lập' }, { status: 403 });
+    // Không cho phép hạ quyền hoặc khóa tài khoản admin sáng lập chính hoặc tự khóa/hạ quyền chính mình
+    const isSelf = userToUpdate.email?.trim().toLowerCase() === adminEmail;
+    if ((isBootstrapAdminEmail(userToUpdate.email) || isSelf) && ((updateDoc.role && updateDoc.role !== 'admin') || updateDoc.banned === true)) {
+      return NextResponse.json({ error: 'Không thể thay đổi vai trò hoặc khóa tài khoản Admin này' }, { status: 403 });
     }
 
     const now = new Date();

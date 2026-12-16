@@ -30,6 +30,9 @@ function createMemoryDb() {
         if ('$gt' in expected) {
           return new Date(value).getTime() > new Date(expected.$gt).getTime();
         }
+        if ('$gte' in expected) {
+          return new Date(value).getTime() >= new Date(expected.$gte).getTime();
+        }
         if ('$lt' in expected) {
           return Number(value) < Number(expected.$lt);
         }
@@ -65,6 +68,9 @@ function createMemoryDb() {
           const copy = { ...doc, _id: doc._id || `id-${seq++}` };
           rows.push(copy);
           return { insertedId: copy._id };
+        },
+        async countDocuments(filter) {
+          return getRows(name).filter((doc) => matchesFilter(doc, filter)).length;
         },
         async findOne(filter, options = {}) {
           let rows = getRows(name).filter((doc) => matchesFilter(doc, filter));

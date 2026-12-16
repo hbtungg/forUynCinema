@@ -2,7 +2,7 @@ import { getDb } from "@/lib/mongodb";
 import { requireUserEmail, apiError } from "@/lib/userApi";
 import { requireAdmin } from "@/lib/adminApi";
 import { recordDailyVisitStreak } from "@/lib/gamificationServer";
-import { checkMemoryRateLimit } from "@/lib/rateLimit";
+import { checkMemoryRateLimit, readJsonWithLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
@@ -51,12 +51,11 @@ export async function POST(req) {
   try {
     const userEmail = (await requireUserEmail(req)).trim().toLowerCase();
 
-    let body = {};
-    try {
-      body = await req.json();
-    } catch {
-      body = {};
+    const parsed = await readJsonWithLimit(req, 4 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: "Dữ liệu gửi lên quá lớn" }, { status: 413 });
     }
+    const body = parsed.invalid ? {} : (parsed.data || {});
 
     const now = new Date();
     const isOnline = body?.status !== "offline";

@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
@@ -8,6 +9,8 @@ import WatchPartyClient from './WatchPartyClient';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 10;
+
+const getRequestSession = cache(async () => getServerSession(authOptions).catch(() => null));
 
 const loadRoomMeta = cache(async (rawCode) => {
   const roomCode = normalizeRoomCode(rawCode);
@@ -41,12 +44,14 @@ const loadRoomMeta = cache(async (rawCode) => {
 });
 
 const loadRoomSnapshot = cache(async (rawCode) => {
-  const [{ roomCode, room }, session] = await Promise.all([
-    loadRoomMeta(rawCode),
-    getServerSession(authOptions).catch(() => null),
-  ]);
+  const session = await getRequestSession();
+  if (!session?.user?.email) {
+    return { roomCode: normalizeRoomCode(rawCode), initialRoomMeta: null, initialMovieDetail: null, unauthenticated: true };
+  }
+
+  const { roomCode, room } = await loadRoomMeta(rawCode);
   if (!roomCode || !room) {
-    return { roomCode, initialRoomMeta: null, initialMovieDetail: null };
+    return { roomCode, initialRoomMeta: null, initialMovieDetail: null, unauthenticated: false };
   }
 
   let initialMovieDetail = null;
@@ -99,6 +104,13 @@ const loadRoomSnapshot = cache(async (rawCode) => {
 });
 
 export async function generateMetadata({ params }) {
+  const session = await getRequestSession();
+  if (!session?.user?.email) {
+    return {
+      title: 'Phòng xem chung',
+      robots: { index: false, follow: false },
+    };
+  }
   const { code } = await params;
   const { roomCode, room } = await loadRoomMeta(code);
   return {
@@ -111,7 +123,11 @@ export async function generateMetadata({ params }) {
 
 export default async function WatchPartyPage({ params }) {
   const { code } = await params;
-  const { roomCode, initialRoomMeta, initialMovieDetail } = await loadRoomSnapshot(code);
+  const { roomCode, initialRoomMeta, initialMovieDetail, unauthenticated } = await loadRoomSnapshot(code);
+  if (unauthenticated) {
+    const nextPath = roomCode ? `/watch-party/${roomCode}` : '/home';
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  }
 
   return (
     <WatchPartyClient

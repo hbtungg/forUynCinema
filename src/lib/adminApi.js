@@ -11,9 +11,9 @@ export async function isAdminSession(session) {
     const db = await getDb();
     const user = await db.collection('users').findOne(
       { email },
-      { projection: { email: 1, role: 1 } }
+      { projection: { email: 1, role: 1, banned: 1 } }
     );
-    if (!user) return false;
+    if (!user || user.banned) return false;
     return user.role === 'admin' || isBootstrapAdminEmail(user.email);
   } catch (error) {
     console.error('[adminApi] Failed to verify admin role:', error);

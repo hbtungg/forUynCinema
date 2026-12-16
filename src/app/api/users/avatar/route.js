@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
-import { checkDbRateLimit } from '@/lib/rateLimit';
+import { checkDbRateLimit, isBodyTooLarge } from '@/lib/rateLimit';
 import {
   deleteUserAvatarFromCloudinary,
   uploadUserAvatarToCloudinary,
@@ -64,28 +64,51 @@ async function syncAvatarToLeaderboard(db, email, avatarUrl) {
   globalThis._uynLeaderboardCache?.clear?.();
 }
 
+async function readFormDataWithLimit(request, maxBytes) {
+  if (isBodyTooLarge(request, maxBytes)) {
+    return { tooLarge: true, formData: null };
+  }
+  if (!request.body || typeof request.body.getReader !== 'function') {
+    const formData = await request.formData().catch(() => null);
+    return { tooLarge: false, formData };
+  }
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { tooLarge: true, formData: null };
+      }
+      chunks.push(value);
+    }
+  }
+
+  const rawBuffer = Buffer.concat(chunks.map((c) => Buffer.from(c.buffer, c.byteOffset, c.byteLength)));
+  const contentType = request.headers.get('content-type') || '';
+  const formData = await new Response(rawBuffer, {
+    headers: { 'content-type': contentType },
+  })
+    .formData()
+    .catch(() => null);
+  return { tooLarge: false, formData };
+}
+
 export async function POST(request) {
   try {
     const user = await requireUserSession(request);
     const email = user.email.trim().toLowerCase();
 
-    const formData = await request.formData().catch(() => null);
-    const file = formData?.get('file');
-    if (!file || typeof file.arrayBuffer !== 'function') {
-      return NextResponse.json({ error: 'Vui lòng chọn tệp ảnh hợp lệ' }, { status: 400, headers: NO_STORE });
-    }
-
-    if (!ALLOWED_MIME.has(file.type)) {
-      return NextResponse.json(
-        { error: 'Chỉ hỗ trợ ảnh JPG, PNG, WebP hoặc GIF' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-
-    if (file.size > MAX_UPLOAD_BYTES) {
+    const maxRequestBytes = MAX_UPLOAD_BYTES + 64 * 1024;
+    if (isBodyTooLarge(request, maxRequestBytes)) {
       return NextResponse.json(
         { error: 'Ảnh tối đa 2MB. Vui lòng chọn ảnh nhẹ hơn.' },
-        { status: 400, headers: NO_STORE }
+        { status: 413, headers: NO_STORE }
       );
     }
 
@@ -102,6 +125,33 @@ export async function POST(request) {
           status: 429,
           headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) },
         }
+      );
+    }
+
+    const parsedForm = await readFormDataWithLimit(request, maxRequestBytes);
+    if (parsedForm.tooLarge) {
+      return NextResponse.json(
+        { error: 'Ảnh tối đa 2MB. Vui lòng chọn ảnh nhẹ hơn.' },
+        { status: 413, headers: NO_STORE }
+      );
+    }
+    const formData = parsedForm.formData;
+    const file = formData?.get('file');
+    if (!file || typeof file.arrayBuffer !== 'function') {
+      return NextResponse.json({ error: 'Vui lòng chọn tệp ảnh hợp lệ' }, { status: 400, headers: NO_STORE });
+    }
+
+    if (!ALLOWED_MIME.has(file.type)) {
+      return NextResponse.json(
+        { error: 'Chỉ hỗ trợ ảnh JPG, PNG, WebP hoặc GIF' },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: 'Ảnh tối đa 2MB. Vui lòng chọn ảnh nhẹ hơn.' },
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -134,7 +184,7 @@ export async function POST(request) {
     if (error instanceof Response) return error;
     console.error('[api/users/avatar] POST error:', error);
     return NextResponse.json(
-      { error: error?.message || 'Không thể tải ảnh đại diện lên' },
+      { error: 'Không thể tải ảnh đại diện lên. Vui lòng thử lại sau.' },
       { status: 500, headers: NO_STORE }
     );
   }

@@ -1,6 +1,7 @@
+import crypto from "node:crypto";
 import { getDb } from "@/lib/mongodb";
-import { isBootstrapAdminEmail } from "@/lib/auth";
-import { checkDbRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkDbRateLimit, getClientIp, readJsonWithLimit } from "@/lib/rateLimit";
+import { getSiteSettings } from "@/lib/siteSettings";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
@@ -9,6 +10,7 @@ export const maxDuration = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REGISTER_RATE_LIMIT = 5;
 const REGISTER_RATE_WINDOW_MS = 15 * 60 * 1000;
+const MAX_USERS_LIMIT = Math.max(20, Number(process.env.MAX_USERS) || 50);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(req) {
@@ -18,11 +20,55 @@ export async function POST(req) {
       return NextResponse.json({ error: "Origin không hợp lệ" }, { status: 403 });
     }
 
-    let body;
-    try {
-      body = await req.json();
-    } catch {
+    const parsed = await readJsonWithLimit(req, 16 * 1024);
+    if (parsed.tooLarge) {
+      return NextResponse.json({ error: "Dữ liệu gửi lên quá lớn" }, { status: 413, headers: NO_STORE });
+    }
+
+    const settings = await getSiteSettings().catch(() => ({ registrationEnabled: false }));
+    if (settings?.registrationEnabled === false) {
+      return NextResponse.json(
+        { error: "Hệ thống hiện đang tạm đóng đăng ký thành viên mới." },
+        { status: 403, headers: NO_STORE }
+      );
+    }
+
+    if (parsed.invalid) {
       return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ" }, { status: 400 });
+    }
+    const body = parsed.data;
+
+    const db = await getDb();
+    const clientIp = getClientIp(req);
+    const rate = await checkDbRateLimit(db, {
+      key: `register:${clientIp}`,
+      limit: REGISTER_RATE_LIMIT,
+      windowMs: REGISTER_RATE_WINDOW_MS,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút." },
+        {
+          status: 429,
+          headers: {
+            ...NO_STORE,
+            "Retry-After": String(rate.retryAfterSec),
+          },
+        }
+      );
+    }
+
+    const requiredInviteCode = (process.env.REGISTER_INVITE_CODE || "").trim();
+    if (requiredInviteCode) {
+      const providedCode = typeof body?.inviteCode === "string" ? body.inviteCode.trim() : "";
+      const expectedBuf = Buffer.from(requiredInviteCode, "utf8");
+      const providedBuf = Buffer.from(providedCode, "utf8");
+      const isMatch =
+        expectedBuf.length === providedBuf.length &&
+        crypto.timingSafeEqual(expectedBuf, providedBuf);
+      if (!isMatch) {
+        return NextResponse.json({ error: "Mã mời đăng ký không hợp lệ" }, { status: 403, headers: NO_STORE });
+      }
     }
 
     const rawName = body?.name;
@@ -49,23 +95,12 @@ export async function POST(req) {
       return NextResponse.json({ error: "Mật khẩu phải từ 6 đến 128 ký tự" }, { status: 400 });
     }
 
-    const db = await getDb();
-    const clientIp = getClientIp(req);
-    const rate = await checkDbRateLimit(db, {
-      key: `register:${clientIp}`,
-      limit: REGISTER_RATE_LIMIT,
-      windowMs: REGISTER_RATE_WINDOW_MS,
-    });
-    if (!rate.allowed) {
+    // Chặn tạo hàng loạt tài khoản rác vượt quá quy mô rạp
+    const totalUsers = await db.collection("users").estimatedDocumentCount();
+    if (totalUsers >= MAX_USERS_LIMIT) {
       return NextResponse.json(
-        { error: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút." },
-        {
-          status: 429,
-          headers: {
-            ...NO_STORE,
-            "Retry-After": String(rate.retryAfterSec),
-          },
-        }
+        { error: "Rạp đã đạt giới hạn thành viên tối đa. Vui lòng liên hệ Admin." },
+        { status: 403, headers: NO_STORE }
       );
     }
 
@@ -76,9 +111,10 @@ export async function POST(req) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const role = isBootstrapAdminEmail(email) ? "admin" : "user";
+    // Public registration must NEVER self-assign admin privileges
+    const role = "user";
 
-    await db.collection("users").insertOne({
+    const insertRes = await db.collection("users").insertOne({
       name,
       email,
       password: hashedPassword,
@@ -88,6 +124,16 @@ export async function POST(req) {
       wentOfflineAt: null,
       createdAt: new Date(),
     });
+
+    // Re-check cap after insert to prevent concurrent registrations from exceeding MAX_USERS_LIMIT
+    const postInsertUsers = await db.collection("users").countDocuments();
+    if (postInsertUsers > MAX_USERS_LIMIT) {
+      await db.collection("users").deleteOne({ _id: insertRes.insertedId });
+      return NextResponse.json(
+        { error: "Rạp đã đạt giới hạn thành viên tối đa. Vui lòng liên hệ Admin." },
+        { status: 403, headers: NO_STORE }
+      );
+    }
 
     return NextResponse.json({ message: "Đăng ký thành công! ❤️" }, { status: 201 });
   } catch (error) {
