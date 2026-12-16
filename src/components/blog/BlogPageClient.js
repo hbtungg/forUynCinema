@@ -3,13 +3,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PenSquare } from 'lucide-react';
-import { BLOG_CATEGORIES, DEFAULT_BLOG_THEME } from '@/lib/blog';
+import {
+  BLOG_CATEGORIES,
+  DEFAULT_BLOG_THEME,
+  isLightHexColor,
+  normalizeBlogTheme,
+} from '@/lib/blog';
 import BlogShell, { BlogModuleBox } from './BlogShell';
 import BlogHeader from './BlogHeader';
 import BlastBar from './BlastBar';
 import ProfileModule from './ProfileModule';
 import MusicModule from './MusicModule';
-import HitCounter from './HitCounter';
 import EntryCard from './EntryCard';
 import EntryEditor from './EntryEditor';
 import ThemeCustomizer from './ThemeCustomizer';
@@ -207,368 +211,333 @@ export default function BlogPageClient({ username, embedded = false }) {
     }
   };
 
+  // Wrapper for public /blog/[username] matching /account's 1600px layout
+  const wrapStandalone = (content) =>
+    embedded ? (
+      content
+    ) : (
+      <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12">{content}</div>
+    );
+
   // 1. 404 Not Found State
   if (notFound) {
-    return (
-      <BlogShell
-        embedded={embedded}
-        theme={DEFAULT_BLOG_THEME}
-        header={
-          <div
-            className="px-3 py-2 rounded-[2px] text-[12px]"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
-          >
-            <Link href="/home" className="font-bold hover:underline" style={{ color: 'var(--blog-link)' }}>
-              « Quay lại Uynflix
+    return wrapStandalone(
+      <BlogShell theme={DEFAULT_BLOG_THEME}>
+        <BlogModuleBox title="404 — Không tìm thấy góc Blog 360°">
+          <div className="py-10 text-center space-y-3">
+            <p className="text-base font-bold">Không tìm thấy thành viên &ldquo;{username}&rdquo;</p>
+            <p className="text-[12px] opacity-75">
+              Có thể đường dẫn đã thay đổi hoặc tài khoản này không tồn tại trên Uynflix.
+            </p>
+            <Link
+              href="/home"
+              className="inline-block px-3.5 py-1.5 rounded-[4px] text-[12px] font-bold"
+              style={{
+                backgroundColor: 'var(--blog-titlebar-bg)',
+                color: 'var(--blog-titlebar-text)',
+              }}
+            >
+              Trở về Trang chủ Uynflix
             </Link>
           </div>
-        }
-        sidebar={
-          <BlogModuleBox title="Thông báo 404">
-            <p className="text-[12px]">Địa chỉ blog này chưa được đăng ký hoặc không tồn tại.</p>
-          </BlogModuleBox>
-        }
-        main={
-          <BlogModuleBox title="Không tìm thấy góc Blog 360°">
-            <div className="py-8 text-center space-y-3">
-              <p className="text-base font-bold">404 — Không tìm thấy thành viên &ldquo;{username}&rdquo;</p>
-              <p className="text-[12px] opacity-75">
-                Có thể đường dẫn đã thay đổi hoặc tài khoản này không tồn tại trên Uynflix.
-              </p>
-              <Link
-                href="/home"
-                className="inline-block px-3 py-1.5 rounded-[2px] text-[12px] font-bold"
-                style={{
-                  backgroundColor: 'var(--blog-titlebar-bg)',
-                  color: 'var(--blog-titlebar-text)',
-                }}
-              >
-                Trở về Trang chủ Uynflix
-              </Link>
-            </div>
-          </BlogModuleBox>
-        }
-      />
+        </BlogModuleBox>
+      </BlogShell>
     );
   }
 
   // 2. Initial Loading State
   if (loading && !data) {
-    return (
-      <BlogShell
-        embedded={embedded}
-        theme={DEFAULT_BLOG_THEME}
-        header={
+    return wrapStandalone(
+      <BlogShell theme={DEFAULT_BLOG_THEME}>
+        <div className="space-y-3 animate-pulse">
           <div
-            className="h-28 rounded-[2px] animate-pulse"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
+            className="h-10 rounded-[4px]"
+            style={{ backgroundColor: 'var(--blog-box-bg)' }}
           />
-        }
-        sidebar={
           <div
-            className="h-64 rounded-[2px] animate-pulse"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
+            className="h-36 rounded-[4px]"
+            style={{ backgroundColor: 'var(--blog-box-bg)' }}
           />
-        }
-        main={
           <div
-            className="h-80 rounded-[2px] animate-pulse"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
+            className="h-64 rounded-[4px]"
+            style={{ backgroundColor: 'var(--blog-box-bg)' }}
           />
-        }
-      />
+        </div>
+      </BlogShell>
     );
   }
 
   // 3. Error State
   if (error && !data) {
-    return (
-      <BlogShell
-        embedded={embedded}
-        theme={DEFAULT_BLOG_THEME}
-        header={null}
-        sidebar={null}
-        main={
-          <BlogModuleBox title="Lỗi kết nối">
-            <div className="py-6 text-center space-y-3">
-              <p className="font-bold">{error}</p>
-              <button
-                type="button"
-                onClick={triggerReload}
-                className="px-3 py-1.5 rounded-[2px] text-[12px] font-bold cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--blog-titlebar-bg)',
-                  color: 'var(--blog-titlebar-text)',
-                }}
-              >
-                Thử tải lại
-              </button>
-            </div>
-          </BlogModuleBox>
-        }
-      />
-    );
-  }
-
-  const activeTheme = previewTheme || data.blog.theme;
-  const entries = data.entries || [];
-  const pagination = data.pagination || { page: 1, totalPages: 1, totalEntries: 0 };
-
-  return (
-    <BlogShell
-      embedded={embedded}
-      theme={activeTheme}
-      header={
-        <BlogHeader
-          blog={{ ...data.blog, theme: activeTheme }}
-          owner={data.owner}
-          isOwner={data.isOwner}
-          embedded={embedded}
-          onOpenEditor={() => {
-            setEditingEntry(null);
-            setEditorOpen(true);
-          }}
-          onOpenCustomizer={() => setCustomizerOpen(true)}
-        />
-      }
-      sidebar={
-        <>
-          <ProfileModule owner={data.owner} blog={data.blog} />
-          <MusicModule music={data.blog.music} />
-          <BlogModuleBox title="Chuyên mục">
-            <ul className="space-y-1 text-[12px]">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategory('all');
-                    setPage(1);
-                  }}
-                  className={`w-full text-left px-1.5 py-0.5 rounded-[2px] cursor-pointer hover:underline ${
-                    category === 'all' ? 'font-bold' : ''
-                  }`}
-                  style={{
-                    color: category === 'all' ? 'var(--blog-titlebar-text)' : 'var(--blog-link)',
-                    backgroundColor: category === 'all' ? 'var(--blog-titlebar-bg)' : 'transparent',
-                  }}
-                >
-                  » Tất cả bài viết
-                </button>
-              </li>
-              {BLOG_CATEGORIES.map((cat) => {
-                const active = category === cat.id;
-                return (
-                  <li key={cat.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCategory(cat.id);
-                        setPage(1);
-                      }}
-                      className={`w-full text-left px-1.5 py-0.5 rounded-[2px] cursor-pointer hover:underline ${
-                        active ? 'font-bold' : ''
-                      }`}
-                      style={{
-                        color: active ? 'var(--blog-titlebar-text)' : 'var(--blog-link)',
-                        backgroundColor: active ? 'var(--blog-titlebar-bg)' : 'transparent',
-                      }}
-                    >
-                      » {cat.label}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </BlogModuleBox>
-          <HitCounter count={data.blog.visitCount} />
-        </>
-      }
-      main={
-        <>
-          {notice && (
-            <div
-              role="status"
-              className="px-3 py-1.5 rounded-[2px] text-[12px] font-bold"
+    return wrapStandalone(
+      <BlogShell theme={DEFAULT_BLOG_THEME}>
+        <BlogModuleBox title="Lỗi kết nối">
+          <div className="py-8 text-center space-y-3">
+            <p className="font-bold">{error}</p>
+            <button
+              type="button"
+              onClick={triggerReload}
+              className="px-3.5 py-1.5 rounded-[4px] text-[12px] font-bold cursor-pointer"
               style={{
                 backgroundColor: 'var(--blog-titlebar-bg)',
                 color: 'var(--blog-titlebar-text)',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
               }}
             >
-              {notice}
-            </div>
-          )}
+              Thử tải lại
+            </button>
+          </div>
+        </BlogModuleBox>
+      </BlogShell>
+    );
+  }
 
-          <BlastBar
-            blast={data.blog.blast}
-            isOwner={data.isOwner}
-            onSaveBlast={handleSaveBlast}
-          />
+  const activeTheme = normalizeBlogTheme(previewTheme || data.blog.theme);
+  const isLightSurface = isLightHexColor(activeTheme.moduleBgColor);
+  const entries = data.entries || [];
+  const pagination = data.pagination || { page: 1, totalPages: 1, totalEntries: 0 };
 
-          <BlogModuleBox
-            title={`Nhật ký (${pagination.totalEntries} bài)`}
-            rightSlot={
-              data.isOwner ? (
+  const blogWorkspace = (
+    <BlogShell theme={activeTheme}>
+      {notice && (
+        <div
+          role="status"
+          className="px-3.5 py-2 rounded-[4px] text-[12px] font-bold"
+          style={{
+            background: 'var(--blog-banner-gradient)',
+            color: '#FFFFFF',
+            borderWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: 'rgba(255,255,255,0.35)',
+          }}
+        >
+          ✦ {notice}
+        </div>
+      )}
+
+      <BlogHeader
+        blog={{ ...data.blog, theme: activeTheme }}
+        owner={data.owner}
+        isOwner={data.isOwner}
+        embedded={embedded}
+        onOpenEditor={() => {
+          setEditingEntry(null);
+          setEditorOpen(true);
+        }}
+        onOpenCustomizer={() => setCustomizerOpen(true)}
+      />
+
+      <BlastBar
+        blast={data.blog.blast}
+        isOwner={data.isOwner}
+        onSaveBlast={handleSaveBlast}
+      />
+
+      {data.blog.music?.url && <MusicModule music={data.blog.music} />}
+
+      {/* Horizontal Colorful Category Filter Pills */}
+      <div
+        className="flex flex-wrap items-center gap-2 px-3 py-2.5 rounded-[4px]"
+        style={{
+          backgroundColor: 'var(--blog-box-bg)',
+          borderWidth: '1px',
+          borderStyle: 'var(--blog-border-style)',
+          borderColor: 'var(--blog-border)',
+        }}
+      >
+        <span className="text-[11px] font-bold uppercase tracking-wider opacity-75 mr-1">
+          Chuyên mục:
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setCategory('all');
+            setPage(1);
+          }}
+          className="px-2.5 py-1 rounded-[3px] text-[11px] font-bold cursor-pointer transition-all"
+          style={
+            category === 'all'
+              ? {
+                  background: 'var(--blog-banner-gradient)',
+                  color: '#FFFFFF',
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  borderColor: 'rgba(255,255,255,0.35)',
+                }
+              : {
+                  backgroundColor: 'transparent',
+                  color: 'var(--blog-text)',
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  borderColor: 'var(--blog-border)',
+                  opacity: 0.85,
+                }
+          }
+        >
+          ✦ Tất cả
+        </button>
+
+        {BLOG_CATEGORIES.map((cat) => {
+          const active = category === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => {
+                setCategory(cat.id);
+                setPage(1);
+              }}
+              className="px-2.5 py-1 rounded-[3px] text-[11px] font-bold cursor-pointer transition-all"
+              style={
+                active
+                  ? {
+                      backgroundColor: cat.accent,
+                      color: '#FFFFFF',
+                      borderWidth: '1px',
+                      borderStyle: 'solid',
+                      borderColor: cat.border,
+                      boxShadow: `0 0 10px ${cat.bg}`,
+                    }
+                  : {
+                      backgroundColor: cat.bg,
+                      color: isLightSurface ? cat.lightText : cat.text,
+                      borderWidth: '1px',
+                      borderStyle: 'solid',
+                      borderColor: cat.border,
+                    }
+              }
+            >
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Entries Feed (no duplicate Write button in title bar) */}
+      <BlogModuleBox title={`Nhật ký (${pagination.totalEntries} bài)`} bodyClassName="p-4 sm:p-5">
+        {loading ? (
+          <div className="py-10 text-center text-[12px] opacity-75">Đang tải danh sách entry...</div>
+        ) : entries.length === 0 ? (
+          <div className="py-10 text-center space-y-3">
+            <p className="text-[15px] font-extrabold">Chưa có entry nào trong mục này.</p>
+            <p className="text-[12px] opacity-75">
+              {data.isOwner
+                ? 'Hãy viết dòng nhật ký đầu tiên để lưu lại kỷ niệm trên góc 360° của bạn!'
+                : 'Chủ nhà hiện chưa đăng bài viết nào trong chuyên mục này.'}
+            </p>
+            {data.isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingEntry(null);
+                  setEditorOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[4px] text-[12px] font-bold cursor-pointer"
+                style={{
+                  background: 'var(--blog-banner-gradient)',
+                  color: '#FFFFFF',
+                }}
+              >
+                <PenSquare className="size-3.5" aria-hidden="true" />
+                Viết Entry đầu tiên
+              </button>
+            )}
+          </div>
+        ) : (
+          <div>
+            {entries.map((entry, idx) => (
+              <EntryCard
+                key={entry.id}
+                entry={entry}
+                owner={data.owner}
+                moduleBgColor={activeTheme.moduleBgColor}
+                isOwner={data.isOwner}
+                isLast={idx === entries.length - 1}
+                onEdit={(item) => {
+                  setEditingEntry(item);
+                  setEditorOpen(true);
+                }}
+                onDelete={handleDeleteEntry}
+              />
+            ))}
+
+            {/* Classic 2000s Pagination */}
+            {pagination.totalPages > 1 && (
+              <nav
+                aria-label="Phân trang bài viết"
+                className="mt-5 pt-3.5 flex flex-wrap items-center justify-between gap-2 text-[12px]"
+                style={{
+                  borderTopWidth: '1px',
+                  borderTopStyle: 'var(--blog-border-style)',
+                  borderTopColor: 'var(--blog-border)',
+                }}
+              >
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditingEntry(null);
-                    setEditorOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline cursor-pointer"
-                  style={{ color: 'var(--blog-titlebar-text)' }}
+                  disabled={pagination.page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="font-bold hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
+                  style={{ color: 'var(--blog-link)' }}
                 >
-                  <PenSquare className="size-3" aria-hidden="true" />
-                  Viết mới
+                  « Bài mới hơn
                 </button>
-              ) : null
-            }
-            bodyClassName="p-4"
-          >
-            {loading ? (
-              <div className="py-10 text-center text-[12px] opacity-70">Đang tải danh sách entry...</div>
-            ) : entries.length === 0 ? (
-              <div className="py-10 text-center space-y-2.5">
-                <p className="text-[14px] font-bold">Chưa có entry nào ở đây.</p>
-                <p className="text-[12px] opacity-70">
-                  {data.isOwner
-                    ? 'Hãy viết dòng nhật ký đầu tiên để lưu lại kỷ niệm trên góc 360° của bạn!'
-                    : 'Chủ nhà hiện chưa đăng bài viết nào trong mục này.'}
-                </p>
-                {data.isOwner && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingEntry(null);
-                      setEditorOpen(true);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-[12px] font-bold cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--blog-titlebar-bg)',
-                      color: 'var(--blog-titlebar-text)',
-                    }}
-                  >
-                    <PenSquare className="size-3.5" aria-hidden="true" />
-                    Viết Entry đầu tiên
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div>
-                {entries.map((entry, idx) => (
-                  <EntryCard
-                    key={entry.id}
-                    entry={entry}
-                    isOwner={data.isOwner}
-                    isLast={idx === entries.length - 1}
-                    onEdit={(item) => {
-                      setEditingEntry(item);
-                      setEditorOpen(true);
-                    }}
-                    onDelete={handleDeleteEntry}
-                  />
-                ))}
 
-                {/* Classic 2000s Pagination */}
-                {pagination.totalPages > 1 && (
-                  <nav
-                    aria-label="Phân trang bài viết"
-                    className="mt-5 pt-3 flex flex-wrap items-center justify-between gap-2 text-[12px]"
-                    style={{
-                      borderTopWidth: '1px',
-                      borderTopStyle: 'var(--blog-border-style)',
-                      borderTopColor: 'var(--blog-border)',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      disabled={pagination.page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="font-bold hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
-                      style={{ color: 'var(--blog-link)' }}
-                    >
-                      « Bài mới hơn
-                    </button>
+                <span className="font-bold opacity-85">
+                  Trang {pagination.page} / {pagination.totalPages}
+                </span>
 
-                    <span className="font-bold opacity-80">
-                      Trang {pagination.page} / {pagination.totalPages}
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={pagination.page >= pagination.totalPages}
-                      onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                      className="font-bold hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
-                      style={{ color: 'var(--blog-link)' }}
-                    >
-                      Bài cũ hơn »
-                    </button>
-                  </nav>
-                )}
-              </div>
+                <button
+                  type="button"
+                  disabled={pagination.page >= pagination.totalPages}
+                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                  className="font-bold hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
+                  style={{ color: 'var(--blog-link)' }}
+                >
+                  Bài cũ hơn »
+                </button>
+              </nav>
             )}
-          </BlogModuleBox>
-        </>
-      }
-      footer={
-        <>
-          <footer
-            className="px-3 py-2 rounded-[2px] text-center text-[11px] opacity-75"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              borderWidth: '1px',
-              borderStyle: 'var(--blog-border-style)',
-              borderColor: 'var(--blog-border)',
-            }}
-          >
-            {data.blog.blogTitle} · Góc 360° cổ điển trên Uynflix · Chỉ đọc &amp; lưu giữ kỷ niệm.
-          </footer>
+          </div>
+        )}
+      </BlogModuleBox>
 
-          {editorOpen && (
-            <EntryEditor
-              key={editingEntry?.id || 'new-entry'}
-              initialEntry={editingEntry}
-              onClose={() => {
-                setEditorOpen(false);
-                setEditingEntry(null);
-              }}
-              onSubmit={handleSubmitEntry}
-            />
-          )}
+      {editorOpen && (
+        <EntryEditor
+          key={editingEntry?.id || 'new-entry'}
+          initialEntry={editingEntry}
+          onClose={() => {
+            setEditorOpen(false);
+            setEditingEntry(null);
+          }}
+          onSubmit={handleSubmitEntry}
+        />
+      )}
 
-          {customizerOpen && (
-            <ThemeCustomizer
-              key={data.blog.slug || 'customizer'}
-              blog={data.blog}
-              onClose={() => setCustomizerOpen(false)}
-              onPreviewTheme={setPreviewTheme}
-              onSave={handleSaveBlogSettings}
-            />
-          )}
-        </>
-      }
-    />
+      {customizerOpen && (
+        <ThemeCustomizer
+          key={data.blog.slug || 'customizer'}
+          blog={data.blog}
+          onClose={() => setCustomizerOpen(false)}
+          onPreviewTheme={setPreviewTheme}
+          onSave={handleSaveBlogSettings}
+        />
+      )}
+    </BlogShell>
+  );
+
+  // Embedded inside /account -> 100% full width of the tab panel (zero duplicate sidebar)
+  if (embedded) {
+    return blogWorkspace;
+  }
+
+  // Public /blog/[username] -> mirrors /account's 2-column layout with read-only Profile sidebar on left
+  return (
+    <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12">
+      <div className="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
+        <aside className="xl:sticky xl:top-[calc(var(--header-clearance)+20px)] space-y-5">
+          <ProfileModule owner={data.owner} blog={data.blog} />
+        </aside>
+        <div className="min-w-0">{blogWorkspace}</div>
+      </div>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BLOG_PRESETS,
   formatBlogDateTime,
+  isLightHexColor,
   normalizeBlogTheme,
   parseMusicSource,
   sanitizeHexColor,
@@ -31,17 +32,20 @@ test('slugifyBlogUsername handles Vietnamese diacritics safely', () => {
 
 test('normalizeBlogTheme enforces whitelisted presets, fonts, and borders', () => {
   const normalized = normalizeBlogTheme({
-    preset: 'diary-paper',
+    preset: 'synthwave-sunset',
     borderStyle: 'dashed',
     fontFamily: 'georgia',
     pageBgColor: 'not-a-color',
     headerBannerUrl: 'javascript:evil()',
   });
-  assert.equal(normalized.preset, 'diary-paper');
+  assert.equal(normalized.preset, 'synthwave-sunset');
   assert.equal(normalized.borderStyle, 'dashed');
   assert.equal(normalized.fontFamily, 'georgia');
-  assert.equal(normalized.pageBgColor, BLOG_PRESETS['diary-paper'].theme.pageBgColor);
+  assert.equal(normalized.pageBgColor, BLOG_PRESETS['synthwave-sunset'].theme.pageBgColor);
   assert.equal(normalized.headerBannerUrl, '');
+
+  assert.equal(isLightHexColor('#FFFFFF'), true);
+  assert.equal(isLightHexColor('#1A0F33'), false);
 });
 
 test('parseMusicSource detects MP3, YouTube, Spotify safely', () => {

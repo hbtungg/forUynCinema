@@ -19,14 +19,14 @@ export const BLOG_LIMITS = {
 
 export const BLOG_FONTS = [
   {
-    id: 'system',
-    label: 'Đồng bộ font Uynflix (Mặc định)',
-    cssValue: 'var(--theme-font-body)',
+    id: 'tahoma',
+    label: 'Tahoma / Verdana (Yahoo! 360°)',
+    cssValue: 'Tahoma, Verdana, "Segoe UI", Arial, sans-serif',
   },
   {
-    id: 'tahoma',
-    label: 'Tahoma / Verdana (Cổ điển)',
-    cssValue: 'Tahoma, Verdana, "Segoe UI", Arial, sans-serif',
+    id: 'system',
+    label: 'Font hiện đại Uynflix',
+    cssValue: 'var(--theme-font-body)',
   },
   {
     id: 'georgia',
@@ -48,107 +48,121 @@ export const BLOG_BORDER_STYLES = [
 ];
 
 export const BLOG_PRESETS = {
-  'uynflix-sync': {
-    id: 'uynflix-sync',
-    label: 'Đồng bộ giao diện Uynflix',
-    description: 'Tự động đổi màu theo theme Uynflix bạn đang dùng',
-    syncWithAppTheme: true,
+  'cyber-neon': {
+    id: 'cyber-neon',
+    label: 'Cyber Neon Y2K',
+    description: 'Tím đậm • Hồng neon • Cyan phát sáng chuẩn Y2K',
+    bannerGradient: 'linear-gradient(125deg, #4c1d95 0%, #be185d 52%, #0891b2 100%)',
+    blastGradient: 'linear-gradient(90deg, rgba(236,72,153,0.22) 0%, rgba(34,211,238,0.16) 100%)',
+    glowColor: 'rgba(236, 72, 153, 0.35)',
     theme: {
-      preset: 'uynflix-sync',
+      preset: 'cyber-neon',
       headerBannerUrl: '',
-      pageBgColor: '#121212',
+      pageBgColor: '#120826',
       pageBgImageUrl: '',
-      moduleBgColor: '#0B0B0B',
-      titleBarBgColor: '#1C1C1C',
+      moduleBgColor: '#1A0F33',
+      titleBarBgColor: '#5B21B6',
       titleBarTextColor: '#FFFFFF',
-      textColor: '#FFFFFF',
-      linkColor: '#E8E8E8',
-      borderColor: '#3A3A3A',
+      textColor: '#F8FAFC',
+      linkColor: '#67E8F9',
+      borderColor: '#EC4899',
       borderStyle: 'solid',
-      fontFamily: 'system',
+      fontFamily: 'tahoma',
+    },
+  },
+  'pastel-candy': {
+    id: 'pastel-candy',
+    label: 'Kẹo Ngọt Pastel',
+    description: 'Hồng đào • Tím lavender • Vàng kem ngọt ngào',
+    bannerGradient: 'linear-gradient(125deg, #f472b6 0%, #c084fc 55%, #fbbf24 100%)',
+    blastGradient: 'linear-gradient(90deg, rgba(244,114,182,0.18) 0%, rgba(251,191,36,0.18) 100%)',
+    glowColor: 'rgba(244, 114, 182, 0.32)',
+    theme: {
+      preset: 'pastel-candy',
+      headerBannerUrl: '',
+      pageBgColor: '#FDF2F8',
+      pageBgImageUrl: '',
+      moduleBgColor: '#FFFFFF',
+      titleBarBgColor: '#DB2777',
+      titleBarTextColor: '#FFFFFF',
+      textColor: '#3B1D3F',
+      linkColor: '#BE185D',
+      borderColor: '#F472B6',
+      borderStyle: 'dashed',
+      fontFamily: 'tahoma',
+    },
+  },
+  'synthwave-sunset': {
+    id: 'synthwave-sunset',
+    label: 'Hoàng Hôn Retro (Synthwave)',
+    description: 'Cam cháy • Hồng cánh sen • Tím than hoài niệm',
+    bannerGradient: 'linear-gradient(125deg, #ea580c 0%, #db2777 52%, #4c1d95 100%)',
+    blastGradient: 'linear-gradient(90deg, rgba(249,115,22,0.22) 0%, rgba(219,39,119,0.2) 100%)',
+    glowColor: 'rgba(249, 115, 22, 0.35)',
+    theme: {
+      preset: 'synthwave-sunset',
+      headerBannerUrl: '',
+      pageBgColor: '#1B0E24',
+      pageBgImageUrl: '',
+      moduleBgColor: '#261433',
+      titleBarBgColor: '#C2410C',
+      titleBarTextColor: '#FFF7ED',
+      textColor: '#FFF1F2',
+      linkColor: '#FBBF24',
+      borderColor: '#FB7185',
+      borderStyle: 'solid',
+      fontFamily: 'georgia',
     },
   },
   'yahoo-classic': {
     id: 'yahoo-classic',
-    label: 'Yahoo Classic Blue',
-    description: 'Xanh dương Yahoo! 360° huyền thoại năm 2006',
+    label: 'Yahoo! 360° Classic',
+    description: 'Xanh dương cổ điển • Cam nổi bật • Viền nét đứt',
+    bannerGradient: 'linear-gradient(125deg, #1e40af 0%, #2563eb 62%, #f97316 100%)',
+    blastGradient: 'linear-gradient(90deg, rgba(59,130,246,0.16) 0%, rgba(249,115,22,0.16) 100%)',
+    glowColor: 'rgba(59, 130, 246, 0.3)',
     theme: {
       preset: 'yahoo-classic',
       headerBannerUrl: '',
-      pageBgColor: '#DCE8F5',
+      pageBgColor: '#DCE8F7',
       pageBgImageUrl: '',
       moduleBgColor: '#FFFFFF',
-      titleBarBgColor: '#3B6EA5',
+      titleBarBgColor: '#1D4ED8',
       titleBarTextColor: '#FFFFFF',
-      textColor: '#222222',
-      linkColor: '#004B91',
-      borderColor: '#7FA1C3',
-      borderStyle: 'solid',
+      textColor: '#1E293B',
+      linkColor: '#1D4ED8',
+      borderColor: '#3B82F6',
+      borderStyle: 'dashed',
       fontFamily: 'tahoma',
     },
   },
-  'diary-paper': {
-    id: 'diary-paper',
-    label: 'Giấy Nhật Ký',
-    description: 'Tông giấy kem ấm áp, mực nâu cổ điển',
+  'starry-night': {
+    id: 'starry-night',
+    label: 'Đêm Đầy Sao (Starry Night)',
+    description: 'Xanh navy sâu • Vàng ánh kim • Viền phát sáng',
+    bannerGradient: 'linear-gradient(125deg, #0f172a 0%, #1e3a8a 58%, #b45309 100%)',
+    blastGradient: 'linear-gradient(90deg, rgba(250,204,21,0.18) 0%, rgba(56,189,248,0.16) 100%)',
+    glowColor: 'rgba(250, 204, 21, 0.32)',
     theme: {
-      preset: 'diary-paper',
+      preset: 'starry-night',
       headerBannerUrl: '',
-      pageBgColor: '#F2E8D5',
+      pageBgColor: '#091024',
       pageBgImageUrl: '',
-      moduleBgColor: '#FFFDF7',
-      titleBarBgColor: '#8B5E3C',
-      titleBarTextColor: '#FFF8EE',
-      textColor: '#3A2A1E',
-      linkColor: '#8C3B19',
-      borderColor: '#C9AE8B',
-      borderStyle: 'dashed',
-      fontFamily: 'georgia',
-    },
-  },
-  'retro-night': {
-    id: 'retro-night',
-    label: 'Đêm Khuya Retro',
-    description: 'Nền đêm khuya 2000s, viền xanh lân tinh dịu mắt',
-    theme: {
-      preset: 'retro-night',
-      headerBannerUrl: '',
-      pageBgColor: '#111622',
-      pageBgImageUrl: '',
-      moduleBgColor: '#1B2233',
-      titleBarBgColor: '#2E436E',
-      titleBarTextColor: '#EAF2FF',
-      textColor: '#DDE6F5',
-      linkColor: '#7CC0FF',
-      borderColor: '#48608F',
+      moduleBgColor: '#111C3A',
+      titleBarBgColor: '#1E3A8A',
+      titleBarTextColor: '#FEF08A',
+      textColor: '#F1F5F9',
+      linkColor: '#FDE047',
+      borderColor: '#FACC15',
       borderStyle: 'solid',
       fontFamily: 'courier',
-    },
-  },
-  'nostalgia-pastel': {
-    id: 'nostalgia-pastel',
-    label: 'Pastel Hoài Niệm',
-    description: 'Hồng phấn & tím nhạt chuẩn blog tuổi teen xưa',
-    theme: {
-      preset: 'nostalgia-pastel',
-      headerBannerUrl: '',
-      pageBgColor: '#F6E9F2',
-      pageBgImageUrl: '',
-      moduleBgColor: '#FFFFFF',
-      titleBarBgColor: '#B56B9B',
-      titleBarTextColor: '#FFFFFF',
-      textColor: '#3B2836',
-      linkColor: '#9C2D77',
-      borderColor: '#D6A4C4',
-      borderStyle: 'dashed',
-      fontFamily: 'tahoma',
     },
   },
 };
 
 export const BLOG_PRESET_LIST = Object.values(BLOG_PRESETS);
 
-export const DEFAULT_BLOG_THEME = { ...BLOG_PRESETS['uynflix-sync'].theme };
+export const DEFAULT_BLOG_THEME = { ...BLOG_PRESETS['cyber-neon'].theme };
 
 export const BLOG_MOODS = [
   { id: 'happy', label: 'Vui vẻ', emoji: '😊' },
@@ -163,14 +177,23 @@ export const BLOG_MOODS = [
 export const BLOG_MOOD_MAP = Object.fromEntries(BLOG_MOODS.map((m) => [m.id, m]));
 
 export const BLOG_CATEGORIES = [
-  { id: 'nhat-ky', label: 'Nhật ký' },
-  { id: 'tan-man', label: 'Tản mạn' },
-  { id: 'am-nhac', label: 'Âm nhạc' },
-  { id: 'anh', label: 'Ảnh' },
-  { id: 'phim-anh', label: 'Phim ảnh' },
+  { id: 'nhat-ky', label: 'Nhật ký', accent: '#EC4899', bg: 'rgba(236, 72, 153, 0.2)', border: '#F472B6', text: '#FBCFE8', lightText: '#9D174D' },
+  { id: 'tan-man', label: 'Tản mạn', accent: '#06B6D4', bg: 'rgba(6, 182, 212, 0.2)', border: '#22D3EE', text: '#CFFAFE', lightText: '#155E75' },
+  { id: 'am-nhac', label: 'Âm nhạc', accent: '#A855F7', bg: 'rgba(168, 85, 247, 0.2)', border: '#C084FC', text: '#F3E8FF', lightText: '#6B21A8' },
+  { id: 'anh', label: 'Ảnh', accent: '#10B981', bg: 'rgba(16, 185, 129, 0.2)', border: '#34D399', text: '#D1FAE5', lightText: '#065F46' },
+  { id: 'phim-anh', label: 'Phim ảnh', accent: '#F59E0B', bg: 'rgba(245, 158, 11, 0.22)', border: '#FBBF24', text: '#FEF3C7', lightText: '#92400E' },
 ];
 
 export const BLOG_CATEGORY_MAP = Object.fromEntries(BLOG_CATEGORIES.map((c) => [c.id, c]));
+
+export function isLightHexColor(hex = '') {
+  if (typeof hex !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return false;
+  const r = Number.parseInt(hex.slice(1, 3), 16);
+  const g = Number.parseInt(hex.slice(3, 5), 16);
+  const b = Number.parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6;
+}
 
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -216,7 +239,7 @@ export function normalizeBlogTheme(rawTheme = {}) {
   const presetId =
     typeof source.preset === 'string' && (BLOG_PRESETS[source.preset] || source.preset === 'custom')
       ? source.preset
-      : 'uynflix-sync';
+      : 'cyber-neon';
   const base = BLOG_PRESETS[presetId]?.theme || DEFAULT_BLOG_THEME;
 
   return {

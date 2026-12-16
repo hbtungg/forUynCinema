@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
+import UserAvatar from '@/components/UserAvatar';
+import TitleBadge from '@/components/TitleBadge';
 import {
   BLOG_CATEGORY_MAP,
   BLOG_MOOD_MAP,
   formatBlogDateTime,
+  isLightHexColor,
   tokenizeInlineFormatting,
 } from '@/lib/blog';
 
@@ -31,7 +34,7 @@ function renderFormattedLine(line, lineIndex) {
               href={tok.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:opacity-80"
+              className="underline font-semibold hover:opacity-80"
               style={{ color: 'var(--blog-link)' }}
             >
               {tok.label}
@@ -40,13 +43,13 @@ function renderFormattedLine(line, lineIndex) {
         }
         if (tok.type === 'image') {
           return (
-            <span key={idx} className="block my-2">
+            <span key={idx} className="block my-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={tok.src}
                 alt={tok.alt}
                 loading="lazy"
-                className="max-w-full max-h-[460px] object-contain rounded-[2px]"
+                className="max-w-full max-h-[460px] object-contain rounded-[4px]"
                 style={{
                   borderWidth: '1px',
                   borderStyle: 'solid',
@@ -64,6 +67,8 @@ function renderFormattedLine(line, lineIndex) {
 
 export default function EntryCard({
   entry,
+  owner,
+  moduleBgColor = '#1A0F33',
   isOwner,
   isLast = false,
   onEdit,
@@ -74,6 +79,7 @@ export default function EntryCard({
 
   const mood = BLOG_MOOD_MAP[entry.mood] || BLOG_MOOD_MAP.thoughtful;
   const category = BLOG_CATEGORY_MAP[entry.category] || BLOG_CATEGORY_MAP['nhat-ky'];
+  const isLightSurface = isLightHexColor(moduleBgColor);
   const lines = String(entry.content || '').split('\n');
 
   const handleConfirmDelete = async () => {
@@ -100,11 +106,28 @@ export default function EntryCard({
           : undefined
       }
     >
-      {/* Title & Owner actions */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-[16px] font-bold leading-snug break-words" style={{ color: 'var(--blog-link)' }}>
-          {entry.title}
-        </h3>
+      {/* Author strip with mini framed UserAvatar + TitleBadge + Owner actions */}
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {owner && (
+            <div className="shrink-0">
+              <UserAvatar
+                name={owner.name}
+                avatarUrl={owner.avatarUrl || null}
+                frameId={owner.equippedFrameId || null}
+                size="sm"
+                isAdmin={owner.isAdmin}
+              />
+            </div>
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[12px] font-bold truncate">{owner?.name || 'Thành viên'}</span>
+              {owner?.equippedTitleId && <TitleBadge titleId={owner.equippedTitleId} size="xs" />}
+            </div>
+            <p className="text-[11px] opacity-75">{formatBlogDateTime(entry.createdAt)}</p>
+          </div>
+        </div>
 
         {isOwner && !confirmingDelete && (
           <div className="flex items-center gap-2 shrink-0 text-[11px]">
@@ -121,7 +144,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex items-center gap-1 font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 font-bold text-rose-400 hover:underline cursor-pointer"
             >
               <Trash2 className="size-3" aria-hidden="true" />
               Xóa
@@ -130,15 +153,42 @@ export default function EntryCard({
         )}
       </div>
 
+      {/* Entry Title */}
+      <h3
+        className="mt-2.5 text-[16px] sm:text-[17px] font-extrabold leading-snug break-words"
+        style={{ color: 'var(--blog-link)' }}
+      >
+        {entry.title}
+      </h3>
+
+      {/* Colorful Category Badge + Mood Pill */}
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+        <span
+          className="inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 font-bold"
+          style={{
+            backgroundColor: category.bg,
+            borderWidth: '1px',
+            borderStyle: 'solid',
+            borderColor: category.border,
+            color: isLightSurface ? category.lightText : category.text,
+          }}
+        >
+          ✦ {category.label}
+        </span>
+        <span className="opacity-85">
+          <strong>Tâm trạng:</strong> {mood.emoji} {mood.label}
+        </span>
+      </div>
+
       {/* Inline delete confirmation */}
       {isOwner && confirmingDelete && (
         <div
-          className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-[2px] text-[12px]"
+          className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[4px] text-[12px]"
           style={{
             backgroundColor: 'var(--blog-page-bg)',
             borderWidth: '1px',
             borderStyle: 'dashed',
-            borderColor: '#d9534f',
+            borderColor: '#f43f5e',
           }}
         >
           <span className="font-bold">Bạn chắc chắn muốn xóa entry này?</span>
@@ -147,7 +197,7 @@ export default function EntryCard({
               type="button"
               disabled={deleting}
               onClick={handleConfirmDelete}
-              className="px-2.5 py-0.5 rounded-[2px] bg-rose-600 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-0.5 rounded-[3px] bg-rose-600 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
             >
               {deleting ? 'Đang xóa...' : 'Xác nhận xóa'}
             </button>
@@ -155,7 +205,7 @@ export default function EntryCard({
               type="button"
               disabled={deleting}
               onClick={() => setConfirmingDelete(false)}
-              className="px-2.5 py-0.5 rounded-[2px] text-[11px] font-bold cursor-pointer"
+              className="px-2.5 py-0.5 rounded-[3px] text-[11px] font-bold cursor-pointer"
               style={{
                 borderWidth: '1px',
                 borderStyle: 'solid',
@@ -167,20 +217,6 @@ export default function EntryCard({
           </div>
         </div>
       )}
-
-      {/* Detailed timestamp & Mood | Category line */}
-      <div className="mt-1 space-y-0.5 text-[11px] opacity-80">
-        <p>{formatBlogDateTime(entry.createdAt)}</p>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span>
-            <strong>Tâm trạng:</strong> {mood.emoji} {mood.label}
-          </span>
-          <span className="opacity-45">|</span>
-          <span>
-            <strong>Chuyên mục:</strong> {category.label}
-          </span>
-        </p>
-      </div>
 
       {/* Entry body */}
       <div className="mt-3 space-y-1 text-[13px]">

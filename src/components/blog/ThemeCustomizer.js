@@ -137,54 +137,34 @@ export default function ThemeCustomizer({
 
           {/* 1. PRESETS */}
           <div className="space-y-2">
-            <h3 className="font-bold text-[13px]">1. Chọn nhanh giao diện mẫu (Preset)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <h3 className="font-bold text-[13px]">1. Chọn nhanh giao diện Y2K / Retro (Preset)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {BLOG_PRESET_LIST.map((preset) => {
                 const active = theme.preset === preset.id;
-                const isSync = Boolean(preset.syncWithAppTheme);
                 return (
                   <button
                     key={preset.id}
                     type="button"
                     onClick={() => applyPreset(preset)}
-                    className={`flex items-center gap-2.5 p-2 text-left rounded-[2px] cursor-pointer transition-opacity hover:opacity-90 ${
-                      isSync ? 'sm:col-span-2' : ''
-                    }`}
-                    style={
-                      isSync
-                        ? {
-                            backgroundColor: 'var(--theme-surface)',
-                            color: 'var(--theme-text)',
-                            borderWidth: active ? '2px' : '1px',
-                            borderStyle: 'solid',
-                            borderColor: active ? 'var(--theme-accent)' : 'var(--theme-border-strong)',
-                          }
-                        : {
-                            backgroundColor: preset.theme.moduleBgColor,
-                            color: preset.theme.textColor,
-                            borderWidth: active ? '2px' : '1px',
-                            borderStyle: preset.theme.borderStyle,
-                            borderColor: active ? preset.theme.titleBarBgColor : preset.theme.borderColor,
-                          }
-                    }
+                    className="flex items-center gap-2.5 p-2.5 text-left rounded-[4px] cursor-pointer transition-transform hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: preset.theme.moduleBgColor,
+                      color: preset.theme.textColor,
+                      borderWidth: active ? '2px' : '1px',
+                      borderStyle: preset.theme.borderStyle,
+                      borderColor: preset.theme.borderColor,
+                      boxShadow: active ? `0 0 14px ${preset.glowColor}` : undefined,
+                    }}
                   >
                     <span
-                      className="size-7 shrink-0 rounded-[2px] border"
-                      style={
-                        isSync
-                          ? {
-                              backgroundColor: 'var(--theme-accent)',
-                              borderColor: 'var(--theme-border-strong)',
-                            }
-                          : {
-                              backgroundColor: preset.theme.titleBarBgColor,
-                              borderColor: preset.theme.borderColor,
-                            }
-                      }
+                      className="size-8 shrink-0 rounded-[3px] border border-white/30"
+                      style={{
+                        background: preset.bannerGradient,
+                      }}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold text-[12px] truncate">{preset.label}</span>
-                      <span className="block text-[10px] opacity-75 truncate">{preset.description}</span>
+                      <span className="block text-[10px] opacity-80 truncate">{preset.description}</span>
                     </span>
                   </button>
                 );
@@ -365,6 +345,11 @@ export default function ThemeCustomizer({
                 label="Màu chữ chính"
                 value={theme.textColor}
                 onChange={(v) => updateThemeField({ textColor: v, preset: 'custom' })}
+              />
+              <ColorField
+                label="Màu chữ liên kết"
+                value={theme.linkColor}
+                onChange={(v) => updateThemeField({ linkColor: v, preset: 'custom' })}
               />
               <ColorField
                 label="Màu viền hộp"

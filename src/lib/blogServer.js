@@ -1,4 +1,11 @@
 import { ObjectId } from 'mongodb';
+import { isBootstrapAdminEmail } from '@/lib/auth';
+import {
+  ACHIEVEMENTS,
+  computeLevelInfo,
+  getVietnamDateKey,
+  getVietnamYesterdayKey,
+} from '@/lib/gamification';
 import {
   BLOG_LIMITS,
   DEFAULT_BLOG_THEME,
@@ -19,7 +26,7 @@ export async function resolveBlogTarget(db, rawParam) {
   if (!cleaned) return null;
 
   const normalizedSlug = cleaned.toLowerCase();
-  const userProjection = { name: 1, email: 1, role: 1, avatarUrl: 1, createdAt: 1 };
+  const userProjection = { name: 1, email: 1, role: 1, avatarUrl: 1, createdAt: 1, gamification: 1 };
 
   // 1. Exact blog slug lookup
   let blogDoc = await db.collection('user_blogs').findOne({ slug: normalizedSlug });
@@ -106,6 +113,13 @@ export function buildPublicBlogPayload(userDoc, blogDoc, viewerEmail = '') {
 
   const normalizedViewer = String(viewerEmail || '').trim().toLowerCase();
   const isOwner = Boolean(normalizedViewer && normalizedViewer === ownerEmail);
+  const isAdmin = userDoc.role === 'admin' || isBootstrapAdminEmail(ownerEmail);
+  const g = userDoc.gamification || {};
+  const levelInfo = computeLevelInfo(Number(g.xp) || 0);
+  const todayKey = getVietnamDateKey();
+  const yesterdayKey = getVietnamYesterdayKey();
+  const activeStreak =
+    g.lastWatchDate === todayKey || g.lastWatchDate === yesterdayKey ? Number(g.currentStreak) || 0 : 0;
 
   return {
     isOwner,
@@ -113,6 +127,18 @@ export function buildPublicBlogPayload(userDoc, blogDoc, viewerEmail = '') {
       id: userDoc._id.toString(),
       name: displayName,
       avatarUrl: userDoc.avatarUrl || null,
+      isAdmin,
+      equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+      equippedFrameId: g.equippedFrameId || null,
+      levelInfo,
+      stats: {
+        totalWatchSeconds: Number(g.totalWatchSeconds) || 0,
+        completedMoviesCount: Number(g.completedMoviesCount) || 0,
+        currentStreak: activeStreak,
+        longestStreak: Number(g.longestStreak) || 0,
+        unlockedCount: Array.isArray(g.achievements) ? g.achievements.length : 0,
+        totalAchievements: ACHIEVEMENTS.length,
+      },
       joinedAt: userDoc.createdAt ? new Date(userDoc.createdAt).toISOString() : null,
     },
     blog: {
