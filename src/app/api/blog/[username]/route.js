@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { authOptions, isBootstrapAdminEmail } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
 import { checkMemoryRateLimit, getClientIp } from '@/lib/rateLimit';
@@ -8,7 +8,6 @@ import {
   BLOG_CATEGORY_MAP,
   BLOG_LIMITS,
   BLOG_PAGE_SIZE,
-  normalizeBlogTheme,
   sanitizeSafeUrl,
   slugifyBlogUsername,
 } from '@/lib/blog';
@@ -78,10 +77,17 @@ export async function GET(request, context) {
 
     const totalPages = Math.max(1, Math.ceil(totalEntries / BLOG_PAGE_SIZE));
     const payload = buildPublicBlogPayload(target.userDoc, target.blogDoc, viewerEmail);
+    const viewerIsAdmin = Boolean(
+      session?.user?.role === 'admin' || (viewerEmail && isBootstrapAdminEmail(viewerEmail))
+    );
     const socialMetaMap = await getEntriesSocialMeta(
       db,
       rawEntries.map((doc) => doc._id),
-      viewerEmail
+      {
+        viewerEmail,
+        blogOwnerEmail: target.userEmail,
+        viewerIsAdmin,
+      }
     );
 
     return NextResponse.json(
@@ -181,14 +187,6 @@ export async function PATCH(request, context) {
         title: cleanString(body.music.title || '', BLOG_LIMITS.musicTitle),
         url: safeMusicUrl,
       };
-    }
-
-    if (body.theme && typeof body.theme === 'object') {
-      const mergedTheme = normalizeBlogTheme({
-        ...(existing?.theme || {}),
-        ...body.theme,
-      });
-      setFields.theme = mergedTheme;
     }
 
     // Optional custom slug update

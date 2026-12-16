@@ -66,6 +66,12 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
     }
   };
 
+  const inputCls =
+    'w-full px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] text-xs focus:outline-none focus:border-[var(--theme-border-strong)] disabled:opacity-50';
+
+  const toolbarBtnCls =
+    'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--theme-radius-badge)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] text-[11px] font-semibold cursor-pointer transition-colors';
+
   return (
     <div
       role="dialog"
@@ -74,47 +80,31 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) onClose();
       }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-5 overflow-y-auto"
     >
-      <div
-        className="w-full max-w-[660px] rounded-[2px] overflow-hidden my-auto"
-        style={{
-          backgroundColor: 'var(--blog-box-bg)',
-          color: 'var(--blog-text)',
-          borderWidth: '1px',
-          borderStyle: 'solid',
-          borderColor: 'var(--blog-border)',
-          fontFamily: 'var(--blog-font)',
-        }}
-      >
-        <div
-          className="flex items-center justify-between px-3 py-2 text-[13px] font-bold"
-          style={{
-            backgroundColor: 'var(--blog-titlebar-bg)',
-            color: 'var(--blog-titlebar-text)',
-          }}
-        >
+      <div className="w-full max-w-[660px] rounded-[var(--theme-radius-card)] cinema-panel text-[var(--theme-text)] overflow-hidden my-auto">
+        <div className="flex items-center justify-between px-4 py-3 text-sm font-bold bg-[var(--theme-surface-elevated)] border-b border-[var(--theme-border)]">
           <span>{initialEntry ? 'Chỉnh sửa Entry' : 'Viết Entry mới'}</span>
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
             aria-label="Đóng khung soạn thảo"
-            className="p-0.5 hover:opacity-80 cursor-pointer"
+            className="p-1 rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)] cursor-pointer transition-colors"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3 text-[12px]">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-3.5 text-xs">
           {error && (
-            <div className="px-2.5 py-1.5 rounded-[2px] border border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-bold">
+            <div className="px-3 py-2 rounded-[var(--theme-radius-btn)] border border-rose-500/60 bg-rose-500/10 text-rose-300 font-semibold">
               {error}
             </div>
           )}
 
           <div className="space-y-1">
-            <label htmlFor="blog-entry-title" className="block font-bold">
+            <label htmlFor="blog-entry-title" className="block font-semibold text-[var(--theme-text)]">
               Tiêu đề bài viết
             </label>
             <input
@@ -125,20 +115,13 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
               maxLength={BLOG_LIMITS.entryTitle}
               placeholder="VD: Một chiều mưa tháng 12..."
               disabled={saving}
-              className="w-full px-2.5 py-1.5 rounded-[2px] text-[13px] focus:outline-none"
-              style={{
-                backgroundColor: 'var(--blog-page-bg)',
-                color: 'var(--blog-text)',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
-              }}
+              className={`${inputCls} text-sm`}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor="blog-entry-mood" className="block font-bold">
+              <label htmlFor="blog-entry-mood" className="block font-semibold text-[var(--theme-text)]">
                 Tâm trạng hiện tại
               </label>
               <select
@@ -146,14 +129,7 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
                 value={mood}
                 onChange={(e) => setMood(e.target.value)}
                 disabled={saving}
-                className="w-full px-2 py-1.5 rounded-[2px] text-[12px] focus:outline-none"
-                style={{
-                  backgroundColor: 'var(--blog-page-bg)',
-                  color: 'var(--blog-text)',
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  borderColor: 'var(--blog-border)',
-                }}
+                className={inputCls}
               >
                 {BLOG_MOODS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -164,7 +140,7 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="blog-entry-category" className="block font-bold">
+              <label htmlFor="blog-entry-category" className="block font-semibold text-[var(--theme-text)]">
                 Chuyên mục
               </label>
               <select
@@ -172,14 +148,7 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 disabled={saving}
-                className="w-full px-2 py-1.5 rounded-[2px] text-[12px] focus:outline-none"
-                style={{
-                  backgroundColor: 'var(--blog-page-bg)',
-                  color: 'var(--blog-text)',
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  borderColor: 'var(--blog-border)',
-                }}
+                className={inputCls}
               >
                 {BLOG_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -190,18 +159,17 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="blog-entry-content" className="font-bold">
+              <label htmlFor="blog-entry-content" className="font-semibold text-[var(--theme-text)]">
                 Nội dung
               </label>
-              <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => insertFormat('**', '**', 'chữ in đậm')}
                   title="In đậm"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11px] font-bold cursor-pointer hover:opacity-80"
-                  style={{ borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--blog-border)' }}
+                  className={toolbarBtnCls}
                 >
                   <Bold className="size-3" /> Đậm
                 </button>
@@ -209,8 +177,7 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
                   type="button"
                   onClick={() => insertFormat('*', '*', 'chữ in nghiêng')}
                   title="In nghiêng"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11px] font-bold cursor-pointer hover:opacity-80"
-                  style={{ borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--blog-border)' }}
+                  className={toolbarBtnCls}
                 >
                   <Italic className="size-3" /> Nghiêng
                 </button>
@@ -218,8 +185,7 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
                   type="button"
                   onClick={() => insertFormat('[', '](https://example.com)', 'Tên liên kết')}
                   title="Chèn liên kết"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11px] font-bold cursor-pointer hover:opacity-80"
-                  style={{ borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--blog-border)' }}
+                  className={toolbarBtnCls}
                 >
                   <Link2 className="size-3" /> Link
                 </button>
@@ -227,8 +193,7 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
                   type="button"
                   onClick={() => insertFormat('![', '](https://example.com/anh.jpg)', 'Mô tả ảnh')}
                   title="Chèn ảnh từ URL"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[11px] font-bold cursor-pointer hover:opacity-80"
-                  style={{ borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--blog-border)' }}
+                  className={toolbarBtnCls}
                 >
                   <ImageIcon className="size-3" /> Ảnh
                 </button>
@@ -238,48 +203,32 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
             <textarea
               ref={textareaRef}
               id="blog-entry-content"
-              rows={10}
+              rows={9}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               maxLength={BLOG_LIMITS.entryContent}
               placeholder="Viết vài dòng nhật ký hôm nay..."
               disabled={saving}
-              className="w-full px-2.5 py-2 rounded-[2px] text-[13px] leading-relaxed focus:outline-none resize-y"
-              style={{
-                backgroundColor: 'var(--blog-page-bg)',
-                color: 'var(--blog-text)',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
-              }}
+              className={`${inputCls} text-[13px] leading-relaxed resize-y`}
             />
-            <p className="text-[11px] opacity-65">
+            <p className="text-[11px] text-[var(--theme-text-muted)]">
               Giữ nguyên xuống dòng. Hỗ trợ **in đậm**, *in nghiêng*, [chữ](https://...) và ![mô tả](https://link-ảnh).
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--theme-border)]">
             <button
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="px-3 py-1.5 rounded-[2px] text-[12px] font-bold cursor-pointer"
-              style={{
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
-              }}
+              className="px-3.5 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:bg-[var(--theme-surface-hover)] text-xs font-semibold cursor-pointer transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-1.5 rounded-[2px] text-[12px] font-bold cursor-pointer disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--blog-titlebar-bg)',
-                color: 'var(--blog-titlebar-text)',
-              }}
+              className="px-4 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-semibold cursor-pointer transition hover:opacity-90 disabled:opacity-50"
             >
               {saving ? 'Đang đăng...' : initialEntry ? 'Lưu thay đổi' : 'Đăng Entry'}
             </button>

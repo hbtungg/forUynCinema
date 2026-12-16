@@ -8,7 +8,7 @@ import TitleBadge from '@/components/TitleBadge';
 import { formatBlogDateTime } from '@/lib/blog';
 
 /**
- * Single flat Blog 360° comment row synced with Avatar Frame, UserDisplayName, and TitleBadge.
+ * Single flat Blog 360° comment row synced with global theme tokens and user cosmetics.
  */
 export default function CommentItem({
   comment,
@@ -36,15 +36,10 @@ export default function CommentItem({
 
   return (
     <div
-      className={!isLast ? 'pb-3 mb-3' : ''}
-      style={
+      className={
         !isLast
-          ? {
-              borderBottomWidth: '1px',
-              borderBottomStyle: 'dashed',
-              borderBottomColor: 'var(--blog-border)',
-            }
-          : undefined
+          ? 'pb-3 mb-3 border-b border-dashed border-[var(--theme-border)]'
+          : ''
       }
     >
       <div className="flex items-start gap-2.5 min-w-0">
@@ -69,7 +64,7 @@ export default function CommentItem({
               <button
                 type="button"
                 onClick={() => onInspectProfile?.(inspectPayload)}
-                className="text-[12px] font-bold hover:underline cursor-pointer min-w-0 max-w-full text-left"
+                className="text-xs font-bold text-[var(--theme-text)] hover:underline cursor-pointer min-w-0 max-w-full text-left"
               >
                 <UserDisplayName
                   name={author.name}
@@ -80,7 +75,7 @@ export default function CommentItem({
               {author.equippedTitleId && (
                 <TitleBadge titleId={author.equippedTitleId} size="xs" />
               )}
-              <span className="text-[10px] opacity-70 shrink-0">
+              <span className="text-[10px] text-[var(--theme-text-muted)] shrink-0">
                 • {formatBlogDateTime(comment.createdAt)}
               </span>
             </div>
@@ -89,7 +84,7 @@ export default function CommentItem({
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(true)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-400 hover:underline cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 hover:underline cursor-pointer shrink-0"
               >
                 <Trash2 className="size-3" aria-hidden="true" />
                 Xóa
@@ -98,22 +93,14 @@ export default function CommentItem({
           </div>
 
           {comment.canDelete && confirmingDelete && (
-            <div
-              className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-[4px] text-[11px]"
-              style={{
-                backgroundColor: 'var(--blog-box-bg)',
-                borderWidth: '1px',
-                borderStyle: 'dashed',
-                borderColor: '#f43f5e',
-              }}
-            >
-              <span className="font-bold">Xóa bình luận này?</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-elevated)] border border-dashed border-rose-500/70 text-[11px]">
+              <span className="font-semibold text-[var(--theme-text)]">Xóa bình luận này?</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={handleConfirmDelete}
-                  className="px-2 py-0.5 rounded-[3px] bg-rose-600 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                  className="px-2 py-0.5 rounded-[var(--theme-radius-badge)] bg-rose-600 text-white text-[10px] font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {deleting ? 'Đang xóa...' : 'Xác nhận'}
                 </button>
@@ -121,12 +108,7 @@ export default function CommentItem({
                   type="button"
                   disabled={deleting}
                   onClick={() => setConfirmingDelete(false)}
-                  className="px-2 py-0.5 rounded-[3px] text-[10px] font-bold cursor-pointer"
-                  style={{
-                    borderWidth: '1px',
-                    borderStyle: 'solid',
-                    borderColor: 'var(--blog-border)',
-                  }}
+                  className="px-2 py-0.5 rounded-[var(--theme-radius-badge)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] border border-[var(--theme-border)] text-[10px] font-semibold cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -134,7 +116,7 @@ export default function CommentItem({
             </div>
           )}
 
-          <p className="text-[12.5px] leading-relaxed whitespace-pre-line break-words">
+          <p className="text-[12.5px] leading-relaxed text-[var(--theme-text)]/95 whitespace-pre-line break-words">
             {comment.content}
           </p>
         </div>

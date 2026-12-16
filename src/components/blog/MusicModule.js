@@ -53,47 +53,24 @@ function RetroAudioPlayer({ audioUrl, originalUrl }) {
           setPlaying(false);
         }}
       />
-      <div
-        className="flex items-center gap-2 p-2 rounded-[2px]"
-        style={{
-          backgroundColor: 'var(--blog-page-bg)',
-          borderWidth: '1px',
-          borderStyle: 'solid',
-          borderColor: 'var(--blog-border)',
-        }}
-      >
+      <div className="flex items-center gap-2.5 p-2.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] border border-[var(--theme-border)]">
         <button
           type="button"
           onClick={togglePlay}
           aria-label={playing ? 'Tạm dừng nhạc' : 'Phát nhạc'}
-          className="flex size-7 shrink-0 items-center justify-center rounded-[2px] cursor-pointer"
-          style={{
-            backgroundColor: 'var(--blog-titlebar-bg)',
-            color: 'var(--blog-titlebar-text)',
-          }}
+          className="flex size-8 shrink-0 items-center justify-center rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] cursor-pointer transition hover:opacity-90"
         >
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
         </button>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div
-            className="h-2 w-full overflow-hidden rounded-[1px]"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
-          >
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
             <div
-              className="h-full transition-all duration-150"
-              style={{
-                width: `${progressPct}%`,
-                backgroundColor: 'var(--blog-titlebar-bg)',
-              }}
+              className="h-full transition-all duration-150 bg-[var(--theme-progress-fill)]"
+              style={{ width: `${progressPct}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[10px] font-mono opacity-75">
+          <div className="flex items-center justify-between text-[10px] font-mono text-[var(--theme-text-muted)]">
             <span>{formatAudioTime(currentTime)}</span>
             <span className="inline-flex items-center gap-1">
               <Volume2 className="size-2.5" aria-hidden="true" />
@@ -103,14 +80,13 @@ function RetroAudioPlayer({ audioUrl, originalUrl }) {
         </div>
       </div>
       {audioError && (
-        <p className="text-[11px] opacity-75">
+        <p className="text-[11px] text-[var(--theme-text-muted)]">
           Không thể phát trực tiếp file này.{' '}
           <a
             href={originalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline"
-            style={{ color: 'var(--blog-link)' }}
+            className="underline text-[var(--theme-accent)]"
           >
             Mở link nhạc
           </a>
@@ -128,9 +104,9 @@ export default function MusicModule({ music }) {
 
   return (
     <BlogModuleBox title="Góc Nhạc">
-      <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-[12px] font-bold min-w-0">
-          <Music className="size-3.5 shrink-0" aria-hidden="true" style={{ color: 'var(--blog-link)' }} />
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--theme-text)] min-w-0">
+          <Music className="size-3.5 shrink-0 text-[var(--theme-accent)]" aria-hidden="true" />
           <span className="truncate">{displayTitle}</span>
         </div>
 
@@ -143,14 +119,7 @@ export default function MusicModule({ music }) {
         )}
 
         {source.kind === 'youtube' && (
-          <div
-            className="overflow-hidden rounded-[2px] aspect-video w-full"
-            style={{
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
-          >
+          <div className="overflow-hidden rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] aspect-video w-full">
             <iframe
               src={source.embedUrl}
               title={displayTitle}
@@ -163,14 +132,7 @@ export default function MusicModule({ music }) {
         )}
 
         {source.kind === 'spotify' && (
-          <div
-            className="overflow-hidden rounded-[2px] w-full"
-            style={{
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
-          >
+          <div className="overflow-hidden rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] w-full">
             <iframe
               src={source.embedUrl}
               title={displayTitle}

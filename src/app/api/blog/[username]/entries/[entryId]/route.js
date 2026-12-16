@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
+import { isBootstrapAdminEmail } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
 import { checkMemoryRateLimit } from '@/lib/rateLimit';
@@ -81,7 +82,12 @@ export async function PATCH(request, context) {
       return NextResponse.json({ error: 'Không tìm thấy bài viết.' }, { status: 404 });
     }
 
-    const socialMetaMap = await getEntriesSocialMeta(db, [updated._id], user.email);
+    const viewerIsAdmin = Boolean(user.role === 'admin' || isBootstrapAdminEmail(user.email));
+    const socialMetaMap = await getEntriesSocialMeta(db, [updated._id], {
+      viewerEmail: user.email,
+      blogOwnerEmail: target.userEmail,
+      viewerIsAdmin,
+    });
 
     return NextResponse.json(
       { entry: serializeBlogEntry(updated, socialMetaMap.get(updated._id.toString())) },

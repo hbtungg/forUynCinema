@@ -30,20 +30,11 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
   };
 
   return (
-    <section
-      className="rounded-[4px] px-3.5 py-2.5 text-[12px]"
-      style={{
-        backgroundColor: 'var(--blog-box-bg)',
-        backgroundImage: 'var(--blog-blast-gradient)',
-        borderWidth: '1px',
-        borderStyle: 'var(--blog-border-style)',
-        borderColor: 'var(--blog-border)',
-      }}
-    >
+    <section className="rounded-[var(--theme-radius-card)] cinema-panel px-4 py-3 text-xs">
       {editing ? (
         <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <span className="inline-flex items-center gap-1 font-bold shrink-0" style={{ color: 'var(--blog-link)' }}>
-            <Megaphone className="size-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 font-bold text-[var(--theme-text)] shrink-0">
+            <Megaphone className="size-3.5 text-[var(--theme-accent)]" aria-hidden="true" />
             Blast:
           </span>
           <input
@@ -54,24 +45,13 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
             placeholder="Viết 1 dòng tâm trạng ngắn (để trống để xóa Blast)..."
             autoFocus
             disabled={saving}
-            className="flex-1 min-w-0 px-2.5 py-1.5 text-[12px] rounded-[3px] focus:outline-none"
-            style={{
-              backgroundColor: 'var(--blog-box-bg)',
-              color: 'var(--blog-text)',
-              borderWidth: '1px',
-              borderStyle: 'solid',
-              borderColor: 'var(--blog-border)',
-            }}
+            className="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] focus:outline-none focus:border-[var(--theme-border-strong)]"
           />
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[3px] text-[11px] font-bold cursor-pointer disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--blog-titlebar-bg)',
-                color: 'var(--blog-titlebar-text)',
-              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               <Check className="size-3" aria-hidden="true" />
               {saving ? 'Đang lưu...' : 'Lưu'}
@@ -80,12 +60,7 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
               type="button"
               disabled={saving}
               onClick={() => setEditing(false)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-[3px] text-[11px] font-bold cursor-pointer"
-              style={{
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
-              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] text-xs font-semibold cursor-pointer"
             >
               <X className="size-3" aria-hidden="true" />
               Hủy
@@ -95,22 +70,19 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 break-words flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span
-              className="inline-flex items-center gap-1 font-extrabold shrink-0"
-              style={{ color: 'var(--blog-link)' }}
-            >
-              <Megaphone className="size-3.5 translate-y-[1px]" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 font-bold text-[var(--theme-text)] shrink-0">
+              <Megaphone className="size-3.5 text-[var(--theme-accent)] translate-y-[1px]" aria-hidden="true" />
               Blast:
             </span>
             {blastText ? (
               <>
-                <span className="font-medium">&ldquo;{blastText}&rdquo;</span>
+                <span className="font-medium text-[var(--theme-text)]">&ldquo;{blastText}&rdquo;</span>
                 {blastTime && (
-                  <span className="text-[11px] opacity-70">({blastTime})</span>
+                  <span className="text-[11px] text-[var(--theme-text-muted)]">({blastTime})</span>
                 )}
               </>
             ) : (
-              <span className="italic opacity-75">
+              <span className="italic text-[var(--theme-text-muted)]">
                 {isOwner
                   ? 'Chưa có Blast nào. Bấm "Sửa" để viết 1 dòng tâm trạng hôm nay...'
                   : 'Chưa cập nhật Blast.'}
@@ -121,8 +93,7 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
             <button
               type="button"
               onClick={startEdit}
-              className="inline-flex items-center gap-1 shrink-0 text-[11px] font-bold hover:underline cursor-pointer"
-              style={{ color: 'var(--blog-link)' }}
+              className="inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:underline cursor-pointer transition-colors"
             >
               <Pencil className="size-3" aria-hidden="true" />
               Sửa

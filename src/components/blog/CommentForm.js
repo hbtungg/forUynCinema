@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -9,36 +9,31 @@ import { BLOG_LIMITS } from '@/lib/blog';
 import { authHref } from '@/lib/authNavigation';
 
 /**
- * Retro Blog 360° comment composer (max 500 chars, Ctrl+Enter submit, guest prompt).
+ * Theme-synced Blog 360° comment composer (max 500 chars, Ctrl+Enter submit, auto-focus support).
  */
-export default function CommentForm({ onSubmit }) {
+export default function CommentForm({ onSubmit, autoFocus = false }) {
   const { status } = useSession();
   const pathname = usePathname();
+  const textareaRef = useRef(null);
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (autoFocus && status === 'authenticated') {
+      textareaRef.current?.focus();
+    }
+  }, [autoFocus, status]);
+
   if (status !== 'authenticated') {
     return (
-      <div
-        className="rounded-[4px] px-3 py-2.5 text-[12px] flex flex-wrap items-center justify-between gap-2"
-        style={{
-          backgroundColor: 'var(--blog-box-bg)',
-          borderWidth: '1px',
-          borderStyle: 'dashed',
-          borderColor: 'var(--blog-border)',
-        }}
-      >
-        <span className="opacity-90">
+      <div className="rounded-[var(--theme-radius-btn)] px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 bg-[var(--theme-surface-elevated)]/60 border border-dashed border-[var(--theme-border)]">
+        <span className="text-[var(--theme-text-muted)]">
           Bạn cần đăng nhập để viết bình luận vào bài viết này.
         </span>
         <Link
           href={authHref('/login', pathname || '/home')}
-          className="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition hover:brightness-110"
-          style={{
-            backgroundColor: 'var(--blog-titlebar-bg)',
-            color: 'var(--blog-titlebar-text)',
-          }}
+          className="px-3 py-1 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-[11px] font-semibold transition hover:opacity-90"
         >
           Đăng nhập ngay
         </Link>
@@ -78,6 +73,7 @@ export default function CommentForm({ onSubmit }) {
   return (
     <form onSubmit={handleFormSubmit} className="space-y-2">
       <textarea
+        ref={textareaRef}
         rows={2}
         value={content}
         maxLength={BLOG_LIMITS.commentContent}
@@ -88,30 +84,19 @@ export default function CommentForm({ onSubmit }) {
         onKeyDown={handleKeyDown}
         placeholder="Viết vài dòng chia sẻ... (Ctrl + Enter để gửi nhanh)"
         disabled={submitting}
-        className="w-full rounded-[4px] px-3 py-2 text-[12.5px] leading-relaxed resize-y focus:outline-none"
-        style={{
-          backgroundColor: 'var(--blog-box-bg)',
-          color: 'var(--blog-text)',
-          borderWidth: '1px',
-          borderStyle: 'solid',
-          borderColor: 'var(--blog-border)',
-        }}
+        className="w-full rounded-[var(--theme-radius-btn)] px-3 py-2 text-xs leading-relaxed resize-y bg-[var(--theme-surface)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] focus:outline-none focus:border-[var(--theme-border-strong)] disabled:opacity-50"
       />
 
-      {error && <p className="text-[11px] font-bold text-rose-400">{error}</p>}
+      {error && <p className="text-[11px] font-semibold text-rose-400">{error}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="opacity-70 font-mono">
+        <span className="text-[var(--theme-text-muted)] font-mono">
           {content.length}/{BLOG_LIMITS.commentContent} ký tự • Ctrl+Enter để gửi
         </span>
         <button
           type="submit"
           disabled={submitting || trimmedLen === 0 || isTooLong}
-          className="inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1 font-bold transition hover:brightness-110 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            backgroundColor: 'var(--blog-titlebar-bg)',
-            color: 'var(--blog-titlebar-text)',
-          }}
+          className="inline-flex items-center gap-1.5 rounded-[var(--theme-radius-btn)] px-3 py-1 bg-[var(--theme-accent)] text-[var(--theme-on-accent)] font-semibold transition hover:opacity-90 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <Send className="size-3" aria-hidden="true" />
           <span>{submitting ? 'Đang gửi...' : 'Gửi'}</span>

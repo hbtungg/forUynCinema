@@ -2,12 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  BLOG_CATEGORIES,
-  DEFAULT_BLOG_THEME,
-  isLightHexColor,
-  normalizeBlogTheme,
-} from '@/lib/blog';
+import { BLOG_CATEGORIES } from '@/lib/blog';
 import BlogShell, { BlogModuleBox } from './BlogShell';
 import BlogHeader from './BlogHeader';
 import BlastBar from './BlastBar';
@@ -29,7 +24,6 @@ export default function BlogPageClient({ username, embedded = false }) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [customizerOpen, setCustomizerOpen] = useState(false);
-  const [previewTheme, setPreviewTheme] = useState(null);
   const [notice, setNotice] = useState('');
 
   const encodedUsername = encodeURIComponent(username);
@@ -221,20 +215,18 @@ export default function BlogPageClient({ username, embedded = false }) {
   // 1. 404 Not Found State
   if (notFound) {
     return wrapStandalone(
-      <BlogShell theme={DEFAULT_BLOG_THEME}>
+      <BlogShell>
         <BlogModuleBox title="404 — Không tìm thấy góc Blog 360°">
           <div className="py-10 text-center space-y-3">
-            <p className="text-base font-bold">Không tìm thấy thành viên &ldquo;{username}&rdquo;</p>
-            <p className="text-[12px] opacity-75">
+            <p className="text-base font-bold text-[var(--theme-text)]">
+              Không tìm thấy thành viên &ldquo;{username}&rdquo;
+            </p>
+            <p className="text-xs text-[var(--theme-text-muted)]">
               Có thể đường dẫn đã thay đổi hoặc tài khoản này không tồn tại trên Uynflix.
             </p>
             <Link
               href="/home"
-              className="inline-block px-3.5 py-1.5 rounded-[4px] text-[12px] font-bold"
-              style={{
-                backgroundColor: 'var(--blog-titlebar-bg)',
-                color: 'var(--blog-titlebar-text)',
-              }}
+              className="inline-block px-4 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-semibold transition hover:opacity-90"
             >
               Trở về Trang chủ Uynflix
             </Link>
@@ -247,20 +239,11 @@ export default function BlogPageClient({ username, embedded = false }) {
   // 2. Initial Loading State
   if (loading && !data) {
     return wrapStandalone(
-      <BlogShell theme={DEFAULT_BLOG_THEME}>
-        <div className="space-y-3 animate-pulse">
-          <div
-            className="h-10 rounded-[4px]"
-            style={{ backgroundColor: 'var(--blog-box-bg)' }}
-          />
-          <div
-            className="h-36 rounded-[4px]"
-            style={{ backgroundColor: 'var(--blog-box-bg)' }}
-          />
-          <div
-            className="h-64 rounded-[4px]"
-            style={{ backgroundColor: 'var(--blog-box-bg)' }}
-          />
+      <BlogShell>
+        <div className="space-y-3.5 animate-pulse">
+          <div className="h-11 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
+          <div className="h-32 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
+          <div className="h-64 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
         </div>
       </BlogShell>
     );
@@ -269,18 +252,14 @@ export default function BlogPageClient({ username, embedded = false }) {
   // 3. Error State
   if (error && !data) {
     return wrapStandalone(
-      <BlogShell theme={DEFAULT_BLOG_THEME}>
+      <BlogShell>
         <BlogModuleBox title="Lỗi kết nối">
           <div className="py-8 text-center space-y-3">
-            <p className="font-bold">{error}</p>
+            <p className="font-bold text-[var(--theme-text)]">{error}</p>
             <button
               type="button"
               onClick={triggerReload}
-              className="px-3.5 py-1.5 rounded-[4px] text-[12px] font-bold cursor-pointer"
-              style={{
-                backgroundColor: 'var(--blog-titlebar-bg)',
-                color: 'var(--blog-titlebar-text)',
-              }}
+              className="px-4 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-semibold cursor-pointer transition hover:opacity-90"
             >
               Thử tải lại
             </button>
@@ -290,31 +269,22 @@ export default function BlogPageClient({ username, embedded = false }) {
     );
   }
 
-  const activeTheme = normalizeBlogTheme(previewTheme || data.blog.theme);
-  const isLightSurface = isLightHexColor(activeTheme.moduleBgColor);
   const entries = data.entries || [];
   const pagination = data.pagination || { page: 1, totalPages: 1, totalEntries: 0 };
 
   const blogWorkspace = (
-    <BlogShell theme={activeTheme}>
+    <BlogShell>
       {notice && (
         <div
           role="status"
-          className="px-3.5 py-2 rounded-[4px] text-[12px] font-bold"
-          style={{
-            background: 'var(--blog-banner-gradient)',
-            color: '#FFFFFF',
-            borderWidth: '1px',
-            borderStyle: 'solid',
-            borderColor: 'rgba(255,255,255,0.35)',
-          }}
+          className="px-4 py-2.5 rounded-[var(--theme-radius-card)] cinema-panel border-[var(--theme-border-strong)] text-xs font-semibold text-[var(--theme-text)]"
         >
           ✦ {notice}
         </div>
       )}
 
       <BlogHeader
-        blog={{ ...data.blog, theme: activeTheme }}
+        blog={data.blog}
         owner={data.owner}
         isOwner={data.isOwner}
         embedded={embedded}
@@ -333,17 +303,9 @@ export default function BlogPageClient({ username, embedded = false }) {
 
       {data.blog.music?.url && <MusicModule music={data.blog.music} />}
 
-      {/* Horizontal Colorful Category Filter Pills */}
-      <div
-        className="flex flex-wrap items-center gap-2 px-3 py-2.5 rounded-[4px]"
-        style={{
-          backgroundColor: 'var(--blog-box-bg)',
-          borderWidth: '1px',
-          borderStyle: 'var(--blog-border-style)',
-          borderColor: 'var(--blog-border)',
-        }}
-      >
-        <span className="text-[11px] font-bold uppercase tracking-wider opacity-75 mr-1">
+      {/* Theme-synced Category Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3 rounded-[var(--theme-radius-card)] cinema-panel">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--theme-text-muted)] mr-1">
           Chuyên mục:
         </span>
         <button
@@ -352,27 +314,13 @@ export default function BlogPageClient({ username, embedded = false }) {
             setCategory('all');
             setPage(1);
           }}
-          className="px-2.5 py-1 rounded-[3px] text-[11px] font-bold cursor-pointer transition-all"
-          style={
+          className={`px-3 py-1 rounded-[var(--theme-radius-control)] text-xs font-semibold cursor-pointer transition-colors border ${
             category === 'all'
-              ? {
-                  background: 'var(--blog-banner-gradient)',
-                  color: '#FFFFFF',
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  borderColor: 'rgba(255,255,255,0.35)',
-                }
-              : {
-                  backgroundColor: 'transparent',
-                  color: 'var(--blog-text)',
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  borderColor: 'var(--blog-border)',
-                  opacity: 0.85,
-                }
-          }
+              ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] border-transparent'
+              : 'bg-[var(--theme-surface-elevated)] text-[var(--theme-text-muted)] border-[var(--theme-border)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+          }`}
         >
-          ✦ Tất cả
+          Tất cả
         </button>
 
         {BLOG_CATEGORIES.map((cat) => {
@@ -385,25 +333,11 @@ export default function BlogPageClient({ username, embedded = false }) {
                 setCategory(cat.id);
                 setPage(1);
               }}
-              className="px-2.5 py-1 rounded-[3px] text-[11px] font-bold cursor-pointer transition-all"
-              style={
+              className={`px-3 py-1 rounded-[var(--theme-radius-control)] text-xs font-semibold cursor-pointer transition-colors border ${
                 active
-                  ? {
-                      backgroundColor: cat.accent,
-                      color: '#FFFFFF',
-                      borderWidth: '1px',
-                      borderStyle: 'solid',
-                      borderColor: cat.border,
-                      boxShadow: `0 0 10px ${cat.bg}`,
-                    }
-                  : {
-                      backgroundColor: cat.bg,
-                      color: isLightSurface ? cat.lightText : cat.text,
-                      borderWidth: '1px',
-                      borderStyle: 'solid',
-                      borderColor: cat.border,
-                    }
-              }
+                  ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] border-transparent'
+                  : 'bg-[var(--theme-surface-elevated)] text-[var(--theme-text-muted)] border-[var(--theme-border)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+              }`}
             >
               {cat.label}
             </button>
@@ -411,14 +345,18 @@ export default function BlogPageClient({ username, embedded = false }) {
         })}
       </div>
 
-      {/* Main Entries Feed (no duplicate Write button in title bar) */}
+      {/* Main Entries Feed */}
       <BlogModuleBox title={`Nhật ký (${pagination.totalEntries} bài)`} bodyClassName="p-4 sm:p-5">
         {loading ? (
-          <div className="py-10 text-center text-[12px] opacity-75">Đang tải danh sách entry...</div>
+          <div className="py-10 text-center text-xs text-[var(--theme-text-muted)]">
+            Đang tải danh sách entry...
+          </div>
         ) : entries.length === 0 ? (
           <div className="py-10 text-center space-y-2">
-            <p className="text-[15px] font-extrabold">Chưa có entry nào trong mục này.</p>
-            <p className="text-[12px] opacity-80">
+            <p className="text-sm font-bold text-[var(--theme-text)]">
+              Chưa có entry nào trong mục này.
+            </p>
+            <p className="text-xs text-[var(--theme-text-muted)]">
               {data.isOwner
                 ? 'Bấm "Viết Entry mới" ở góc trên để lưu lại kỷ niệm đầu tiên nhé!'
                 : 'Chủ nhà hiện chưa đăng bài viết nào trong chuyên mục này.'}
@@ -432,7 +370,6 @@ export default function BlogPageClient({ username, embedded = false }) {
                 entry={entry}
                 owner={data.owner}
                 blogIdentifier={data.blog?.slug || username}
-                moduleBgColor={activeTheme.moduleBgColor}
                 isOwner={data.isOwner}
                 isLast={idx === entries.length - 1}
                 onEdit={(item) => {
@@ -443,28 +380,22 @@ export default function BlogPageClient({ username, embedded = false }) {
               />
             ))}
 
-            {/* Classic 2000s Pagination */}
+            {/* Theme-synced Pagination */}
             {pagination.totalPages > 1 && (
               <nav
                 aria-label="Phân trang bài viết"
-                className="mt-5 pt-3.5 flex flex-wrap items-center justify-between gap-2 text-[12px]"
-                style={{
-                  borderTopWidth: '1px',
-                  borderTopStyle: 'var(--blog-border-style)',
-                  borderTopColor: 'var(--blog-border)',
-                }}
+                className="mt-5 pt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs border-t border-[var(--theme-border)]"
               >
                 <button
                   type="button"
                   disabled={pagination.page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="font-bold hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
-                  style={{ color: 'var(--blog-link)' }}
+                  className="font-semibold text-[var(--theme-accent)] hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
                 >
                   « Bài mới hơn
                 </button>
 
-                <span className="font-bold opacity-85">
+                <span className="font-semibold text-[var(--theme-text-muted)]">
                   Trang {pagination.page} / {pagination.totalPages}
                 </span>
 
@@ -472,8 +403,7 @@ export default function BlogPageClient({ username, embedded = false }) {
                   type="button"
                   disabled={pagination.page >= pagination.totalPages}
                   onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                  className="font-bold hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
-                  style={{ color: 'var(--blog-link)' }}
+                  className="font-semibold text-[var(--theme-accent)] hover:underline cursor-pointer disabled:opacity-35 disabled:no-underline disabled:cursor-default"
                 >
                   Bài cũ hơn »
                 </button>
@@ -500,7 +430,6 @@ export default function BlogPageClient({ username, embedded = false }) {
           key={data.blog.slug || 'customizer'}
           blog={data.blog}
           onClose={() => setCustomizerOpen(false)}
-          onPreviewTheme={setPreviewTheme}
           onSave={handleSaveBlogSettings}
         />
       )}

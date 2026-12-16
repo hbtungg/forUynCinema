@@ -6,8 +6,8 @@ import { Heart, MessageSquare } from 'lucide-react';
 import { toast } from '@/components/theme';
 
 /**
- * Classic Yahoo! 360° / Y2K dashed interaction footer bar for a Blog Entry.
- * Supports Optimistic Like toggle with theme glow and collapsible Comment toggle.
+ * Dashed interaction footer bar for a Blog Entry, synced with Uynflix global theme tokens.
+ * Supports Optimistic Like toggle and toggling the Comment Composer.
  */
 export default function EntryActionBar({
   blogIdentifier,
@@ -15,8 +15,8 @@ export default function EntryActionBar({
   initialLikeCount = 0,
   initialLiked = false,
   commentCount = 0,
-  commentsOpen = false,
-  onToggleComments,
+  composerOpen = false,
+  onToggleComposer,
 }) {
   const { status } = useSession();
   const isAuthenticated = status === 'authenticated';
@@ -37,7 +37,6 @@ export default function EntryActionBar({
     const nextLiked = !prevLiked;
     const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
 
-    // Optimistic UI update
     setLiked(nextLiked);
     setLikeCount(nextCount);
     setTogglingLike(true);
@@ -56,7 +55,6 @@ export default function EntryActionBar({
         setLikeCount(Number(data.likeCount));
       }
     } catch (err) {
-      // Rollback on failure
       setLiked(prevLiked);
       setLikeCount(prevCount);
       toast(err?.message || 'Lỗi kết nối khi thả tim.');
@@ -66,71 +64,35 @@ export default function EntryActionBar({
   };
 
   return (
-    <div
-      className="mt-4 pt-3 flex flex-wrap items-center gap-2 text-[12px]"
-      style={{
-        borderTopWidth: '1px',
-        borderTopStyle: 'dashed',
-        borderTopColor: 'var(--blog-border)',
-      }}
-    >
+    <div className="mt-4 pt-3 flex flex-wrap items-center gap-2 text-xs border-t border-dashed border-[var(--theme-border)]">
       {/* Like Button */}
       <button
         type="button"
         onClick={handleToggleLike}
         aria-pressed={liked}
-        className="inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 font-bold transition-all cursor-pointer active:scale-[0.98]"
-        style={
+        className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-btn)] px-3 py-1.5 font-semibold border transition-all cursor-pointer active:scale-[0.98] ${
           liked
-            ? {
-                backgroundColor: 'var(--blog-page-bg)',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-link)',
-                color: 'var(--blog-link)',
-                boxShadow: '0 0 12px var(--blog-glow)',
-              }
-            : {
-                backgroundColor: 'var(--blog-page-bg)',
-                borderWidth: '1px',
-                borderStyle: 'var(--blog-border-style)',
-                borderColor: 'var(--blog-border)',
-                color: 'var(--blog-text)',
-              }
-        }
+            ? 'border-[var(--theme-border-strong)] bg-[var(--theme-surface-elevated)] text-[var(--theme-accent)] shadow-sm'
+            : 'border-[var(--theme-border)] bg-[var(--theme-surface-container)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+        }`}
       >
         <Heart
           className={`size-3.5 transition-transform ${liked ? 'scale-110 fill-current' : ''}`}
           aria-hidden="true"
         />
-        <span>
-          ♥ Thích ({likeCount})
-        </span>
+        <span>Thích ({likeCount})</span>
       </button>
 
-      {/* Comment Toggle Button */}
+      {/* Comment Composer Toggle Button */}
       <button
         type="button"
-        onClick={onToggleComments}
-        aria-expanded={commentsOpen}
-        className="inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 font-bold transition-all cursor-pointer active:scale-[0.98]"
-        style={
-          commentsOpen
-            ? {
-                backgroundColor: 'var(--blog-titlebar-bg)',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
-                color: 'var(--blog-titlebar-text)',
-              }
-            : {
-                backgroundColor: 'var(--blog-page-bg)',
-                borderWidth: '1px',
-                borderStyle: 'var(--blog-border-style)',
-                borderColor: 'var(--blog-border)',
-                color: 'var(--blog-text)',
-              }
-        }
+        onClick={onToggleComposer}
+        aria-expanded={composerOpen}
+        className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-btn)] px-3 py-1.5 font-semibold border transition-all cursor-pointer active:scale-[0.98] ${
+          composerOpen
+            ? 'border-[var(--theme-border-strong)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+            : 'border-[var(--theme-border)] bg-[var(--theme-surface-container)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+        }`}
       >
         <MessageSquare className="size-3.5" aria-hidden="true" />
         <span>Bình luận ({commentCount})</span>

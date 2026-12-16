@@ -8,8 +8,6 @@ import {
 } from '@/lib/gamification';
 import {
   BLOG_LIMITS,
-  DEFAULT_BLOG_THEME,
-  normalizeBlogTheme,
   slugifyBlogUsername,
 } from '@/lib/blog';
 
@@ -157,7 +155,6 @@ export function buildPublicBlogPayload(userDoc, blogDoc, viewerEmail = '') {
         title: blogDoc?.music?.title || '',
         url: blogDoc?.music?.url || '',
       },
-      theme: blogDoc?.theme ? normalizeBlogTheme(blogDoc.theme) : { ...DEFAULT_BLOG_THEME },
       visitCount: Number(blogDoc?.visitCount) || 0,
     },
   };
@@ -176,15 +173,17 @@ export function serializeBlogEntry(doc, meta = {}) {
     likeCount: Number(meta.likeCount) || 0,
     commentCount: Number(meta.commentCount) || 0,
     viewerLiked: Boolean(meta.viewerLiked),
+    previewComments: Array.isArray(meta.previewComments) ? meta.previewComments : [],
     createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
   };
 }
 
 /**
- * Batch-fetch like counts, comment counts, and viewerLiked flags for a page of entries.
+ * Batch-fetch like counts, comment counts, viewerLiked flags, and up to 2 latest hydrated
+ * preview comments per entry in a single pass (avoids N+1 requests).
  */
-export async function getEntriesSocialMeta(db, entryIds = [], viewerEmail = '') {
+export async function getEntriesSocialMeta(db, entryIds = [], viewerOrOpts = '') {
   const resultMap = new Map();
   if (!Array.isArray(entryIds) || entryIds.length === 0) return resultMap;
 
@@ -193,9 +192,15 @@ export async function getEntriesSocialMeta(db, entryIds = [], viewerEmail = '') 
     .filter(Boolean);
   if (objectIds.length === 0) return resultMap;
 
-  const normalizedViewer = String(viewerEmail || '').trim().toLowerCase();
+  const opts =
+    typeof viewerOrOpts === 'string'
+      ? { viewerEmail: viewerOrOpts, blogOwnerEmail: '', viewerIsAdmin: false }
+      : viewerOrOpts || {};
+  const normalizedViewer = String(opts.viewerEmail || '').trim().toLowerCase();
+  const blogOwnerEmail = String(opts.blogOwnerEmail || '').trim().toLowerCase();
+  const viewerIsAdmin = Boolean(opts.viewerIsAdmin);
 
-  const [likeCounts, commentCounts, viewerLikes] = await Promise.all([
+  const [likeCounts, commentGroups, viewerLikes] = await Promise.all([
     db
       .collection(BLOG_ENTRY_LIKES_COLLECTION)
       .aggregate([
@@ -207,7 +212,20 @@ export async function getEntriesSocialMeta(db, entryIds = [], viewerEmail = '') 
       .collection(BLOG_ENTRY_COMMENTS_COLLECTION)
       .aggregate([
         { $match: { entryId: { $in: objectIds } } },
-        { $group: { _id: '$entryId', count: { $sum: 1 } } },
+        { $sort: { createdAt: -1, _id: -1 } },
+        {
+          $group: {
+            _id: '$entryId',
+            count: { $sum: 1 },
+            previewDocs: { $push: '$$ROOT' },
+          },
+        },
+        {
+          $project: {
+            count: 1,
+            previewDocs: { $slice: ['$previewDocs', 2] },
+          },
+        },
       ])
       .toArray(),
     normalizedViewer
@@ -228,6 +246,7 @@ export async function getEntriesSocialMeta(db, entryIds = [], viewerEmail = '') 
       likeCount: 0,
       commentCount: 0,
       viewerLiked: likedSet.has(key),
+      previewComments: [],
     });
   }
   for (const row of likeCounts) {
@@ -235,10 +254,29 @@ export async function getEntriesSocialMeta(db, entryIds = [], viewerEmail = '') 
     const item = resultMap.get(key);
     if (item) item.likeCount = Number(row.count) || 0;
   }
-  for (const row of commentCounts) {
+
+  const allPreviewDocs = [];
+  for (const row of commentGroups) {
     const key = row._id.toString();
     const item = resultMap.get(key);
     if (item) item.commentCount = Number(row.count) || 0;
+    if (Array.isArray(row.previewDocs) && row.previewDocs.length > 0) {
+      allPreviewDocs.push(...row.previewDocs);
+    }
+  }
+
+  if (allPreviewDocs.length > 0) {
+    const hydrated = await hydrateBlogComments(db, allPreviewDocs, {
+      viewerEmail: normalizedViewer,
+      blogOwnerEmail,
+      viewerIsAdmin,
+    });
+    for (const comment of hydrated) {
+      const item = resultMap.get(comment.entryId);
+      if (item && item.previewComments.length < 2) {
+        item.previewComments.push(comment);
+      }
+    }
   }
 
   return resultMap;

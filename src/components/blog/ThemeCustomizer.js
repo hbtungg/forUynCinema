@@ -2,20 +2,13 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import {
-  BLOG_BORDER_STYLES,
-  BLOG_FONTS,
-  BLOG_LIMITS,
-  BLOG_PRESET_LIST,
-  normalizeBlogTheme,
-} from '@/lib/blog';
+import { BLOG_LIMITS } from '@/lib/blog';
 
-export default function ThemeCustomizer({
-  blog,
-  onClose,
-  onPreviewTheme,
-  onSave,
-}) {
+/**
+ * Modal "Sửa thông tin Blog" synced with Uynflix global theme tokens.
+ * Allows editing blog title, subtitle, bio, motto, hobbies, and background music.
+ */
+export default function ThemeCustomizer({ blog, onClose, onSave }) {
   const [blogTitle, setBlogTitle] = useState(() => blog?.blogTitle || '');
   const [blogSubtitle, setBlogSubtitle] = useState(() => blog?.blogSubtitle || '');
   const [bio, setBio] = useState(() => blog?.bio || '');
@@ -23,31 +16,11 @@ export default function ThemeCustomizer({
   const [hobbies, setHobbies] = useState(() => blog?.hobbies || '');
   const [musicTitle, setMusicTitle] = useState(() => blog?.music?.title || '');
   const [musicUrl, setMusicUrl] = useState(() => blog?.music?.url || '');
-  const [theme, setTheme] = useState(() => normalizeBlogTheme(blog?.theme));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const updateThemeField = (patch) => {
-    setTheme((prev) => {
-      const next = { ...prev, ...patch };
-      onPreviewTheme?.(next);
-      return next;
-    });
-  };
-
-  const applyPreset = (preset) => {
-    const next = {
-      ...preset.theme,
-      headerBannerUrl: theme.headerBannerUrl,
-      pageBgImageUrl: theme.pageBgImageUrl,
-    };
-    setTheme(next);
-    onPreviewTheme?.(next);
-  };
-
   const handleClose = () => {
     if (saving) return;
-    onPreviewTheme?.(null);
     onClose();
   };
 
@@ -67,12 +40,10 @@ export default function ThemeCustomizer({
           title: musicTitle.trim(),
           url: musicUrl.trim(),
         },
-        theme,
       });
       if (result?.error) {
         setError(result.error);
       } else {
-        onPreviewTheme?.(null);
         onClose();
       }
     } finally {
@@ -80,367 +51,196 @@ export default function ThemeCustomizer({
     }
   };
 
-  const inputStyle = {
-    backgroundColor: 'var(--blog-page-bg)',
-    color: 'var(--blog-text)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--blog-border)',
-  };
+  const inputCls =
+    'w-full px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] text-xs focus:outline-none focus:border-[var(--theme-border-strong)] disabled:opacity-50';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Trang trí Blog"
+      aria-label="Sửa thông tin Blog"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-5 overflow-y-auto"
     >
-      <div
-        className="w-full max-w-[740px] max-h-[90dvh] flex flex-col rounded-[2px] overflow-hidden my-auto"
-        style={{
-          backgroundColor: 'var(--blog-box-bg)',
-          color: 'var(--blog-text)',
-          borderWidth: '1px',
-          borderStyle: 'solid',
-          borderColor: 'var(--blog-border)',
-          fontFamily: 'var(--blog-font)',
-        }}
-      >
-        <div
-          className="flex items-center justify-between px-3 py-2 text-[13px] font-bold shrink-0"
-          style={{
-            backgroundColor: 'var(--blog-titlebar-bg)',
-            color: 'var(--blog-titlebar-text)',
-          }}
-        >
-          <span>Trang trí Blog &amp; Thông tin cá nhân</span>
+      <div className="w-full max-w-[600px] max-h-[90dvh] flex flex-col rounded-[var(--theme-radius-card)] cinema-panel text-[var(--theme-text)] overflow-hidden my-auto">
+        <div className="flex items-center justify-between px-4 py-3 text-sm font-bold bg-[var(--theme-surface-elevated)] border-b border-[var(--theme-border)] shrink-0">
+          <span>Sửa thông tin Blog</span>
           <button
             type="button"
             disabled={saving}
             onClick={handleClose}
-            aria-label="Đóng bảng trang trí"
-            className="p-0.5 hover:opacity-80 cursor-pointer"
+            aria-label="Đóng hộp thoại"
+            className="p-1 rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)] cursor-pointer transition-colors"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="overflow-y-auto p-4 space-y-4 text-[12px]">
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
           {error && (
-            <div className="px-2.5 py-1.5 rounded-[2px] border border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-300 font-bold">
+            <div className="px-3 py-2 rounded-[var(--theme-radius-btn)] border border-rose-500/60 bg-rose-500/10 text-rose-300 font-semibold">
               {error}
             </div>
           )}
 
-          {/* 1. PRESETS */}
-          <div className="space-y-2">
-            <h3 className="font-bold text-[13px]">1. Chọn nhanh giao diện Y2K / Retro (Preset)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {BLOG_PRESET_LIST.map((preset) => {
-                const active = theme.preset === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => applyPreset(preset)}
-                    className="flex items-center gap-2.5 p-2.5 text-left rounded-[4px] cursor-pointer transition-transform hover:-translate-y-0.5"
-                    style={{
-                      backgroundColor: preset.theme.moduleBgColor,
-                      color: preset.theme.textColor,
-                      borderWidth: active ? '2px' : '1px',
-                      borderStyle: preset.theme.borderStyle,
-                      borderColor: preset.theme.borderColor,
-                      boxShadow: active ? `0 0 14px ${preset.glowColor}` : undefined,
-                    }}
-                  >
-                    <span
-                      className="size-8 shrink-0 rounded-[3px] border border-white/30"
-                      style={{
-                        background: preset.bannerGradient,
-                      }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold text-[12px] truncate">{preset.label}</span>
-                      <span className="block text-[10px] opacity-80 truncate">{preset.description}</span>
-                    </span>
-                  </button>
-                );
-              })}
+          {/* 1. Tiêu đề & Mô tả */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--theme-text-muted)]">
+              Tiêu đề &amp; Giới thiệu
+            </h3>
+
+            <div className="space-y-1">
+              <label htmlFor="blog-title-input" className="block font-semibold text-[var(--theme-text)]">
+                Tiêu đề Blog
+              </label>
+              <input
+                id="blog-title-input"
+                type="text"
+                value={blogTitle}
+                onChange={(e) => setBlogTitle(e.target.value)}
+                maxLength={BLOG_LIMITS.blogTitle}
+                placeholder="VD: Góc nhỏ của Mọt Phim..."
+                disabled={saving}
+                className={inputCls}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="blog-subtitle-input" className="block font-semibold text-[var(--theme-text)]">
+                Dòng mô tả ngắn
+              </label>
+              <input
+                id="blog-subtitle-input"
+                type="text"
+                value={blogSubtitle}
+                onChange={(e) => setBlogSubtitle(e.target.value)}
+                maxLength={BLOG_LIMITS.blogSubtitle}
+                placeholder="Lưu giữ vài dòng nhật ký & kỷ niệm nhỏ..."
+                disabled={saving}
+                className={inputCls}
+              />
             </div>
           </div>
 
-          {/* 2. HEADER & PROFILE INFO */}
-          <div
-            className="space-y-2.5 pt-3"
-            style={{
-              borderTopWidth: '1px',
-              borderTopStyle: 'var(--blog-border-style)',
-              borderTopColor: 'var(--blog-border)',
-            }}
-          >
-            <h3 className="font-bold text-[13px]">2. Tiêu đề, Ảnh bìa &amp; Hồ sơ Sidebar</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="space-y-1">
-                <label className="block font-bold">Tiêu đề Blog</label>
-                <input
-                  type="text"
-                  value={blogTitle}
-                  onChange={(e) => setBlogTitle(e.target.value)}
-                  maxLength={BLOG_LIMITS.blogTitle}
-                  className="w-full px-2 py-1 rounded-[2px]"
-                  style={inputStyle}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="block font-bold">Dòng mô tả phụ</label>
-                <input
-                  type="text"
-                  value={blogSubtitle}
-                  onChange={(e) => setBlogSubtitle(e.target.value)}
-                  maxLength={BLOG_LIMITS.blogSubtitle}
-                  className="w-full px-2 py-1 rounded-[2px]"
-                  style={inputStyle}
-                />
-              </div>
-            </div>
+          {/* 2. Thông tin cá nhân trên cột Profile */}
+          <div className="space-y-3 pt-3 border-t border-[var(--theme-border)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--theme-text-muted)]">
+              Hồ sơ công khai (hiển thị trên /blog/[username])
+            </h3>
 
             <div className="space-y-1">
-              <label className="block font-bold">Ảnh bìa đầu trang (Header Banner URL)</label>
-              <input
-                type="url"
-                value={theme.headerBannerUrl}
-                onChange={(e) => updateThemeField({ headerBannerUrl: e.target.value })}
-                placeholder="https://... (để trống nếu dùng nền màu cổ điển)"
-                className="w-full px-2 py-1 rounded-[2px]"
-                style={inputStyle}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="block font-bold">Giới thiệu ngắn (Bio)</label>
+              <label htmlFor="blog-bio-input" className="block font-semibold text-[var(--theme-text)]">
+                Giới thiệu ngắn (Bio)
+              </label>
               <textarea
-                rows={2}
+                id="blog-bio-input"
+                rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 maxLength={BLOG_LIMITS.bio}
-                placeholder="Vài dòng giới thiệu bản thân..."
-                className="w-full px-2 py-1 rounded-[2px] resize-y"
-                style={inputStyle}
+                placeholder="Vài dòng về bản thân, gu phim yêu thích..."
+                disabled={saving}
+                className={`${inputCls} resize-y`}
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block font-bold">Châm ngôn (tùy chọn)</label>
+                <label htmlFor="blog-motto-input" className="block font-semibold text-[var(--theme-text)]">
+                  Châm ngôn
+                </label>
                 <input
+                  id="blog-motto-input"
                   type="text"
                   value={motto}
                   onChange={(e) => setMotto(e.target.value)}
                   maxLength={BLOG_LIMITS.motto}
-                  placeholder="VD: Chậm lại một nhịp..."
-                  className="w-full px-2 py-1 rounded-[2px]"
-                  style={inputStyle}
+                  placeholder="VD: Phim hay là phải xem cùng nhau"
+                  disabled={saving}
+                  className={inputCls}
                 />
               </div>
+
               <div className="space-y-1">
-                <label className="block font-bold">Sở thích (tùy chọn)</label>
+                <label htmlFor="blog-hobbies-input" className="block font-semibold text-[var(--theme-text)]">
+                  Sở thích
+                </label>
                 <input
+                  id="blog-hobbies-input"
                   type="text"
                   value={hobbies}
                   onChange={(e) => setHobbies(e.target.value)}
                   maxLength={BLOG_LIMITS.hobbies}
-                  placeholder="VD: Xem phim đêm, nhạc Trịnh, cà phê..."
-                  className="w-full px-2 py-1 rounded-[2px]"
-                  style={inputStyle}
+                  placeholder="VD: Anime, Sci-Fi, Lo-fi..."
+                  disabled={saving}
+                  className={inputCls}
                 />
               </div>
             </div>
           </div>
 
-          {/* 3. MUSIC BOX */}
-          <div
-            className="space-y-2.5 pt-3"
-            style={{
-              borderTopWidth: '1px',
-              borderTopStyle: 'var(--blog-border-style)',
-              borderTopColor: 'var(--blog-border)',
-            }}
-          >
-            <h3 className="font-bold text-[13px]">3. Góc Nhạc nền (tùy chọn)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* 3. Góc Nhạc */}
+          <div className="space-y-3 pt-3 border-t border-[var(--theme-border)]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--theme-text-muted)]">
+              Góc Nhạc (Tùy chọn)
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="block font-bold">Tên bài hát</label>
+                <label htmlFor="blog-music-title" className="block font-semibold text-[var(--theme-text)]">
+                  Tên bài hát
+                </label>
                 <input
+                  id="blog-music-title"
                   type="text"
                   value={musicTitle}
                   onChange={(e) => setMusicTitle(e.target.value)}
                   maxLength={BLOG_LIMITS.musicTitle}
-                  placeholder="VD: Mưa Phi Trường - Lam Trường"
-                  className="w-full px-2 py-1 rounded-[2px]"
-                  style={inputStyle}
+                  placeholder="VD: Nhạc nền góc nhỏ"
+                  disabled={saving}
+                  className={inputCls}
                 />
               </div>
+
               <div className="space-y-1">
-                <label className="block font-bold">Link nhạc (MP3 / YouTube / Spotify)</label>
+                <label htmlFor="blog-music-url" className="block font-semibold text-[var(--theme-text)]">
+                  Link nhạc (MP3, YouTube, Spotify)
+                </label>
                 <input
+                  id="blog-music-url"
                   type="url"
                   value={musicUrl}
                   onChange={(e) => setMusicUrl(e.target.value)}
-                  placeholder="https://... (để trống để ẩn Góc Nhạc)"
-                  className="w-full px-2 py-1 rounded-[2px]"
-                  style={inputStyle}
+                  maxLength={BLOG_LIMITS.urlMax}
+                  placeholder="https://..."
+                  disabled={saving}
+                  className={inputCls}
                 />
               </div>
             </div>
           </div>
 
-          {/* 4. MANUAL THEME COLORS, PATTERN, BORDER & FONT */}
-          <div
-            className="space-y-2.5 pt-3"
-            style={{
-              borderTopWidth: '1px',
-              borderTopStyle: 'var(--blog-border-style)',
-              borderTopColor: 'var(--blog-border)',
-            }}
-          >
-            <h3 className="font-bold text-[13px]">4. Tùy chỉnh thủ công (Màu sắc, Nền lặp, Viền &amp; Font)</h3>
-
-            <div className="space-y-1">
-              <label className="block font-bold">Ảnh nền lặp lại (Tiled Background URL)</label>
-              <input
-                type="url"
-                value={theme.pageBgImageUrl}
-                onChange={(e) => updateThemeField({ pageBgImageUrl: e.target.value, preset: 'custom' })}
-                placeholder="https://... (để trống để dùng màu nền trơn)"
-                className="w-full px-2 py-1 rounded-[2px]"
-                style={inputStyle}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <ColorField
-                label="Màu nền trang"
-                value={theme.pageBgColor}
-                onChange={(v) => updateThemeField({ pageBgColor: v, preset: 'custom' })}
-              />
-              <ColorField
-                label="Màu nền hộp module"
-                value={theme.moduleBgColor}
-                onChange={(v) => updateThemeField({ moduleBgColor: v, preset: 'custom' })}
-              />
-              <ColorField
-                label="Màu thanh tiêu đề"
-                value={theme.titleBarBgColor}
-                onChange={(v) => updateThemeField({ titleBarBgColor: v, preset: 'custom' })}
-              />
-              <ColorField
-                label="Màu chữ tiêu đề"
-                value={theme.titleBarTextColor}
-                onChange={(v) => updateThemeField({ titleBarTextColor: v, preset: 'custom' })}
-              />
-              <ColorField
-                label="Màu chữ chính"
-                value={theme.textColor}
-                onChange={(v) => updateThemeField({ textColor: v, preset: 'custom' })}
-              />
-              <ColorField
-                label="Màu chữ liên kết"
-                value={theme.linkColor}
-                onChange={(v) => updateThemeField({ linkColor: v, preset: 'custom' })}
-              />
-              <ColorField
-                label="Màu viền hộp"
-                value={theme.borderColor}
-                onChange={(v) => updateThemeField({ borderColor: v, preset: 'custom' })}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <div className="space-y-1">
-                <label className="block font-bold">Kiểu viền hộp</label>
-                <select
-                  value={theme.borderStyle}
-                  onChange={(e) => updateThemeField({ borderStyle: e.target.value, preset: 'custom' })}
-                  className="w-full px-2 py-1.5 rounded-[2px]"
-                  style={inputStyle}
-                >
-                  {BLOG_BORDER_STYLES.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="block font-bold">Font chữ cổ điển</label>
-                <select
-                  value={theme.fontFamily}
-                  onChange={(e) => updateThemeField({ fontFamily: e.target.value, preset: 'custom' })}
-                  className="w-full px-2 py-1.5 rounded-[2px]"
-                  style={inputStyle}
-                >
-                  {BLOG_FONTS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-3">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--theme-border)]">
             <button
               type="button"
               disabled={saving}
               onClick={handleClose}
-              className="px-3 py-1.5 rounded-[2px] text-[12px] font-bold cursor-pointer"
-              style={{
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                borderColor: 'var(--blog-border)',
-              }}
+              className="px-3.5 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:bg-[var(--theme-surface-hover)] text-xs font-semibold cursor-pointer transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-1.5 rounded-[2px] text-[12px] font-bold cursor-pointer disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--blog-titlebar-bg)',
-                color: 'var(--blog-titlebar-text)',
-              }}
+              className="px-4 py-1.5 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-semibold cursor-pointer transition hover:opacity-90 disabled:opacity-50"
             >
-              {saving ? 'Đang lưu...' : 'Lưu giao diện'}
+              {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
             </button>
           </div>
         </form>
       </div>
     </div>
-  );
-}
-
-function ColorField({ label, value, onChange }) {
-  return (
-    <label className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[2px] cursor-pointer"
-      style={{
-        backgroundColor: 'var(--blog-page-bg)',
-        borderWidth: '1px',
-        borderStyle: 'solid',
-        borderColor: 'var(--blog-border)',
-      }}
-    >
-      <span className="text-[11px] font-bold truncate">{label}</span>
-      <input
-        type="color"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="size-6 shrink-0 cursor-pointer border-0 bg-transparent p-0"
-      />
-    </label>
   );
 }
