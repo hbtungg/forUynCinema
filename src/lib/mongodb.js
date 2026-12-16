@@ -57,6 +57,10 @@ export async function ensureIndexes(db) {
       db.collection('user_blogs').createIndex({ slug: 1 }, { unique: true, name: 'user_blogs_slug_unique' }),
       db.collection('blog_entries').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'blog_entries_user_createdAt_desc' }),
       db.collection('blog_entries').createIndex({ userEmail: 1, category: 1, createdAt: -1 }, { name: 'blog_entries_user_cat_createdAt_desc' }),
+      db.collection('blog_entry_likes').createIndex({ entryId: 1, userEmail: 1 }, { unique: true, name: 'blog_entry_likes_entry_user_unique' }),
+      db.collection('blog_entry_likes').createIndex({ entryId: 1 }, { name: 'blog_entry_likes_entry_idx' }),
+      db.collection('blog_entry_comments').createIndex({ entryId: 1, createdAt: -1 }, { name: 'blog_entry_comments_entry_createdAt_desc' }),
+      db.collection('blog_entry_comments').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'blog_entry_comments_user_createdAt_desc' }),
     ]);
   };
 

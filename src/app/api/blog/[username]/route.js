@@ -15,6 +15,7 @@ import {
 import {
   buildPublicBlogPayload,
   ensureUniqueBlogSlug,
+  getEntriesSocialMeta,
   resolveBlogTarget,
   serializeBlogEntry,
 } from '@/lib/blogServer';
@@ -77,11 +78,18 @@ export async function GET(request, context) {
 
     const totalPages = Math.max(1, Math.ceil(totalEntries / BLOG_PAGE_SIZE));
     const payload = buildPublicBlogPayload(target.userDoc, target.blogDoc, viewerEmail);
+    const socialMetaMap = await getEntriesSocialMeta(
+      db,
+      rawEntries.map((doc) => doc._id),
+      viewerEmail
+    );
 
     return NextResponse.json(
       {
         ...payload,
-        entries: rawEntries.map(serializeBlogEntry),
+        entries: rawEntries.map((doc) =>
+          serializeBlogEntry(doc, socialMetaMap.get(doc._id.toString()))
+        ),
         pagination: {
           page,
           pageSize: BLOG_PAGE_SIZE,

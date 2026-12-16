@@ -5,6 +5,8 @@ import { Pencil, Trash2 } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
 import UserDisplayName from '@/components/UserDisplayName';
+import EntryActionBar from './EntryActionBar';
+import CommentSection from './CommentSection';
 import {
   BLOG_CATEGORY_MAP,
   BLOG_MOOD_MAP,
@@ -69,6 +71,7 @@ function renderFormattedLine(line, lineIndex) {
 export default function EntryCard({
   entry,
   owner,
+  blogIdentifier,
   moduleBgColor = '#1A0F33',
   isOwner,
   isLast = false,
@@ -77,6 +80,8 @@ export default function EntryCard({
 }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentCount, setCommentCount] = useState(Number(entry.commentCount) || 0);
 
   const mood = BLOG_MOOD_MAP[entry.mood] || BLOG_MOOD_MAP.thoughtful;
   const category = BLOG_CATEGORY_MAP[entry.category] || BLOG_CATEGORY_MAP['nhat-ky'];
@@ -227,6 +232,28 @@ export default function EntryCard({
       <div className="mt-3 space-y-1 text-[13px]">
         {lines.map((line, idx) => renderFormattedLine(line, idx))}
       </div>
+
+      {/* Retro Dashed Like & Comment Action Bar */}
+      {blogIdentifier && (
+        <EntryActionBar
+          blogIdentifier={blogIdentifier}
+          entryId={entry.id}
+          initialLikeCount={entry.likeCount}
+          initialLiked={entry.viewerLiked}
+          commentCount={commentCount}
+          commentsOpen={commentsOpen}
+          onToggleComments={() => setCommentsOpen((open) => !open)}
+        />
+      )}
+
+      {/* Collapsible Flat Comments Panel */}
+      {blogIdentifier && commentsOpen && (
+        <CommentSection
+          blogIdentifier={blogIdentifier}
+          entryId={entry.id}
+          onCommentCountChange={setCommentCount}
+        />
+      )}
     </article>
   );
 }

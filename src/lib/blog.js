@@ -1,6 +1,7 @@
 // Shared constants, presets, validators, and safe formatters for Yahoo! 360°-style User Wall.
 
 export const BLOG_PAGE_SIZE = 8;
+export const BLOG_COMMENT_PAGE_SIZE = 5;
 
 export const BLOG_LIMITS = {
   blogTitle: 80,
@@ -12,10 +13,22 @@ export const BLOG_LIMITS = {
   musicTitle: 100,
   entryTitle: 140,
   entryContent: 15000,
+  commentContent: 500,
   slugMin: 2,
   slugMax: 40,
   urlMax: 500,
 };
+
+export function sanitizeBlogComment(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\n{4,}/g, '\n\n\n')
+    .trim()
+    .slice(0, BLOG_LIMITS.commentContent);
+}
 
 export const BLOG_FONTS = [
   {

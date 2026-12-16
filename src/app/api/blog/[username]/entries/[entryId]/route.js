@@ -4,7 +4,13 @@ import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
 import { checkMemoryRateLimit } from '@/lib/rateLimit';
 import { BLOG_CATEGORY_MAP, BLOG_LIMITS, BLOG_MOOD_MAP } from '@/lib/blog';
-import { resolveBlogTarget, serializeBlogEntry } from '@/lib/blogServer';
+import {
+  BLOG_ENTRY_COMMENTS_COLLECTION,
+  BLOG_ENTRY_LIKES_COLLECTION,
+  getEntriesSocialMeta,
+  resolveBlogTarget,
+  serializeBlogEntry,
+} from '@/lib/blogServer';
 
 export const maxDuration = 10;
 
@@ -75,8 +81,10 @@ export async function PATCH(request, context) {
       return NextResponse.json({ error: 'Không tìm thấy bài viết.' }, { status: 404 });
     }
 
+    const socialMetaMap = await getEntriesSocialMeta(db, [updated._id], user.email);
+
     return NextResponse.json(
-      { entry: serializeBlogEntry(updated) },
+      { entry: serializeBlogEntry(updated, socialMetaMap.get(updated._id.toString())) },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
@@ -114,14 +122,20 @@ export async function DELETE(request, context) {
       return NextResponse.json({ error: 'Bạn không có quyền xóa bài viết này.' }, { status: 403 });
     }
 
+    const entryObjectId = new ObjectId(entryId);
     const result = await db.collection('blog_entries').deleteOne({
-      _id: new ObjectId(entryId),
+      _id: entryObjectId,
       userEmail: user.email,
     });
 
     if (!result.deletedCount) {
       return NextResponse.json({ error: 'Không tìm thấy bài viết.' }, { status: 404 });
     }
+
+    await Promise.all([
+      db.collection(BLOG_ENTRY_LIKES_COLLECTION).deleteMany({ entryId: entryObjectId }),
+      db.collection(BLOG_ENTRY_COMMENTS_COLLECTION).deleteMany({ entryId: entryObjectId }),
+    ]);
 
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

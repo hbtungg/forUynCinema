@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BLOG_COMMENT_PAGE_SIZE,
+  BLOG_LIMITS,
   BLOG_PRESETS,
   formatBlogDateTime,
   isLightHexColor,
   normalizeBlogTheme,
   parseMusicSource,
+  sanitizeBlogComment,
   sanitizeHexColor,
   sanitizeSafeUrl,
   slugifyBlogUsername,
@@ -81,4 +84,13 @@ test('tokenizeInlineFormatting parses bold, italic, links, and images safely', (
 test('formatBlogDateTime formats Vietnam timezone date string', () => {
   const formatted = formatBlogDateTime('2026-12-16T14:40:00.000Z');
   assert.equal(formatted, 'Thứ Tư, 16/12/2026 - 21:40');
+});
+
+test('sanitizeBlogComment preserves newlines, strips control chars, and enforces 500-char cap', () => {
+  assert.equal(BLOG_COMMENT_PAGE_SIZE, 5);
+  assert.equal(BLOG_LIMITS.commentContent, 500);
+  assert.equal(sanitizeBlogComment('  Dòng 1\r\nDòng 2\u0000  '), 'Dòng 1\nDòng 2');
+  assert.equal(sanitizeBlogComment('A\n\n\n\n\nB'), 'A\n\n\nB');
+  assert.equal(sanitizeBlogComment('x'.repeat(600)).length, 500);
+  assert.equal(sanitizeBlogComment('   '), '');
 });

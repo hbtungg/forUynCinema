@@ -431,6 +431,7 @@ export default function BlogPageClient({ username, embedded = false }) {
                 key={entry.id}
                 entry={entry}
                 owner={data.owner}
+                blogIdentifier={data.blog?.slug || username}
                 moduleBgColor={activeTheme.moduleBgColor}
                 isOwner={data.isOwner}
                 isLast={idx === entries.length - 1}

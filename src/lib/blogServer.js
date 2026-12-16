@@ -163,14 +163,161 @@ export function buildPublicBlogPayload(userDoc, blogDoc, viewerEmail = '') {
   };
 }
 
-export function serializeBlogEntry(doc) {
+export const BLOG_ENTRY_LIKES_COLLECTION = 'blog_entry_likes';
+export const BLOG_ENTRY_COMMENTS_COLLECTION = 'blog_entry_comments';
+
+export function serializeBlogEntry(doc, meta = {}) {
   return {
     id: doc._id.toString(),
     title: doc.title || '',
     content: doc.content || '',
     mood: doc.mood || 'thoughtful',
     category: doc.category || 'nhat-ky',
+    likeCount: Number(meta.likeCount) || 0,
+    commentCount: Number(meta.commentCount) || 0,
+    viewerLiked: Boolean(meta.viewerLiked),
     createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
   };
+}
+
+/**
+ * Batch-fetch like counts, comment counts, and viewerLiked flags for a page of entries.
+ */
+export async function getEntriesSocialMeta(db, entryIds = [], viewerEmail = '') {
+  const resultMap = new Map();
+  if (!Array.isArray(entryIds) || entryIds.length === 0) return resultMap;
+
+  const objectIds = entryIds
+    .map((id) => (id instanceof ObjectId ? id : ObjectId.isValid(id) ? new ObjectId(id) : null))
+    .filter(Boolean);
+  if (objectIds.length === 0) return resultMap;
+
+  const normalizedViewer = String(viewerEmail || '').trim().toLowerCase();
+
+  const [likeCounts, commentCounts, viewerLikes] = await Promise.all([
+    db
+      .collection(BLOG_ENTRY_LIKES_COLLECTION)
+      .aggregate([
+        { $match: { entryId: { $in: objectIds } } },
+        { $group: { _id: '$entryId', count: { $sum: 1 } } },
+      ])
+      .toArray(),
+    db
+      .collection(BLOG_ENTRY_COMMENTS_COLLECTION)
+      .aggregate([
+        { $match: { entryId: { $in: objectIds } } },
+        { $group: { _id: '$entryId', count: { $sum: 1 } } },
+      ])
+      .toArray(),
+    normalizedViewer
+      ? db
+          .collection(BLOG_ENTRY_LIKES_COLLECTION)
+          .find(
+            { entryId: { $in: objectIds }, userEmail: normalizedViewer },
+            { projection: { entryId: 1 } }
+          )
+          .toArray()
+      : Promise.resolve([]),
+  ]);
+
+  const likedSet = new Set(viewerLikes.map((d) => d.entryId.toString()));
+  for (const oid of objectIds) {
+    const key = oid.toString();
+    resultMap.set(key, {
+      likeCount: 0,
+      commentCount: 0,
+      viewerLiked: likedSet.has(key),
+    });
+  }
+  for (const row of likeCounts) {
+    const key = row._id.toString();
+    const item = resultMap.get(key);
+    if (item) item.likeCount = Number(row.count) || 0;
+  }
+  for (const row of commentCounts) {
+    const key = row._id.toString();
+    const item = resultMap.get(key);
+    if (item) item.commentCount = Number(row.count) || 0;
+  }
+
+  return resultMap;
+}
+
+/**
+ * Hydrate raw blog_entry_comments docs with live user cosmetics (avatar, frame, title, name color).
+ */
+export async function hydrateBlogComments(
+  db,
+  commentDocs = [],
+  { viewerEmail = '', blogOwnerEmail = '', viewerIsAdmin = false } = {}
+) {
+  if (!Array.isArray(commentDocs) || commentDocs.length === 0) return [];
+
+  const normalizedViewer = String(viewerEmail || '').trim().toLowerCase();
+  const normalizedOwner = String(blogOwnerEmail || '').trim().toLowerCase();
+  const emails = Array.from(
+    new Set(
+      commentDocs
+        .map((doc) => String(doc.userEmail || '').trim().toLowerCase())
+        .filter(Boolean)
+    )
+  );
+
+  const userDocs = emails.length
+    ? await db
+        .collection('users')
+        .find(
+          { email: { $in: emails } },
+          {
+            projection: {
+              name: 1,
+              email: 1,
+              role: 1,
+              avatarUrl: 1,
+              'gamification.equippedTitleId': 1,
+              'gamification.equippedFrameId': 1,
+              'gamification.equippedNameColorId': 1,
+            },
+          }
+        )
+        .toArray()
+    : [];
+
+  const userMap = new Map(
+    userDocs.map((u) => [String(u.email || '').trim().toLowerCase(), u])
+  );
+
+  return commentDocs.map((doc) => {
+    const authorEmail = String(doc.userEmail || '').trim().toLowerCase();
+    const userDoc = userMap.get(authorEmail);
+    const isAdmin = Boolean(userDoc?.role === 'admin' || isBootstrapAdminEmail(authorEmail));
+    const g = userDoc?.gamification || {};
+    const authorName =
+      userDoc?.name || doc.userName || authorEmail.split('@')[0] || 'Thành viên';
+
+    const canDelete = Boolean(
+      normalizedViewer &&
+        (normalizedViewer === authorEmail ||
+          normalizedViewer === normalizedOwner ||
+          viewerIsAdmin)
+    );
+
+    return {
+      id: doc._id.toString(),
+      entryId: doc.entryId ? doc.entryId.toString() : '',
+      content: doc.content || '',
+      createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),
+      canDelete,
+      author: {
+        id: userDoc?._id ? userDoc._id.toString() : doc.userId || null,
+        name: authorName,
+        avatarUrl: userDoc?.avatarUrl || null,
+        isAdmin,
+        equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+        equippedFrameId: g.equippedFrameId || null,
+        equippedNameColorId: g.equippedNameColorId || null,
+      },
+    };
+  });
 }
