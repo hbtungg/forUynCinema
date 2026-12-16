@@ -39,7 +39,7 @@ import AccountCosmeticsTab from '@/components/account/AccountCosmeticsTab';
 import AccountAchievementsTab from '@/components/account/AccountAchievementsTab';
 import AccountSettingsTab from '@/components/account/AccountSettingsTab';
 import BlogPageClient from '@/components/blog/BlogPageClient';
-import { ACHIEVEMENTS, AVATAR_FRAMES, TITLES, formatWatchDuration } from '@/lib/gamification';
+import { ACHIEVEMENTS, formatWatchDuration } from '@/lib/gamification';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_AVATAR_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -250,8 +250,6 @@ export default function AccountPage() {
   };
 
   const displayName = profile?.user?.name || session?.user?.name || 'Thành viên';
-  const equippedTitleObj = profile?.equippedTitleId ? TITLES[profile.equippedTitleId] || null : null;
-  const equippedFrameObj = profile?.equippedFrameId ? AVATAR_FRAMES[profile.equippedFrameId] || null : null;
 
   // 1. Auth loading
   if (status === 'loading') {
@@ -525,78 +523,15 @@ export default function AccountPage() {
               {/* Blog 360° hiển thị trực tiếp ngay khi vào trang Account */}
               <BlogPageClient username={displayName} embedded />
 
-              <div className="grid grid-cols-1 2xl:grid-cols-12 gap-5 items-start">
-                {profile?.monthlyRecap && (
-                  <div className="2xl:col-span-8">
-                    <CinemaPassportCard
-                      userName={displayName}
-                      levelInfo={levelInfo}
-                      stats={stats}
-                      monthlyRecap={profile.monthlyRecap}
-                    />
-                  </div>
-                )}
-
-                {/* Quick summary of currently equipped cosmetics */}
-                <section
-                  className={`rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 flex flex-col justify-between gap-5 ${
-                    profile?.monthlyRecap ? '2xl:col-span-4' : '2xl:col-span-12'
-                  }`}
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
-                        <Sparkles className="size-4 text-amber-400" aria-hidden="true" />
-                        Trang bị đang dùng
-                      </h2>
-                    </div>
-
-                    <div className="flex items-center gap-3.5 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3.5">
-                      <UserAvatar
-                        name={displayName}
-                        avatarUrl={avatarUrl}
-                        frameId={equippedFrameId}
-                        size="lg"
-                        isAdmin={isAdmin}
-                      />
-                      <div className="min-w-0 space-y-1.5">
-                        <p className="text-sm font-bold text-[var(--theme-text)] truncate">{displayName}</p>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {equippedTitleObj ? (
-                            <TitleBadge titleId={equippedTitleObj.id} size="xs" />
-                          ) : (
-                            <span className="text-[11px] text-[var(--theme-text-muted)]">Chưa đeo danh hiệu</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-xs text-[var(--theme-text-muted)]">
-                      <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--theme-surface-elevated)]/35 px-3 py-2">
-                        <span>Danh hiệu</span>
-                        <span className="font-semibold text-[var(--theme-text)]">
-                          {equippedTitleObj ? equippedTitleObj.label : 'Chưa đeo'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--theme-surface-elevated)]/35 px-3 py-2">
-                        <span>Khung avatar</span>
-                        <span className="font-semibold text-[var(--theme-text)]">
-                          {equippedFrameObj ? equippedFrameObj.label : 'Mặc định'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <ThemeButton
-                    size="sm"
-                    material="tinted"
-                    className="bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] w-full justify-center"
-                    onClick={() => setActiveTab('cosmetics')}
-                  >
-                    Tùy chỉnh trang bị
-                  </ThemeButton>
-                </section>
-              </div>
+              {/* Hộ Chiếu Điện Ảnh bung full width thẳng hàng với khung Blog 360° */}
+              {profile?.monthlyRecap && (
+                <CinemaPassportCard
+                  userName={displayName}
+                  levelInfo={levelInfo}
+                  stats={stats}
+                  monthlyRecap={profile.monthlyRecap}
+                />
+              )}
             </div>
           )}
 

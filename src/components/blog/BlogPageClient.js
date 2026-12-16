@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { PenSquare } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
   DEFAULT_BLOG_THEME,
@@ -417,30 +416,13 @@ export default function BlogPageClient({ username, embedded = false }) {
         {loading ? (
           <div className="py-10 text-center text-[12px] opacity-75">Đang tải danh sách entry...</div>
         ) : entries.length === 0 ? (
-          <div className="py-10 text-center space-y-3">
+          <div className="py-10 text-center space-y-2">
             <p className="text-[15px] font-extrabold">Chưa có entry nào trong mục này.</p>
-            <p className="text-[12px] opacity-75">
+            <p className="text-[12px] opacity-80">
               {data.isOwner
-                ? 'Hãy viết dòng nhật ký đầu tiên để lưu lại kỷ niệm trên góc 360° của bạn!'
+                ? 'Bấm "Viết Entry mới" ở góc trên để lưu lại kỷ niệm đầu tiên nhé!'
                 : 'Chủ nhà hiện chưa đăng bài viết nào trong chuyên mục này.'}
             </p>
-            {data.isOwner && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingEntry(null);
-                  setEditorOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[4px] text-[12px] font-bold cursor-pointer"
-                style={{
-                  background: 'var(--blog-banner-gradient)',
-                  color: '#FFFFFF',
-                }}
-              >
-                <PenSquare className="size-3.5" aria-hidden="true" />
-                Viết Entry đầu tiên
-              </button>
-            )}
           </div>
         ) : (
           <div>

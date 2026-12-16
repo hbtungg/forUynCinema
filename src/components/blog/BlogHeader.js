@@ -2,8 +2,6 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink, Paintbrush, PenSquare, Sparkles } from 'lucide-react';
-import UserAvatar from '@/components/UserAvatar';
-import TitleBadge from '@/components/TitleBadge';
 import { HitCounterBadge } from './HitCounter';
 
 export default function BlogHeader({
@@ -133,38 +131,21 @@ export default function BlogHeader({
         </span>
 
         <div className="relative z-10 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="shrink-0 hidden sm:block">
-              <UserAvatar
-                name={owner?.name || 'Thành viên'}
-                avatarUrl={owner?.avatarUrl || null}
-                frameId={owner?.equippedFrameId || null}
-                size="lg"
-                isAdmin={owner?.isAdmin}
-              />
-            </div>
+          <div className="min-w-0 space-y-1.5">
+            <span className="inline-flex items-center gap-1 rounded-[3px] bg-black/40 border border-white/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <Sparkles className="size-3 text-amber-300" aria-hidden="true" />
+              360° Wall
+            </span>
 
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-[3px] bg-black/40 border border-white/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                  <Sparkles className="size-3 text-amber-300" aria-hidden="true" />
-                  360° Wall
-                </span>
-                {owner?.equippedTitleId && (
-                  <TitleBadge titleId={owner.equippedTitleId} size="xs" />
-                )}
-              </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] break-words">
+              {blog?.blogTitle || `Góc nhỏ của ${owner?.name}`}
+            </h1>
 
-              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] break-words">
-                {blog?.blogTitle || `Góc nhỏ của ${owner?.name}`}
-              </h1>
-
-              {blog?.blogSubtitle && (
-                <p className="text-[12px] sm:text-[13px] text-white/90 drop-shadow-sm break-words max-w-2xl">
-                  {blog.blogSubtitle}
-                </p>
-              )}
-            </div>
+            {blog?.blogSubtitle && (
+              <p className="text-[12px] sm:text-[13px] text-white/90 drop-shadow-sm break-words max-w-2xl">
+                {blog.blogSubtitle}
+              </p>
+            )}
           </div>
 
           <div className="shrink-0 self-start sm:self-end">
