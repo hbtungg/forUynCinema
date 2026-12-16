@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
+import UserDisplayName from '@/components/UserDisplayName';
 import {
   BLOG_CATEGORY_MAP,
   BLOG_MOOD_MAP,
@@ -122,7 +123,11 @@ export default function EntryCard({
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[12px] font-bold truncate">{owner?.name || 'Thành viên'}</span>
+              <UserDisplayName
+                name={owner?.name || 'Thành viên'}
+                colorId={owner?.equippedNameColorId || null}
+                className="text-[12px] font-bold truncate"
+              />
               {owner?.equippedTitleId && <TitleBadge titleId={owner.equippedTitleId} size="xs" />}
             </div>
             <p className="text-[11px] opacity-75">{formatBlogDateTime(entry.createdAt)}</p>

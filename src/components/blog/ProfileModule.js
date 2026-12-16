@@ -3,6 +3,7 @@
 import { Clock, Film, Flame, Trophy } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
+import UserDisplayName from '@/components/UserDisplayName';
 import { formatWatchDuration } from '@/lib/gamification';
 
 /**
@@ -47,8 +48,12 @@ export default function ProfileModule({ owner, blog }) {
 
         <div className="min-w-0 space-y-1 xl:w-full">
           <div className="flex flex-wrap items-center gap-2 xl:justify-center">
-            <h2 className="text-xl sm:text-2xl font-bold text-[var(--theme-text)] truncate">
-              {displayName}
+            <h2 className="text-xl sm:text-2xl font-bold text-[var(--theme-text)] min-w-0 max-w-full">
+              <UserDisplayName
+                name={displayName}
+                colorId={owner?.equippedNameColorId || null}
+                className="truncate"
+              />
             </h2>
             {owner?.equippedTitleId && <TitleBadge titleId={owner.equippedTitleId} size="sm" />}
           </div>

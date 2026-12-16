@@ -371,6 +371,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const myChatMetaRef = useRef({
     userTitleId: null,
     userFrameId: null,
+    userNameColorId: null,
     userAvatarUrl: null,
     isAdmin: false,
   });
@@ -1110,6 +1111,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             myChatMetaRef.current = {
               userTitleId: msg.userTitleId || null,
               userFrameId: msg.userFrameId || null,
+              userNameColorId: msg.userNameColorId || null,
               userAvatarUrl: msg.userAvatarUrl || null,
               isAdmin: Boolean(msg.isAdmin),
             };
@@ -1287,6 +1289,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       userName: session?.user?.name || 'Bạn',
       userTitleId: cachedMeta.userTitleId,
       userFrameId: cachedMeta.userFrameId,
+      userNameColorId: cachedMeta.userNameColorId,
       userAvatarUrl: cachedMeta.userAvatarUrl,
       isAdmin: cachedMeta.isAdmin || session?.user?.role === 'admin',
       content,
@@ -1331,6 +1334,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         myChatMetaRef.current = {
           userTitleId: data.message.userTitleId || null,
           userFrameId: data.message.userFrameId || null,
+          userNameColorId: data.message.userNameColorId || null,
           userAvatarUrl: data.message.userAvatarUrl || null,
           isAdmin: Boolean(data.message.isAdmin),
         };

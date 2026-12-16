@@ -90,6 +90,7 @@ export async function GET(request, { params }) {
       userName: doc.userName || 'Thành viên',
       userTitleId: doc.userTitleId || null,
       userFrameId: doc.userFrameId || null,
+      userNameColorId: doc.userNameColorId || null,
       userAvatarUrl: doc.userAvatarUrl || null,
       isAdmin: Boolean(doc.isAdmin),
       isMine: Boolean(currentEmail && doc.userEmail === currentEmail),
@@ -240,7 +241,7 @@ export async function POST(request, { params }) {
         ),
         db.collection('users').findOne(
           { email },
-          { projection: { role: 1, avatarUrl: 1, 'gamification.equippedTitleId': 1, 'gamification.equippedFrameId': 1 } }
+          { projection: { role: 1, avatarUrl: 1, 'gamification.equippedTitleId': 1, 'gamification.equippedFrameId': 1, 'gamification.equippedNameColorId': 1 } }
         ),
       ]);
       if (latest?.createdAt && now.getTime() - new Date(latest.createdAt).getTime() < COMMENT_COOLDOWN_MS) {
@@ -259,6 +260,7 @@ export async function POST(request, { params }) {
         userName: user.name || 'Thành viên',
         userTitleId: userDoc?.gamification?.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
         userFrameId: userDoc?.gamification?.equippedFrameId || null,
+        userNameColorId: userDoc?.gamification?.equippedNameColorId || null,
         userAvatarUrl: userDoc?.avatarUrl || null,
         isAdmin,
         content,
@@ -276,6 +278,7 @@ export async function POST(request, { params }) {
             userName: doc.userName,
             userTitleId: doc.userTitleId,
             userFrameId: doc.userFrameId,
+            userNameColorId: doc.userNameColorId,
             userAvatarUrl: doc.userAvatarUrl,
             isAdmin: doc.isAdmin,
             isMine: true,

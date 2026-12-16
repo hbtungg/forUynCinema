@@ -89,6 +89,7 @@ export async function GET(request) {
           isAdmin,
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,
+          equippedNameColorId: g.equippedNameColorId || null,
           levelInfo: isHidden
             ? {
                 level: 0,

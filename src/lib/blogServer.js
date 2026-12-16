@@ -130,6 +130,7 @@ export function buildPublicBlogPayload(userDoc, blogDoc, viewerEmail = '') {
       isAdmin,
       equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
       equippedFrameId: g.equippedFrameId || null,
+      equippedNameColorId: g.equippedNameColorId || null,
       levelInfo,
       stats: {
         totalWatchSeconds: Number(g.totalWatchSeconds) || 0,

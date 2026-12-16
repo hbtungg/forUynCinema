@@ -63,6 +63,7 @@ export async function PATCH(req) {
     const result = await updateUserGamificationSettings(db, email, {
       equippedTitleId: body?.equippedTitleId,
       equippedFrameId: body?.equippedFrameId,
+      equippedNameColorId: body?.equippedNameColorId,
       hideFromLeaderboard: body?.hideFromLeaderboard,
     });
 

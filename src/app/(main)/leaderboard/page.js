@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Clock, Crown, Flame, Medal, Sparkles, Trophy, User } from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import UserDisplayName from '@/components/UserDisplayName';
 import UserProfileModal from '@/components/UserProfileModal';
 import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
 import { formatWatchDuration } from '@/lib/gamification';
@@ -236,9 +237,13 @@ export default function LeaderboardPage() {
                       </div>
 
                       <div className="space-y-1.5 min-w-0 w-full">
-                        <p className={`font-bold text-[var(--theme-text)] truncate ${isFirst ? 'text-base' : 'text-sm'}`}>
-                          {entry.name}
-                          {entry.isMe && <span className="ml-1 text-[11px] text-amber-400 dark:text-amber-300">(Bạn)</span>}
+                        <p className={`flex items-center justify-center gap-1 font-bold text-[var(--theme-text)] min-w-0 ${isFirst ? 'text-base' : 'text-sm'}`}>
+                          <UserDisplayName
+                            name={entry.name}
+                            colorId={entry.equippedNameColorId || null}
+                            className="truncate"
+                          />
+                          {entry.isMe && <span className="shrink-0 text-[11px] text-amber-400 dark:text-amber-300">(Bạn)</span>}
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-1">
                           {entry.equippedTitleId && <TitleBadge titleId={entry.equippedTitleId} size="xs" />}
@@ -303,9 +308,13 @@ export default function LeaderboardPage() {
                             />
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-semibold text-[var(--theme-text)] truncate">
-                                  {entry.name}
-                                  {entry.isMe && <span className="ml-1 text-xs text-amber-400 dark:text-amber-300">(Bạn)</span>}
+                                <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-text)] min-w-0 max-w-full">
+                                  <UserDisplayName
+                                    name={entry.name}
+                                    colorId={entry.equippedNameColorId || null}
+                                    className="truncate"
+                                  />
+                                  {entry.isMe && <span className="shrink-0 text-xs text-amber-400 dark:text-amber-300">(Bạn)</span>}
                                 </span>
                                 {entry.equippedTitleId && <TitleBadge titleId={entry.equippedTitleId} size="xs" />}
                               </div>
@@ -355,7 +364,13 @@ export default function LeaderboardPage() {
                   isAdmin={myStanding.isAdmin}
                 />
                 <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-bold text-[var(--theme-text)] truncate">{myStanding.name}</p>
+                  <p className="text-sm font-bold text-[var(--theme-text)] min-w-0">
+                    <UserDisplayName
+                      name={myStanding.name}
+                      colorId={myStanding.equippedNameColorId || null}
+                      className="truncate"
+                    />
+                  </p>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {myStanding.equippedTitleId && <TitleBadge titleId={myStanding.equippedTitleId} size="xs" />}
                   </div>

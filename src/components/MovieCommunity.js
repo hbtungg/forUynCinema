@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { MessageCircle, Send, Trash2 } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
+import UserDisplayName from '@/components/UserDisplayName';
 import UserProfileModal from '@/components/UserProfileModal';
 import { ThemeButton as GlassButton, toast } from '@/components/theme';
 
@@ -244,9 +245,13 @@ export default function MovieCommunity({ movieSlug }) {
                     <button
                       type="button"
                       onClick={() => setProfileTarget({ id: c.userId, name: c.userName })}
-                      className="text-xs font-bold text-white hover:underline cursor-pointer truncate"
+                      className="text-xs font-bold text-white hover:underline cursor-pointer min-w-0 max-w-full"
                     >
-                      {c.userName}
+                      <UserDisplayName
+                        name={c.userName}
+                        colorId={c.userNameColorId || null}
+                        className="truncate"
+                      />
                     </button>
                     {c.userTitleId && <TitleBadge titleId={c.userTitleId} size="xs" />}
                     <span className="text-[10px] text-white/45">{formatRelative(c.createdAt)}</span>

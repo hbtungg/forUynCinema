@@ -73,6 +73,7 @@ export function serializeParticipants(room, nowMs = Date.now()) {
     active.push({
       id: String(entry.id),
       name: sanitizeText(entry.name || 'Thành viên', 60) || 'Thành viên',
+      nameColorId: typeof entry.nameColorId === 'string' ? entry.nameColorId : null,
       isHost: Boolean(room.hostId && entry.id === room.hostId),
     });
   }
@@ -160,6 +161,7 @@ export function serializeMessage(doc) {
     userName: doc.userName || 'Thành viên',
     userTitleId: doc.userTitleId || null,
     userFrameId: doc.userFrameId || null,
+    userNameColorId: doc.userNameColorId || null,
     userAvatarUrl: doc.userAvatarUrl || null,
     isAdmin: Boolean(doc.isAdmin),
     content: doc.content,

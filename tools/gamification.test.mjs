@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import {
   ACHIEVEMENTS,
+  NAME_COLORS,
   TITLES,
+  buildUnlockedNameColorIds,
   buildUnlockedTitleIds,
   computeLevelInfo,
   formatWatchDuration,
+  getNameColorById,
   getVietnamDateKey,
   getVietnamHour,
   getVietnamMonthKey,
@@ -55,5 +58,32 @@ assert.equal(formatWatchDuration(45), '45 giây');
 assert.equal(formatWatchDuration(1800), '30 phút');
 assert.equal(formatWatchDuration(3600), '1 giờ');
 assert.equal(formatWatchDuration(5400), '1g 30p');
+
+// 6. Name colors: fallback, Lv.1 solid unlock, progressive unlock, admin full unlock
+assert.equal(getNameColorById(null), null);
+assert.equal(getNameColorById('non_existent_color'), null);
+assert.equal(getNameColorById('fx_rainbow')?.effectClass, 'uyn-name-rainbow');
+
+const lv1Colors = buildUnlockedNameColorIds([], { level: 1, isAdmin: false });
+const solidIds = Object.values(NAME_COLORS).filter((c) => c.group === 'solid').map((c) => c.id);
+assert.equal(solidIds.length, 6);
+for (const id of solidIds) {
+  assert.ok(lv1Colors.includes(id), `Lv.1 user should unlock solid color ${id}`);
+}
+assert.ok(!lv1Colors.includes('grad_sunset'), 'Lv.1 user should not unlock Lv.2 gradient');
+assert.ok(!lv1Colors.includes('fx_rainbow'), 'Lv.1 user should not unlock Lv.10 rainbow');
+
+const progressedColors = buildUnlockedNameColorIds(['first_watch', 'streak_7', 'complete_10'], {
+  level: 6,
+  isAdmin: false,
+});
+assert.ok(progressedColors.includes('grad_candy'));
+assert.ok(progressedColors.includes('grad_cyberpunk'));
+assert.ok(progressedColors.includes('fx_neon_fire'));
+assert.ok(progressedColors.includes('fx_gold_shimmer'));
+assert.ok(!progressedColors.includes('fx_rainbow'));
+
+const adminColors = buildUnlockedNameColorIds([], { level: 1, isAdmin: true });
+assert.equal(adminColors.length, Object.keys(NAME_COLORS).length);
 
 console.log('gamification.test.mjs passed!');

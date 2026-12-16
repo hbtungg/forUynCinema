@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BookOpen, Clock, Film, Flame, Loader2, Play, Trophy, X } from 'lucide-react';
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
+import UserDisplayName from '@/components/UserDisplayName';
 import { formatWatchDuration } from '@/lib/gamification';
 
 export default function UserProfileModal({ target, onClose }) {
@@ -98,7 +99,12 @@ export default function UserProfileModal({ target, onClose }) {
               </div>
 
               <div className="space-y-1.5">
-                <h3 className="text-lg font-extrabold text-white">{profile.name}</h3>
+                <h3 className="text-lg font-extrabold text-white">
+                  <UserDisplayName
+                    name={profile.name}
+                    colorId={profile.equippedNameColorId || null}
+                  />
+                </h3>
                 {profile.equippedTitleId && (
                   <div className="flex justify-center">
                     <TitleBadge titleId={profile.equippedTitleId} size="sm" />

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Clock, Flame, ShieldAlert, LogOut, Palette, RotateCcw, Trophy, User } from "lucide-react";
 import TitleBadge from "./TitleBadge";
 import UserAvatar from "./UserAvatar";
+import UserDisplayName from "./UserDisplayName";
 import { useTheme } from "@/components/theme";
 
 const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
@@ -65,10 +66,12 @@ export default function UserMenu() {
           online
         />
 
-        <div className="flex flex-col overflow-hidden min-w-0">
-          <span className="text-sm font-bold text-white group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase">
-            {session.user.name}
-          </span>
+        <div className="flex flex-col min-w-0">
+          <UserDisplayName
+            name={session.user.name}
+            colorId={gamProfile?.equippedNameColorId || null}
+            className="text-sm font-bold text-white group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase"
+          />
           {(gamProfile?.equippedTitleId || isAdmin) && (
             <div className="mt-1">
               <TitleBadge titleId={gamProfile?.equippedTitleId || (isAdmin ? 'admin_sovereign' : null)} size="xs" />

@@ -73,6 +73,12 @@ export async function POST(req) {
       );
     }
 
+    const hostDoc = await db.collection('users').findOne(
+      { email: user.email },
+      { projection: { 'gamification.equippedNameColorId': 1 } }
+    );
+    const hostNameColorId = hostDoc?.gamification?.equippedNameColorId || null;
+
     let createdDoc = null;
     for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
       const roomCode = generateRoomCode();
@@ -96,6 +102,7 @@ export async function POST(req) {
           [toParticipantKey(user.id)]: {
             id: user.id,
             name: user.name,
+            nameColorId: hostNameColorId,
             lastSeenAt: now,
           },
         },

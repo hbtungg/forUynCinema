@@ -7,6 +7,7 @@ import {
   LEADERBOARD_BUCKET_TTL_SECONDS,
   TITLES,
   buildUnlockedFrameIds,
+  buildUnlockedNameColorIds,
   buildUnlockedTitleIds,
   computeLevelInfo,
   getVietnamDateKey,
@@ -63,6 +64,7 @@ function createDefaultGamification() {
     noelGiftLastDate: '',
     equippedTitleId: null,
     equippedFrameId: null,
+    equippedNameColorId: null,
     hideFromLeaderboard: false,
   };
 }
@@ -158,6 +160,7 @@ async function upsertLeaderboardBuckets(db, {
   isAdmin,
   equippedTitleId,
   equippedFrameId,
+  equippedNameColorId,
   avatarUrl,
   hideFromLeaderboard,
   watchSecondsDelta = 0,
@@ -186,6 +189,9 @@ async function upsertLeaderboardBuckets(db, {
   };
   if (equippedFrameId !== undefined) {
     setDoc.equippedFrameId = equippedFrameId || null;
+  }
+  if (equippedNameColorId !== undefined) {
+    setDoc.equippedNameColorId = equippedNameColorId || null;
   }
   if (avatarUrl !== undefined) {
     setDoc.avatarUrl = avatarUrl || null;
@@ -478,6 +484,7 @@ export async function recordWatchProgress(db, {
     isAdmin,
     equippedTitleId: g.equippedTitleId,
     equippedFrameId: g.equippedFrameId || null,
+    equippedNameColorId: g.equippedNameColorId || null,
     avatarUrl: userDoc.avatarUrl || null,
     hideFromLeaderboard: g.hideFromLeaderboard,
     watchSecondsDelta: acceptedDelta,
@@ -574,6 +581,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
     isAdmin,
     equippedTitleId: g.equippedTitleId,
     equippedFrameId: g.equippedFrameId || null,
+    equippedNameColorId: g.equippedNameColorId || null,
     avatarUrl: userDoc.avatarUrl || null,
     hideFromLeaderboard: g.hideFromLeaderboard,
     xpDelta: totalXpGained,
@@ -651,6 +659,7 @@ export async function recordWatchPartyEvent(db, {
       isAdmin,
       equippedTitleId: g.equippedTitleId,
       equippedFrameId: g.equippedFrameId || null,
+      equippedNameColorId: g.equippedNameColorId || null,
       avatarUrl: userDoc.avatarUrl || null,
       hideFromLeaderboard: g.hideFromLeaderboard,
       xpDelta: claimedBonusXp,
@@ -662,6 +671,7 @@ export async function recordWatchPartyEvent(db, {
     newlyUnlocked: claimedUnlocked,
     equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
     equippedFrameId: g.equippedFrameId || null,
+    equippedNameColorId: g.equippedNameColorId || null,
     avatarUrl: userDoc.avatarUrl || null,
     isAdmin,
   };
@@ -729,6 +739,10 @@ export async function getUserGamificationProfile(db, userEmail) {
     isAdmin,
     grantedFrameIds: g.grantedFrameIds,
   });
+  const unlockedNameColorIds = buildUnlockedNameColorIds(unlockedAchievementIds, {
+    level: levelInfo.level,
+    isAdmin,
+  });
 
   let equippedTitleId = g.equippedTitleId || null;
   if (!equippedTitleId && isAdmin) {
@@ -741,6 +755,11 @@ export async function getUserGamificationProfile(db, userEmail) {
   let equippedFrameId = g.equippedFrameId || null;
   if (equippedFrameId && !unlockedFrameIds.includes(equippedFrameId)) {
     equippedFrameId = null;
+  }
+
+  let equippedNameColorId = g.equippedNameColorId || null;
+  if (equippedNameColorId && !unlockedNameColorIds.includes(equippedNameColorId)) {
+    equippedNameColorId = null;
   }
 
   const achievements = ACHIEVEMENTS.map((ach) => {
@@ -821,6 +840,8 @@ export async function getUserGamificationProfile(db, userEmail) {
     unlockedTitleIds,
     equippedFrameId,
     unlockedFrameIds,
+    equippedNameColorId,
+    unlockedNameColorIds,
     monthlyRecap,
     hideFromLeaderboard: Boolean(g.hideFromLeaderboard),
     achievements,
@@ -830,7 +851,7 @@ export async function getUserGamificationProfile(db, userEmail) {
 export async function updateUserGamificationSettings(
   db,
   userEmail,
-  { equippedTitleId, equippedFrameId, hideFromLeaderboard }
+  { equippedTitleId, equippedFrameId, equippedNameColorId, hideFromLeaderboard }
 ) {
   const email = String(userEmail || '').trim().toLowerCase();
   const [userDoc, weeklyKingEmail] = await Promise.all([
@@ -858,6 +879,10 @@ export async function updateUserGamificationSettings(
     isAdmin,
     grantedFrameIds: g.grantedFrameIds,
   });
+  const unlockedNameColorIds = buildUnlockedNameColorIds(unlockedAchievementIds, {
+    level: levelInfo.level,
+    isAdmin,
+  });
 
   const setUser = {};
   const setBucket = {};
@@ -883,6 +908,18 @@ export async function updateUserGamificationSettings(
       setBucket.equippedFrameId = equippedFrameId;
     } else {
       return { error: 'Bạn chưa mở khóa khung avatar này', status: 400 };
+    }
+  }
+
+  if (equippedNameColorId !== undefined) {
+    if (equippedNameColorId === null || equippedNameColorId === '') {
+      setUser['gamification.equippedNameColorId'] = null;
+      setBucket.equippedNameColorId = null;
+    } else if (typeof equippedNameColorId === 'string' && unlockedNameColorIds.includes(equippedNameColorId)) {
+      setUser['gamification.equippedNameColorId'] = equippedNameColorId;
+      setBucket.equippedNameColorId = equippedNameColorId;
+    } else {
+      return { error: 'Bạn chưa mở khóa màu tên này', status: 400 };
     }
   }
 
@@ -1195,6 +1232,7 @@ export async function getLeaderboard(db, {
               'gamification.currentStreak': 1,
               'gamification.equippedTitleId': 1,
               'gamification.equippedFrameId': 1,
+              'gamification.equippedNameColorId': 1,
               'gamification.achievements': 1,
             },
           }
@@ -1216,6 +1254,7 @@ export async function getLeaderboard(db, {
           isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.email),
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,
+          equippedNameColorId: g.equippedNameColorId || null,
           avatarUrl: doc.avatarUrl || null,
           watchSeconds: g.totalWatchSeconds || 0,
           xp,
@@ -1242,6 +1281,7 @@ export async function getLeaderboard(db, {
               isAdmin: 1,
               equippedTitleId: 1,
               equippedFrameId: 1,
+              equippedNameColorId: 1,
               avatarUrl: 1,
               watchSeconds: 1,
               xp: 1,
@@ -1264,6 +1304,7 @@ export async function getLeaderboard(db, {
           isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.userEmail),
           equippedTitleId: doc.equippedTitleId || (doc.isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: doc.equippedFrameId || null,
+          equippedNameColorId: doc.equippedNameColorId || null,
           avatarUrl: doc.avatarUrl || null,
           watchSeconds: doc.watchSeconds || 0,
           xp,
@@ -1314,6 +1355,7 @@ export async function getLeaderboard(db, {
           isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === normalizedCurrent),
           equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
           equippedFrameId: g.equippedFrameId || null,
+          equippedNameColorId: g.equippedNameColorId || null,
           watchSeconds: g.totalWatchSeconds || 0,
           xp: g.xp || 0,
           level: levelInfo.level,
@@ -1344,6 +1386,8 @@ export async function getLeaderboard(db, {
           isAdmin: Boolean(meBucket.isAdmin),
           isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === normalizedCurrent),
           equippedTitleId: meBucket.equippedTitleId || (meBucket.isAdmin ? 'admin_sovereign' : null),
+          equippedFrameId: meBucket.equippedFrameId || null,
+          equippedNameColorId: meBucket.equippedNameColorId || null,
           watchSeconds: meBucket.watchSeconds || 0,
           xp: meBucket.xp || 0,
           level: levelInfo.level,

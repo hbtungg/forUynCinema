@@ -42,6 +42,7 @@ const MESSAGE_PROJECTION = {
   userName: 1,
   userTitleId: 1,
   userFrameId: 1,
+  userNameColorId: 1,
   userAvatarUrl: 1,
   isAdmin: 1,
   content: 1,
@@ -120,9 +121,14 @@ export async function GET(req, { params }) {
 
     let heartbeatPromise = Promise.resolve();
     if (needsHeartbeatWrite) {
+      const userColorDoc = await db.collection('users').findOne(
+        { email: user.email },
+        { projection: { 'gamification.equippedNameColorId': 1 } }
+      );
       const updatedParticipant = {
         id: user.id,
         name: user.name,
+        nameColorId: userColorDoc?.gamification?.equippedNameColorId || null,
         lastSeenAt: now,
       };
       room.participants = {

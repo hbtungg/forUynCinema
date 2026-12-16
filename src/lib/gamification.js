@@ -346,6 +346,199 @@ export function buildUnlockedFrameIds(
   return Array.from(set);
 }
 
+export const NAME_COLOR_GROUPS = [
+  {
+    id: 'solid',
+    label: 'Đơn sắc',
+    subtitle: 'Tông neon & pastel tương phản cao — mở sẵn từ Cấp 1.',
+  },
+  {
+    id: 'gradient',
+    label: 'Chuyển sắc',
+    subtitle: 'Dải màu chuyển mượt mở khóa dần theo Cấp độ & Thành tựu.',
+  },
+  {
+    id: 'animated',
+    label: 'Hiệu ứng đặc biệt',
+    subtitle: 'Phát sáng Neon dịu mắt, Ánh kim quét ngang và Cầu vồng chuyển động.',
+  },
+];
+
+export const NAME_COLORS = {
+  solid_sakura: {
+    id: 'solid_sakura',
+    label: 'Hồng Phấn',
+    group: 'solid',
+    rarity: 'common',
+    effectClass: 'uyn-name-solid-sakura',
+    unlockLevel: 1,
+    description: 'Mở sẵn cho tất cả thành viên từ Cấp 1.',
+  },
+  solid_cyan: {
+    id: 'solid_cyan',
+    label: 'Xanh Cyan',
+    group: 'solid',
+    rarity: 'common',
+    effectClass: 'uyn-name-solid-cyan',
+    unlockLevel: 1,
+    description: 'Mở sẵn cho tất cả thành viên từ Cấp 1.',
+  },
+  solid_sunshine: {
+    id: 'solid_sunshine',
+    label: 'Vàng Nắng',
+    group: 'solid',
+    rarity: 'common',
+    effectClass: 'uyn-name-solid-sunshine',
+    unlockLevel: 1,
+    description: 'Mở sẵn cho tất cả thành viên từ Cấp 1.',
+  },
+  solid_lavender: {
+    id: 'solid_lavender',
+    label: 'Tím Lavender',
+    group: 'solid',
+    rarity: 'common',
+    effectClass: 'uyn-name-solid-lavender',
+    unlockLevel: 1,
+    description: 'Mở sẵn cho tất cả thành viên từ Cấp 1.',
+  },
+  solid_coral: {
+    id: 'solid_coral',
+    label: 'Đỏ San Hô',
+    group: 'solid',
+    rarity: 'common',
+    effectClass: 'uyn-name-solid-coral',
+    unlockLevel: 1,
+    description: 'Mở sẵn cho tất cả thành viên từ Cấp 1.',
+  },
+  solid_mint: {
+    id: 'solid_mint',
+    label: 'Xanh Bạc Hà',
+    group: 'solid',
+    rarity: 'common',
+    effectClass: 'uyn-name-solid-mint',
+    unlockLevel: 1,
+    description: 'Mở sẵn cho tất cả thành viên từ Cấp 1.',
+  },
+  grad_sunset: {
+    id: 'grad_sunset',
+    label: 'Hoàng Hôn',
+    group: 'gradient',
+    rarity: 'rare',
+    effectClass: 'uyn-name-grad-sunset',
+    unlockLevel: 2,
+    description: 'Mở khóa khi đạt Cấp 2 trên Uynflix.',
+  },
+  grad_candy: {
+    id: 'grad_candy',
+    label: 'Kẹo Ngọt',
+    group: 'gradient',
+    rarity: 'rare',
+    effectClass: 'uyn-name-grad-candy',
+    unlockAchievementId: 'first_watch',
+    description: 'Mở khóa khi đạt thành tựu Mở Màn (xem 10 phút đầu tiên).',
+  },
+  grad_aurora: {
+    id: 'grad_aurora',
+    label: 'Bắc Cực Quang',
+    group: 'gradient',
+    rarity: 'rare',
+    effectClass: 'uyn-name-grad-aurora',
+    unlockLevel: 4,
+    description: 'Mở khóa khi đạt Cấp 4 trên Uynflix.',
+  },
+  grad_gold: {
+    id: 'grad_gold',
+    label: 'Hoàng Kim',
+    group: 'gradient',
+    rarity: 'epic',
+    effectClass: 'uyn-name-grad-gold',
+    unlockAchievementId: 'watch_5h',
+    description: 'Mở khóa khi tích lũy 5 giờ xem phim trên Uynflix.',
+  },
+  grad_cyberpunk: {
+    id: 'grad_cyberpunk',
+    label: 'Cyberpunk',
+    group: 'gradient',
+    rarity: 'epic',
+    effectClass: 'uyn-name-grad-cyberpunk',
+    unlockLevel: 6,
+    description: 'Mở khóa khi đạt Cấp 6 trên Uynflix.',
+  },
+  fx_neon_pink: {
+    id: 'fx_neon_pink',
+    label: 'Neon Hồng',
+    group: 'animated',
+    rarity: 'epic',
+    effectClass: 'uyn-name-neon-pink',
+    unlockAchievementId: 'streak_3',
+    description: 'Phát sáng Neon hồng dịu mắt — Mở khóa khi đạt chuỗi 3 ngày liên tiếp.',
+  },
+  fx_neon_ice: {
+    id: 'fx_neon_ice',
+    label: 'Neon Xanh Băng',
+    group: 'animated',
+    rarity: 'epic',
+    effectClass: 'uyn-name-neon-ice',
+    unlockLevel: 7,
+    description: 'Phát sáng Neon xanh băng — Mở khóa khi đạt Cấp 7 trên Uynflix.',
+  },
+  fx_neon_fire: {
+    id: 'fx_neon_fire',
+    label: 'Neon Lửa Đỏ',
+    group: 'animated',
+    rarity: 'epic',
+    effectClass: 'uyn-name-neon-fire',
+    unlockAchievementId: 'streak_7',
+    description: 'Phát sáng Neon lửa đỏ — Mở khóa khi đạt chuỗi 7 ngày xem phim liên tiếp.',
+  },
+  fx_gold_shimmer: {
+    id: 'fx_gold_shimmer',
+    label: 'Ánh Kim Lấp Lánh',
+    group: 'animated',
+    rarity: 'legendary',
+    effectClass: 'uyn-name-gold-shimmer',
+    unlockAchievementId: 'complete_10',
+    description: 'Ánh sáng kim loại quét ngang chữ — Mở khóa khi hoàn thành 10 bộ phim.',
+  },
+  fx_rainbow: {
+    id: 'fx_rainbow',
+    label: 'Cầu Vồng Chuyển Động',
+    group: 'animated',
+    rarity: 'legendary',
+    effectClass: 'uyn-name-rainbow',
+    unlockLevel: 10,
+    description: 'Gradient cầu vồng chảy mượt liên tục — Mở khóa khi đạt Cấp 10 trên Uynflix.',
+  },
+};
+
+export function getNameColorById(colorId) {
+  if (!colorId || typeof colorId !== 'string') return null;
+  return NAME_COLORS[colorId] || null;
+}
+
+export function buildUnlockedNameColorIds(
+  unlockedAchievementIds = [],
+  { level = 1, isAdmin = false } = {}
+) {
+  if (isAdmin) {
+    return Object.keys(NAME_COLORS);
+  }
+
+  const achSet = new Set(unlockedAchievementIds || []);
+  const set = new Set();
+
+  for (const preset of Object.values(NAME_COLORS)) {
+    if (typeof preset.unlockLevel === 'number' && level >= preset.unlockLevel) {
+      set.add(preset.id);
+    }
+    if (preset.unlockAchievementId && achSet.has(preset.unlockAchievementId)) {
+      set.add(preset.id);
+    }
+  }
+
+  return Array.from(set);
+}
+
 export const ACHIEVEMENTS = [
   {
     id: 'first_watch',

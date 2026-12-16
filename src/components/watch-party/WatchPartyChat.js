@@ -16,6 +16,7 @@ import {
 import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import UserDisplayName from '@/components/UserDisplayName';
 import UserProfileModal from '@/components/UserProfileModal';
 import { DANMAKU_COLOR_PRESETS, DEFAULT_DANMAKU_STYLE } from '@/lib/watchParty';
 
@@ -217,7 +218,11 @@ function WatchPartyChat({
             >
               <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
               {member.isHost && <Crown className="size-3 text-amber-300" aria-hidden="true" />}
-              <span className="max-w-[110px] truncate">{member.name}</span>
+              <UserDisplayName
+                name={member.name}
+                colorId={member.nameColorId || null}
+                className="max-w-[110px] truncate"
+              />
             </button>
           ))}
         </div>
@@ -444,7 +449,11 @@ function WatchPartyChat({
                     <div className={`flex items-center gap-1.5 mb-1 ${isSelf ? 'justify-end' : 'justify-between'}`}>
                       <span className="inline-flex flex-wrap items-center gap-1 text-[11px] font-semibold text-white/90 min-w-0">
                         {isHostMsg && <Crown className="size-3 text-amber-300 shrink-0" aria-hidden="true" />}
-                        <span className="truncate max-w-[120px]">{msg.userName}</span>
+                        <UserDisplayName
+                          name={msg.userName}
+                          colorId={msg.userNameColorId || null}
+                          className="truncate max-w-[120px]"
+                        />
                         {msg.userTitleId && <TitleBadge titleId={msg.userTitleId} size="xs" />}
                       </span>
                       <span className="text-[9px] text-white/40 shrink-0 tabular-nums">

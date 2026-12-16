@@ -34,6 +34,7 @@ import {
 } from '@/components/theme';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
+import UserDisplayName from '@/components/UserDisplayName';
 import CinemaPassportCard from '@/components/CinemaPassportCard';
 import AccountCosmeticsTab from '@/components/account/AccountCosmeticsTab';
 import AccountAchievementsTab from '@/components/account/AccountAchievementsTab';
@@ -331,8 +332,10 @@ export default function AccountPage() {
   const isAdmin = Boolean(profile?.user?.isAdmin || session?.user?.role === 'admin');
   const avatarUrl = profile?.user?.avatarUrl || null;
   const equippedFrameId = profile?.equippedFrameId || null;
+  const equippedNameColorId = profile?.equippedNameColorId || null;
   const unlockedTitleIds = Array.isArray(profile?.unlockedTitleIds) ? profile.unlockedTitleIds : [];
   const unlockedFrameIds = Array.isArray(profile?.unlockedFrameIds) ? profile.unlockedFrameIds : [];
+  const unlockedNameColorIds = Array.isArray(profile?.unlockedNameColorIds) ? profile.unlockedNameColorIds : [];
 
   return (
     <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12">
@@ -391,8 +394,12 @@ export default function AccountPage() {
 
                 <div className="min-w-0 space-y-1 xl:w-full">
                   <div className="flex flex-wrap items-center gap-2 xl:justify-center">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[var(--theme-text)] truncate">
-                      {displayName}
+                    <h1 className="text-xl sm:text-2xl font-bold text-[var(--theme-text)] min-w-0 max-w-full">
+                      <UserDisplayName
+                        name={displayName}
+                        colorId={equippedNameColorId}
+                        className="truncate"
+                      />
                     </h1>
                     {equippedTitleId && <TitleBadge titleId={equippedTitleId} size="sm" />}
                   </div>
@@ -540,10 +547,13 @@ export default function AccountPage() {
               userName={displayName}
               avatarUrl={avatarUrl}
               isAdmin={isAdmin}
+              level={levelInfo.level}
               equippedTitleId={equippedTitleId}
               unlockedTitleIds={unlockedTitleIds}
               equippedFrameId={equippedFrameId}
               unlockedFrameIds={unlockedFrameIds}
+              equippedNameColorId={equippedNameColorId}
+              unlockedNameColorIds={unlockedNameColorIds}
               savingKey={savingKey}
               onUpdateSettings={updateSettings}
             />
