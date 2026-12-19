@@ -70,7 +70,9 @@ export default function HistoryPage() {
   const [isCheckingUpdates, setIsCheckingUpdates] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [hasCheckedUpdates, setHasCheckedUpdates] = useState(false);
   const historyAbortRef = useRef(null);
+  const updateCheckAbortRef = useRef(null);
 
   const ITEMS_PER_PAGE = 8; 
 
@@ -105,6 +107,8 @@ export default function HistoryPage() {
       setHistory(Array.isArray(data.movies) ? data.movies : []);
       setTotalMovies(data.total || 0);
       setEpisodeUpdates({});
+      setHasCheckedUpdates(false);
+      updateCheckAbortRef.current?.abort();
     } catch (error) {
       if (error?.name === 'AbortError') return;
       console.error('Lỗi lấy lịch sử:', error);
@@ -127,86 +131,98 @@ export default function HistoryPage() {
   }, [loadHistory, currentPage]);
 
   useEffect(() => {
-    if (!history.length) return;
+    return () => {
+      updateCheckAbortRef.current?.abort();
+    };
+  }, []);
 
-    let isMounted = true;
-    const controller = new AbortController();
+  const handleCheckEpisodeUpdates = useCallback(async () => {
+    if (!history.length || isCheckingUpdates) return;
 
-    async function checkEpisodeUpdates() {
-      const candidates = history.filter((item) => getEpisodeNumber(item.episode) > 0);
-      if (!candidates.length) return;
-
-      setIsCheckingUpdates(true);
-
-      try {
-        const nextUpdates = {};
-        let cursor = 0;
-
-        const worker = async () => {
-          while (cursor < candidates.length && !controller.signal.aborted) {
-            const item = candidates[cursor++];
-            const watchedNumber = getEpisodeNumber(item.episode);
-            if (!watchedNumber) continue;
-
-            const detailSlug = item.providerSlug || item.slug;
-            const preferredProvider = item.provider === 'auto' ? null : item.provider;
-            const cacheKey = `${detailSlug}|${preferredProvider || 'auto'}`;
-            let latestInfo = readEpisodeUpdateCache(cacheKey);
-
-            if (!latestInfo) {
-              try {
-                const detail = await getMovieDetail(detailSlug, preferredProvider, {
-                  signal: controller.signal,
-                });
-                if (controller.signal.aborted) return;
-                const latest = findLatestEpisode(detail?.movie?.episodes || detail?.episodes || []);
-                latestInfo = {
-                  latestEpisodeName: latest ? (latest.episode?.name || latest.episode?.title || `Tập ${latest.number}`) : null,
-                  latestEpisodeNumber: latest ? latest.number : 0,
-                  checkedAt: Date.now(),
-                };
-                writeEpisodeUpdateCache(cacheKey, latestInfo);
-              } catch {
-                continue;
-              }
-            }
-
-            if (latestInfo.latestEpisodeNumber > watchedNumber) {
-              nextUpdates[item.slug] = {
-                slug: item.slug,
-                latestEpisodeName: latestInfo.latestEpisodeName,
-                latestEpisodeNumber: latestInfo.latestEpisodeNumber,
-                watchedEpisodeNumber: watchedNumber,
-              };
-            }
-          }
-        };
-
-        await Promise.all(
-          Array.from(
-            { length: Math.min(EPISODE_UPDATE_CONCURRENCY, candidates.length) },
-            () => worker()
-          )
-        );
-
-        if (!isMounted || controller.signal.aborted) return;
-        setEpisodeUpdates(nextUpdates);
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error('Lỗi kiểm tra tập mới:', error);
-        }
-      } finally {
-        if (isMounted) setIsCheckingUpdates(false);
-      }
+    const candidates = history.filter((item) => getEpisodeNumber(item.episode) > 0);
+    if (!candidates.length) {
+      setHasCheckedUpdates(true);
+      toast('Không có phim bộ nào cần kiểm tra ở trang này.');
+      return;
     }
 
-    checkEpisodeUpdates();
+    updateCheckAbortRef.current?.abort();
+    const controller = new AbortController();
+    updateCheckAbortRef.current = controller;
 
-    return () => {
-      isMounted = false;
-      controller.abort();
-    };
-  }, [history]);
+    setIsCheckingUpdates(true);
+
+    try {
+      const nextUpdates = {};
+      let cursor = 0;
+
+      const worker = async () => {
+        while (cursor < candidates.length && !controller.signal.aborted) {
+          const item = candidates[cursor++];
+          const watchedNumber = getEpisodeNumber(item.episode);
+          if (!watchedNumber) continue;
+
+          const detailSlug = item.providerSlug || item.slug;
+          const preferredProvider = item.provider === 'auto' ? null : item.provider;
+          const cacheKey = `${detailSlug}|${preferredProvider || 'auto'}`;
+          let latestInfo = readEpisodeUpdateCache(cacheKey);
+
+          if (!latestInfo) {
+            try {
+              const detail = await getMovieDetail(detailSlug, preferredProvider, {
+                signal: controller.signal,
+              });
+              if (controller.signal.aborted) return;
+              const latest = findLatestEpisode(detail?.movie?.episodes || detail?.episodes || []);
+              latestInfo = {
+                latestEpisodeName: latest ? (latest.episode?.name || latest.episode?.title || `Tập ${latest.number}`) : null,
+                latestEpisodeNumber: latest ? latest.number : 0,
+                checkedAt: Date.now(),
+              };
+              writeEpisodeUpdateCache(cacheKey, latestInfo);
+            } catch {
+              continue;
+            }
+          }
+
+          if (latestInfo.latestEpisodeNumber > watchedNumber) {
+            nextUpdates[item.slug] = {
+              slug: item.slug,
+              latestEpisodeName: latestInfo.latestEpisodeName,
+              latestEpisodeNumber: latestInfo.latestEpisodeNumber,
+              watchedEpisodeNumber: watchedNumber,
+            };
+          }
+        }
+      };
+
+      await Promise.all(
+        Array.from(
+          { length: Math.min(EPISODE_UPDATE_CONCURRENCY, candidates.length) },
+          () => worker()
+        )
+      );
+
+      if (controller.signal.aborted) return;
+      setEpisodeUpdates(nextUpdates);
+      setHasCheckedUpdates(true);
+      const count = Object.keys(nextUpdates).length;
+      if (count > 0) {
+        toast.success(`Phát hiện ${count} bộ phim có tập mới!`);
+      } else {
+        toast('Tất cả phim ở trang này đều đã xem tới tập mới nhất.');
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.error('Lỗi kiểm tra tập mới:', error);
+        toast.error('Không thể kiểm tra tập mới lúc này.');
+      }
+    } finally {
+      if (updateCheckAbortRef.current === controller) {
+        setIsCheckingUpdates(false);
+      }
+    }
+  }, [history, isCheckingUpdates]);
 
   const removeHistory = async (slug, canonicalKey) => {
     if (!userEmail) return;
@@ -285,12 +301,28 @@ export default function HistoryPage() {
             </h1>
           </div>
 
-          <div className="text-[#808080] font-bold uppercase text-[10px] tracking-widest flex items-center gap-3">
+          <div className="text-[#808080] font-bold uppercase text-[10px] tracking-widest flex flex-wrap items-center gap-3">
             <span>Tổng số: {totalMovies} phim</span>
-            {isCheckingUpdates && (
-              <span className="text-[#ffffff] animate-pulse flex items-center gap-1.5 font-bold">
-                <Loader2 className="w-3 h-3 animate-spin" /> Kiểm tra tập mới...
-              </span>
+            {!isLoading && history.length > 0 && (
+              <GlassButton
+                size="sm"
+                material="clear"
+                disabled={isCheckingUpdates}
+                onClick={handleCheckEpisodeUpdates}
+                className="text-[11px] font-semibold normal-case tracking-normal text-white"
+              >
+                {isCheckingUpdates ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    <span>Đang kiểm tra...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{hasCheckedUpdates ? 'Kiểm tra lại tập mới' : 'Kiểm tra tập mới'}</span>
+                  </>
+                )}
+              </GlassButton>
             )}
           </div>
         </div>

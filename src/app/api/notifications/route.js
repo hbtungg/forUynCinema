@@ -4,6 +4,7 @@ import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserEmail } from '@/lib/userApi';
 import { checkMemoryRateLimit } from '@/lib/rateLimit';
 import { getVietnamDateKey } from '@/lib/gamification';
+import { recordDailyVisitStreak } from '@/lib/gamificationServer';
 import { getSiteSettings } from '@/lib/siteSettings';
 
 export const maxDuration = 10;
@@ -36,10 +37,25 @@ export async function GET(request) {
         .toArray(),
       db.collection('users').findOne(
         { email },
-        { projection: { avatarUrl: 1, 'gamification.noelGiftLastDate': 1, 'gamification.equippedFrameId': 1 } }
+        {
+          projection: {
+            avatarUrl: 1,
+            'gamification.noelGiftLastDate': 1,
+            'gamification.equippedFrameId': 1,
+            'gamification.lastWatchDate': 1,
+          },
+        }
       ),
       getSiteSettings().catch(() => ({ noelEventEnabled: false })),
     ]);
+
+    let streakResult = { streakUpdated: false, newlyUnlocked: [] };
+    if (userDoc && userDoc?.gamification?.lastWatchDate !== todayKey) {
+      streakResult = await recordDailyVisitStreak(db, email).catch((err) => {
+        console.error('[notifications] visit streak error:', err);
+        return { streakUpdated: false, newlyUnlocked: [] };
+      });
+    }
 
     const notifications = items.map((doc) => ({
       id: doc._id.toString(),
@@ -67,6 +83,8 @@ export async function GET(request) {
           avatarUrl: userDoc?.avatarUrl || null,
           equippedFrameId: userDoc?.gamification?.equippedFrameId || null,
         },
+        streakUpdated: Boolean(streakResult?.streakUpdated),
+        newlyUnlocked: streakResult?.newlyUnlocked || [],
       },
       { headers: PRIVATE_NO_STORE }
     );

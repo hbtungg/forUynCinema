@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession, validMovieKey } from '@/lib/userApi';
-import { checkDbRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
+import { checkMemoryRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_ROOMS_COLLECTION,
@@ -46,8 +46,7 @@ export async function POST(req) {
     const isPlaying = Boolean(body?.isPlaying);
     const currentTime = sanitizePlaybackTime(body?.currentTime);
 
-    const db = await getDb();
-    const rate = await checkDbRateLimit(db, {
+    const rate = checkMemoryRateLimit({
       key: `watch-party-create:${user.id}`,
       limit: CREATE_ROOM_RATE_LIMIT,
       windowMs: CREATE_ROOM_WINDOW_MS,
@@ -58,6 +57,8 @@ export async function POST(req) {
         { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
       );
     }
+
+    const db = await getDb();
 
     const rooms = db.collection(WATCH_ROOMS_COLLECTION);
     const now = new Date();

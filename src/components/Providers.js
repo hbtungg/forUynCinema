@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from "react";
 import { SessionProvider } from "next-auth/react";
-import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import { ThemeProvider, useTheme } from "@/components/theme/ThemeProvider";
 import { ThemeToaster } from "@/components/theme/ThemeToaster";
 import { DEFAULT_THEME } from "@/lib/theme";
@@ -74,7 +73,6 @@ export default function Providers({ children, defaultTheme = DEFAULT_THEME, noel
   return (
     <SessionProvider refetchOnWindowFocus={false}>
       <ThemeProvider defaultTheme={defaultTheme} noelEventEnabled={noelEventEnabled}>
-        <PresenceHeartbeat />
         <NoelSnowOverlay />
         {children}
         {toasterReady && (

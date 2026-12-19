@@ -13,7 +13,6 @@
     "@ui-sdk/core": "^0.1.0-beta.13",
     "@ui-sdk/react": "^0.1.0-beta.13",
     "bcryptjs": "^3.0.3",
-    "framer-motion": "^12.40.0",
     "hls.js": "1.6.13",
     "lucide-react": "^1.21.0",
     "mongodb": "^6.21.0",

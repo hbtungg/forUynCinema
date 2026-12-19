@@ -1,17 +1,12 @@
 'use client';
 import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Clock, Flame, ShieldAlert, LogOut, Palette, RotateCcw, Trophy, User } from "lucide-react";
 import TitleBadge from "./TitleBadge";
 import UserAvatar from "./UserAvatar";
 import UserDisplayName from "./UserDisplayName";
 import { useTheme } from "@/components/theme";
-
-const OnlineUsersMenu = dynamic(() => import("./OnlineUsersMenu"), {
-  ssr: false,
-});
 
 export default function UserMenu() {
   const { data: session, status } = useSession();
@@ -116,10 +111,6 @@ export default function UserMenu() {
           <nav className="flex flex-col gap-1">
             <NavItem href="/admin" icon={<ShieldAlert className="w-3.5 h-3.5" />} label="Admin Dashboard" admin pulse />
           </nav>
-
-          <div className="px-1 pt-1 border-t border-white/5 mt-1.5">
-            <OnlineUsersMenu />
-          </div>
         </>
       )}
 

@@ -58,10 +58,10 @@ import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { combineAbortSignals } from '@/lib/abortSignal';
 
-const POLL_INTERVAL_MS = 5000;
-const POLL_IDLE_INTERVAL_MS = 12000;
+const POLL_INTERVAL_MS = 10000;
+const POLL_IDLE_INTERVAL_MS = 15000;
 const POLL_BURST_INTERVAL_MS = 2500;
-const POLL_BURST_WINDOW_MS = 15000;
+const POLL_BURST_WINDOW_MS = 12000;
 const AUTO_NEXT_STORAGE_KEY = 'uynflix:autoNextEpisode';
 const AUTO_NEXT_CHANGE_EVENT = 'uyn:auto-next-change';
 const AUTO_NEXT_COUNTDOWN_SECONDS = 5;
@@ -156,7 +156,7 @@ function formatEpisodeLabel(name) {
 }
 const POLL_MAX_BACKOFF_MS = 20000;
 const POLL_TIMEOUT_MS = 5000;
-const HOST_HEARTBEAT_MS = 9000;
+const HOST_HEARTBEAT_MS = 30000;
 const HOST_PAUSE_DEBOUNCE_MS = 150;
 const HOST_SEEK_DEBOUNCE_MS = 250;
 const VIEWER_SYNC_OK_SEC = 0.35;
@@ -739,7 +739,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     const sampleTimer = window.setInterval(sampleProgress, 1000);
     const saveTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') persistProgress(false);
-    }, 90000);
+    }, 180000);
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', flushProgress);
@@ -1022,8 +1022,13 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       hostPatchControllerRef.current = null;
     }
 
-    const nextSeq = hostSeqRef.current + 1;
-    hostSeqRef.current = nextSeq;
+    const requestBody = isHeartbeat
+      ? { currentTime: payload?.currentTime, isHeartbeat: true }
+      : (() => {
+          const nextSeq = hostSeqRef.current + 1;
+          hostSeqRef.current = nextSeq;
+          return { ...payload, seq: nextSeq };
+        })();
     hostPatchInFlightRef.current = true;
     const controller = new AbortController();
     hostPatchControllerRef.current = controller;
@@ -1032,7 +1037,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       const res = await fetch(`/api/watch-party/${encodeURIComponent(roomCode)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, seq: nextSeq }),
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
       });
       if (res.status === 404) {
@@ -1112,7 +1117,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     }
   }, [roomStatus, scheduleHostPatch]);
 
-  // Host heartbeat every 9s while playing and tab is visible (halted when tab is hidden)
+  // Host heartbeat every 30s while playing and tab is visible (halted when tab is hidden)
   useEffect(() => {
     if (!isHost || roomStatus !== 'active' || sessionStatus !== 'authenticated') return;
 

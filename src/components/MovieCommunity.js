@@ -32,33 +32,12 @@ export default function MovieCommunity({ movieSlug }) {
   const [reactionCounts, setReactionCounts] = useState({ fire: 0, funny: 0, cry: 0, mindblown: 0 });
   const [myReaction, setMyReaction] = useState(null);
   const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
-  const [inView, setInView] = useState(false);
-  const sectionRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
   const reactInFlightRef = useRef(false);
-
-  useEffect(() => {
-    if (inView) return undefined;
-    const node = sectionRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setInView(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '300px 0px' }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [inView, movieSlug]);
 
   const loadCommunity = useCallback(async (signal) => {
     if (!movieSlug) return;
@@ -81,12 +60,12 @@ export default function MovieCommunity({ movieSlug }) {
   }, [movieSlug]);
 
   useEffect(() => {
-    if (!inView) return undefined;
+    if (!expanded) return undefined;
     const controller = new AbortController();
     setLoading(true);
     void loadCommunity(controller.signal);
     return () => controller.abort();
-  }, [inView, loadCommunity]);
+  }, [expanded, loadCommunity]);
 
   const handleReact = async (reactionId) => {
     if (status !== 'authenticated') {
@@ -163,8 +142,31 @@ export default function MovieCommunity({ movieSlug }) {
 
   if (!movieSlug) return null;
 
+  if (!expanded) {
+    return (
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <MessageCircle className="size-5 text-amber-300 shrink-0" aria-hidden="true" />
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-white">Cảm xúc &amp; Bình luận</h2>
+            <p className="text-xs text-white/55">Thả cảm xúc và xem bình luận của thành viên về bộ phim này.</p>
+          </div>
+        </div>
+        <GlassButton
+          type="button"
+          size="md"
+          material="clear"
+          onClick={() => setExpanded(true)}
+          className="shrink-0 text-white"
+        >
+          Xem bình luận &amp; cảm xúc
+        </GlassButton>
+      </section>
+    );
+  }
+
   return (
-    <section ref={sectionRef} className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-6 space-y-5">
+    <section className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-6 space-y-5">
       {/* Header + Quick Reactions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">

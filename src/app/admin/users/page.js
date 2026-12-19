@@ -2,7 +2,6 @@
 
 import { Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Search } from 'lucide-react';
 import {
   ThemeButton as GlassButton,
@@ -377,14 +376,8 @@ function AdminUsersContent() {
       </header>
 
       {/* FORM THÊM TÀI KHOẢN MỚI */}
-      <AnimatePresence>
-        {showAddForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
+      {showAddForm && (
+        <div className="overflow-hidden animate-in fade-in duration-200">
             <form onSubmit={handleAddUser} className="bg-white/[0.02] border border-white/[0.05] p-5 rounded-xl max-w-2xl flex flex-col sm:flex-row gap-3 items-end">
               <div className="flex-1 space-y-1.5 w-full">
                 <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-widest ml-1">Tên thành viên</label>
@@ -430,9 +423,8 @@ function AdminUsersContent() {
                 Xác nhận
               </GlassButton>
             </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* THANH CÔNG CỤ TÌM KIẾM & BỘ LỌC */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
-import { checkDbRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
+import { checkMemoryRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import {
   LEADERBOARD_BUCKETS_COLLECTION,
   getVietnamMonthKey,
@@ -38,8 +38,7 @@ export async function PATCH(request) {
       );
     }
 
-    const db = await getDb();
-    const rate = await checkDbRateLimit(db, {
+    const rate = checkMemoryRateLimit({
       key: `profile:update:${email}`,
       limit: 10,
       windowMs: 5 * 60 * 1000,
@@ -50,6 +49,8 @@ export async function PATCH(request) {
         { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
       );
     }
+
+    const db = await getDb();
 
     const res = await db.collection('users').updateOne(
       { email },

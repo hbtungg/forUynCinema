@@ -95,6 +95,20 @@ function Header() {
       });
     }
 
+    if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
+      window.dispatchEvent(
+        new CustomEvent('uyn:achievement-unlocked', { detail: data.newlyUnlocked })
+      );
+    }
+    if (data.streakUpdated) {
+      skipSelfProfileRefreshRef.current = true;
+      try {
+        window.dispatchEvent(new Event('uyn:profile-updated'));
+      } finally {
+        skipSelfProfileRefreshRef.current = false;
+      }
+    }
+
     // Pop celebratory toast for any unread Limited title or avatar frame grants
     const freshGrants = list.filter(
       (n) =>

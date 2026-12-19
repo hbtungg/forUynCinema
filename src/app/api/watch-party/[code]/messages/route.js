@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
-import { checkDbRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
+import { checkMemoryRateLimit, readJsonWithLimit } from '@/lib/rateLimit';
 import { recordWatchPartyEvent } from '@/lib/gamificationServer';
 import {
   WATCH_PARTY_MAX_MESSAGE_LENGTH,
@@ -47,19 +47,16 @@ export async function POST(req, { params }) {
       );
     }
 
-    const db = await getDb();
-    const [rate, cooldownRate] = await Promise.all([
-      checkDbRateLimit(db, {
-        key: `watch-party:msg:${user.id}`,
-        limit: 10,
-        windowMs: 30 * 1000,
-      }),
-      checkDbRateLimit(db, {
-        key: `watch-party:msg-cd:${user.id}:${roomCode}`,
-        limit: 1,
-        windowMs: WATCH_PARTY_MESSAGE_COOLDOWN_MS,
-      }),
-    ]);
+    const rate = checkMemoryRateLimit({
+      key: `watch-party:msg:${user.id}`,
+      limit: 10,
+      windowMs: 30 * 1000,
+    });
+    const cooldownRate = checkMemoryRateLimit({
+      key: `watch-party:msg-cd:${user.id}:${roomCode}`,
+      limit: 1,
+      windowMs: WATCH_PARTY_MESSAGE_COOLDOWN_MS,
+    });
     const blocked = !rate.allowed ? rate : !cooldownRate.allowed ? cooldownRate : null;
     if (blocked) {
       return NextResponse.json(
@@ -67,6 +64,8 @@ export async function POST(req, { params }) {
         { status: 429, headers: { ...NO_STORE, 'Retry-After': String(blocked.retryAfterSec) } }
       );
     }
+
+    const db = await getDb();
 
     const rooms = db.collection(WATCH_ROOMS_COLLECTION);
     const room = await rooms.findOne({ roomCode }, { projection: { _id: 1, roomCode: 1 } });

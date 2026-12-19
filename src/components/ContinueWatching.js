@@ -12,7 +12,6 @@ import {
   toast,
 } from '@/components/theme';
 
-const FOCUS_REFRESH_COOLDOWN_MS = 30 * 1000;
 const CACHE_PREFIX = 'uynflix.continue_watching.v1:';
 const CACHE_LAST_USER_KEY = 'uynflix.continue_watching.last_user';
 
@@ -73,7 +72,6 @@ export default function ContinueWatching() {
     if (userKey) writeCachedHistory(userKey, items);
   }, [userKey]);
   const scrollRef = useRef(null);
-  const lastFetchRef = useRef(0);
   const isMd = useMediaQuery('(min-width: 768px)');
 
   // Hydrate immediately from localStorage while session is loading to prevent CLS
@@ -119,7 +117,6 @@ export default function ContinueWatching() {
     if (status !== 'authenticated' || !userKey) return undefined;
     let cancelled = false;
     const refresh = () => {
-      lastFetchRef.current = Date.now();
       loadHistory().then(items => {
         if (!cancelled && items) {
           setStoredHistory({ userKey, items });
@@ -127,22 +124,15 @@ export default function ContinueWatching() {
         }
       });
     };
-    const refreshOnFocus = () => {
-      if (Date.now() - lastFetchRef.current >= FOCUS_REFRESH_COOLDOWN_MS) {
-        refresh();
-      }
-    };
     const onHistoryUpdated = (event) => {
       if (event?.detail?.source === 'continue-watching-delete') return;
       refresh();
     };
     refresh();
     window.addEventListener('historyUpdated', onHistoryUpdated);
-    window.addEventListener('focus', refreshOnFocus);
     return () => {
       cancelled = true;
       window.removeEventListener('historyUpdated', onHistoryUpdated);
-      window.removeEventListener('focus', refreshOnFocus);
     };
   }, [status, userKey, loadHistory]);
 

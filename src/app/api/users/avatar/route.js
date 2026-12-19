@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
-import { checkDbRateLimit, isBodyTooLarge } from '@/lib/rateLimit';
+import { checkMemoryRateLimit, isBodyTooLarge } from '@/lib/rateLimit';
 import {
   deleteUserAvatarFromCloudinary,
   uploadUserAvatarToCloudinary,
@@ -112,8 +112,7 @@ export async function POST(request) {
       );
     }
 
-    const db = await getDb();
-    const rate = await checkDbRateLimit(db, {
+    const rate = checkMemoryRateLimit({
       key: `avatar:upload:${email}`,
       limit: AVATAR_UPLOAD_RATE_LIMIT,
       windowMs: AVATAR_UPLOAD_WINDOW_MS,
@@ -127,6 +126,8 @@ export async function POST(request) {
         }
       );
     }
+
+    const db = await getDb();
 
     const parsedForm = await readFormDataWithLimit(request, maxRequestBytes);
     if (parsedForm.tooLarge) {
@@ -195,8 +196,7 @@ export async function DELETE(request) {
     const user = await requireUserSession(request);
     const email = user.email.trim().toLowerCase();
 
-    const db = await getDb();
-    const rate = await checkDbRateLimit(db, {
+    const rate = checkMemoryRateLimit({
       key: `avatar:delete:${email}`,
       limit: AVATAR_UPLOAD_RATE_LIMIT,
       windowMs: AVATAR_UPLOAD_WINDOW_MS,
@@ -207,6 +207,8 @@ export async function DELETE(request) {
         { status: 429, headers: { ...NO_STORE, 'Retry-After': String(rate.retryAfterSec) } }
       );
     }
+
+    const db = await getDb();
     await Promise.all([
       db.collection('users').updateOne(
         { email },

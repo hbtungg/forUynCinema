@@ -5,7 +5,7 @@ import { authOptions, isBootstrapAdminEmail } from '@/lib/auth';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
 import { isAdminSession } from '@/lib/adminApi';
-import { checkDbRateLimit, checkMemoryRateLimit, getClientIp, readJsonWithLimit } from '@/lib/rateLimit';
+import { checkMemoryRateLimit, getClientIp, readJsonWithLimit } from '@/lib/rateLimit';
 
 export const maxDuration = 10;
 
@@ -137,7 +137,7 @@ export async function POST(request, { params }) {
     const email = user.email.trim().toLowerCase();
 
     if (type === 'reaction') {
-      const rate = await checkDbRateLimit(db, {
+      const rate = checkMemoryRateLimit({
         key: `community:react:${email}`,
         limit: 20,
         windowMs: 60 * 1000,
@@ -189,23 +189,21 @@ export async function POST(request, { params }) {
     }
 
     if (type === 'comment') {
-      const [cooldownRate, minuteRate, dailyRate] = await Promise.all([
-        checkDbRateLimit(db, {
-          key: `community:comment:cd:${email}`,
-          limit: 1,
-          windowMs: COMMENT_COOLDOWN_MS,
-        }),
-        checkDbRateLimit(db, {
-          key: `community:comment:min:${email}`,
-          limit: 5,
-          windowMs: 60 * 1000,
-        }),
-        checkDbRateLimit(db, {
-          key: `community:comment:day:${email}`,
-          limit: 30,
-          windowMs: 24 * 60 * 60 * 1000,
-        }),
-      ]);
+      const cooldownRate = checkMemoryRateLimit({
+        key: `community:comment:cd:${email}`,
+        limit: 1,
+        windowMs: COMMENT_COOLDOWN_MS,
+      });
+      const minuteRate = checkMemoryRateLimit({
+        key: `community:comment:min:${email}`,
+        limit: 5,
+        windowMs: 60 * 1000,
+      });
+      const dailyRate = checkMemoryRateLimit({
+        key: `community:comment:day:${email}`,
+        limit: 30,
+        windowMs: 24 * 60 * 60 * 1000,
+      });
       const blockedRate = !cooldownRate.allowed
         ? cooldownRate
         : !minuteRate.allowed

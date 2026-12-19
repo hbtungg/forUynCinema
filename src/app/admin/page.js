@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { DEFAULT_THEME, THEME_LIST } from '@/lib/theme';
 import { useTheme } from '@/components/theme/ThemeProvider';
@@ -206,28 +205,11 @@ export default function AdminDashboard() {
     return `${Math.floor(diff / 86400)} ngày trước`;
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.05 }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100 } }
-  };
-
   return (
     <div className="w-full space-y-8 pb-12 lg:pb-0 font-sans text-zinc-200">
       
       {/* HEADER TỔNG QUAN */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5 animate-in fade-in duration-300">
         <div className="flex items-center gap-4">
           <div className="w-1.5 h-6 bg-neutral-700  rounded-full" />
           <div>
@@ -245,7 +227,7 @@ export default function AdminDashboard() {
         >
           🔄 Làm mới dữ liệu
         </button>
-      </motion.div>
+      </div>
 
       {loading && historyList.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
@@ -256,21 +238,15 @@ export default function AdminDashboard() {
       ) : (
         <>
           {/* STATS TIỆN ÍCH */}
-          <motion.div 
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-4"
-          >
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in duration-300">
             {[
               { label: 'Thành viên rạp', value: totalUsers, icon: '👥', color: 'text-neutral-300', bg: 'bg-neutral-800/10' },
               { label: 'Đang hoạt động', value: onlineUsers, icon: '🟢', color: 'text-green-500', bg: 'bg-green-500/10', sub: 'Cập nhật mỗi 15 giây' },
               { label: 'Tổng lượt chiếu', value: totalViews, icon: '🎬', color: 'text-neutral-300', bg: 'bg-neutral-700/10' },
               { label: 'Trạng thái DB', value: 'ONLINE', icon: '⚡', color: 'text-neutral-300', bg: 'bg-neutral-800/10', sub: 'ForUynDB kết nối ổn định' },
             ].map((stat, i) => (
-              <motion.div
+              <div
                 key={i}
-                variants={itemVariants}
                 className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/60 p-4 sm:p-5 relative overflow-hidden group hover:border-white/[0.08] transition-all duration-300 "
               >
                 <div className="flex justify-between items-start">
@@ -287,17 +263,12 @@ export default function AdminDashboard() {
                   <p className="text-zinc-600 text-[10px] font-bold mt-1.5 uppercase tracking-wide">Hệ thống an toàn</p>
                 )}
                 <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-neutral-600/20 to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
 
           {/* CẤU HÌNH GIAO DIỆN MẶC ĐỊNH TOÀN HỆ THỐNG */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 }}
-            className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/50 p-5 space-y-4"
-          >
+          <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/50 p-5 space-y-4 animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/[0.04]">
               <div>
                 <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
@@ -402,18 +373,13 @@ export default function AdminDashboard() {
                 {themeFeedback.message}
               </p>
             )}
-          </motion.div>
+          </div>
 
           {/* MAIN CONTENT GRID */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* THÀNH VIÊN ĐANG ONLINE & CHIẾU PHIM */}
-            <motion.div 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="lg:col-span-2 rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4"
-            >
+            <div className="lg:col-span-2 rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
               <div className="flex justify-between items-center pb-3 border-b border-white/[0.04]">
                 <div>
                   <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
@@ -459,18 +425,13 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               )}
-            </motion.div>
+            </div>
 
             {/* PHÍM TẮT NHANH & TOP MOVIES */}
             <div className="space-y-6">
               
               {/* PHÍM TẮT TÁC VỤ */}
-              <motion.div 
-                initial={{ opacity: 0, x: 15 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.15 }}
-                className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4"
-              >
+              <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
                 <h3 className="text-xs font-semibold text-white uppercase tracking-wider pb-3 border-b border-white/[0.04]">
                   Tác vụ nhanh
                 </h3>
@@ -492,15 +453,10 @@ export default function AdminDashboard() {
                     <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-300 group-hover:text-neutral-300">Vào Rạp</span>
                   </Link>
                 </div>
-              </motion.div>
+              </div>
 
               {/* TOP PHIM ĐƯỢC XEM NHIỀU */}
-              <motion.div 
-                initial={{ opacity: 0, x: 15 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 }}
-                className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4"
-              >
+              <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
                 <div className="flex justify-between items-center pb-3 border-b border-white/[0.04]">
                   <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
                     🏆 Phim thịnh hành
@@ -532,18 +488,13 @@ export default function AdminDashboard() {
                     ))}
                   </div>
                 )}
-              </motion.div>
+              </div>
 
             </div>
           </div>
 
           {/* DÒNG HOẠT ĐỘNG HOẠT ĐỘNG RECENT LOGS */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-            className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4"
-          >
+          <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
             <div className="flex justify-between items-center pb-3 border-b border-white/[0.04]">
               <div>
                 <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
@@ -584,7 +535,7 @@ export default function AdminDashboard() {
                 ))}
               </div>
             )}
-          </motion.div>
+          </div>
         </>
       )}
     </div>

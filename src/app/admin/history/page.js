@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { ThemeButton as GlassButton, ThemeInput as GlassInput } from '@/components/theme';
 
@@ -135,12 +134,7 @@ export default function AdminHistoryPage() {
     <div className="w-full space-y-6 pb-12 lg:pb-0 font-sans text-zinc-200">
 
       {/* HEADER PHÂN KHU GIÁM SÁT */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5 animate-in fade-in duration-300">
         <div className="flex items-center gap-4">
           <div className="w-1.5 h-6 bg-neutral-700  rounded-full" />
           <div>
@@ -163,15 +157,10 @@ export default function AdminHistoryPage() {
             🗑️ Dọn sạch nhật ký
           </GlassButton>
         )}
-      </motion.div>
+      </div>
 
       {/* THẺ THỐNG KÊ NHANH (STATS GRID) */}
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05 }}
-        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
-      >
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-in fade-in duration-300">
         {[
           { label: 'Tổng lượt xem', value: totalAll, color: 'text-zinc-100' },
           { label: 'Kết quả đang lọc', value: total, color: 'text-neutral-300' },
@@ -189,15 +178,10 @@ export default function AdminHistoryPage() {
             </h2>
           </div>
         ))}
-      </motion.div>
+      </div>
 
       {/* THANH CÔNG CỤ (FILTER BAR) */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.1 }}
-        className="flex flex-col sm:flex-row sm:items-end gap-3"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3 animate-in fade-in duration-300">
         <div className="flex-1 min-w-0">
           <GlassInput
             size="lg"
@@ -214,17 +198,11 @@ export default function AdminHistoryPage() {
             className="w-full"
           />
         </div>
-      </motion.div>
+      </div>
 
       {/* HIỂN THỊ TRẠNG THÁI LỌC USER ĐỘNG */}
-      <AnimatePresence>
-        {selectedUserEmail && (
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="flex items-center gap-2.5 bg-neutral-700/10 border border-neutral-600/20 px-4 py-2 rounded-xl w-fit"
-          >
+      {selectedUserEmail && (
+        <div className="flex items-center gap-2.5 bg-neutral-700/10 border border-neutral-600/20 px-4 py-2 rounded-xl w-fit animate-in fade-in duration-200">
             <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-bold">
               Đang lọc xem lịch sử của: <span className="text-neutral-300 font-mono lowercase ml-1">{selectedUserEmail}</span>
             </span>
@@ -238,9 +216,8 @@ export default function AdminHistoryPage() {
             >
               ✕
             </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* BẢNG LOG DỮ LIỆU CHÍNH */}
       {loading ? (
@@ -260,11 +237,7 @@ export default function AdminHistoryPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="overflow-x-auto no-scrollbar rounded-2xl cinema-panel"
-          >
+          <div className="overflow-x-auto no-scrollbar rounded-2xl cinema-panel animate-in fade-in duration-300">
             <table className="w-full min-w-[800px] border-collapse">
               <thead>
                 <tr className="border-b border-white/[0.04] text-zinc-500 text-[9px] font-semibold uppercase tracking-[0.15em] bg-white/[0.005]">
@@ -356,7 +329,7 @@ export default function AdminHistoryPage() {
                 ))}
               </tbody>
             </table>
-          </motion.div>
+          </div>
 
           {/* DÒNG PHÂN TRANG CHUẨN MỰC */}
           <div className="flex items-center justify-between border-t border-zinc-900 pt-5 mt-6">

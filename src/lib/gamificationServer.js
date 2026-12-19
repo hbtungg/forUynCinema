@@ -20,10 +20,10 @@ import {
   sanitizeLeaderboardEquippedTitle,
 } from '@/lib/gamification';
 
-const MAX_WATCH_DELTA_PER_CALL = 150; // cap at 2.5 min per sync (client syncs every 90s)
+const MAX_WATCH_DELTA_PER_CALL = 240; // cap at 4 min per sync (client syncs every 180s)
 const MIN_WATCH_SYNC_INTERVAL_SEC = 10; // minimum server-side interval between credited syncs
-const FIRST_SYNC_MAX_DELTA_SEC = 105; // cap first sync after idle >= 5 min (matches 90s client interval + jitter)
-const IDLE_SYNC_RESET_SEC = 300; // reset to first-sync cap after >= 5 min idle
+const FIRST_SYNC_MAX_DELTA_SEC = 210; // cap first sync after idle >= 7 min (matches 180s client interval + jitter)
+const IDLE_SYNC_RESET_SEC = 420; // reset to first-sync cap after >= 7 min idle
 const MAX_DAILY_WATCH_SECONDS = 14 * 3600; // cap at 14h/day
 const MAX_DAILY_COMPLETIONS = 25; // cap completed episodes/day to prevent farming
 const COMPLETION_RATIO = 0.85;

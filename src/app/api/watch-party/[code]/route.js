@@ -235,6 +235,46 @@ export async function PATCH(req, { params }) {
     const existingSeq = Number.isFinite(Number(room.playback?.seq))
       ? Math.max(0, Math.floor(Number(room.playback.seq)))
       : 0;
+
+    // Periodic host heartbeat: only refresh currentTime/updatedAt/lastActiveAt without mutating isPlaying, episodeSlug, or seq
+    if (body?.isHeartbeat === true) {
+      const nextCurrentTime = body?.currentTime !== undefined
+        ? sanitizePlaybackTime(body.currentTime)
+        : sanitizePlaybackTime(room.playback?.currentTime);
+
+      await rooms.updateOne(
+        { roomCode },
+        {
+          $set: {
+            'playback.currentTime': nextCurrentTime,
+            'playback.updatedAt': now,
+            lastActiveAt: now,
+          },
+        }
+      );
+
+      return NextResponse.json(
+        {
+          status: 'active',
+          serverTime: now.toISOString(),
+          episodeSlug: room.episodeSlug || '',
+          serverName: room.serverName || '',
+          provider: room.provider || 'auto',
+          playback: {
+            isPlaying: Boolean(room.playback?.isPlaying),
+            currentTime: nextCurrentTime,
+            seq: existingSeq,
+            countdownAt: room.playback?.countdownAt
+              ? new Date(room.playback.countdownAt).toISOString()
+              : null,
+            updatedAt: now.toISOString(),
+          },
+          lastActiveAt: now.toISOString(),
+        },
+        { status: 200, headers: NO_STORE }
+      );
+    }
+
     const rawClientSeq = body?.seq !== undefined ? Number(body.seq) : null;
     const clientSeq = rawClientSeq !== null && Number.isFinite(rawClientSeq)
       ? Math.max(0, Math.floor(rawClientSeq))

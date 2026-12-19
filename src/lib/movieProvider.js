@@ -428,129 +428,41 @@ async function runProviderCall(provider, fn, normalize, attemptSignal) {
 }
 
 async function withHedgedFallback({ firstProvider, secondProvider, loaders, normalize, empty, signal, distinguishUnavailable }) {
-  // On server or when distinguishUnavailable needs both raw payloads cleanly, keep deterministic sequential fallback
-  // (on server, KKPhim is already tried first so there is no Cloudflare 4s stall).
-  if (!isBrowser() || distinguishUnavailable) {
-    const first = await runProviderCall(firstProvider, loaders[firstProvider], normalize, signal);
-    if (first.valid) {
-      logProviderInfo(`Đang dùng API ${firstProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
-        provider: firstProvider,
-        items: first.normalized.items?.length,
-        movie: Boolean(first.normalized.movie),
-      });
-      return first.normalized;
-    }
-
-    signal?.throwIfAborted();
-    const second = await runProviderCall(secondProvider, loaders[secondProvider], normalize, signal);
-    signal?.throwIfAborted();
-    if (second.valid) {
-      logProviderInfo(`Đang dùng API ${secondProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
-        provider: secondProvider,
-        items: second.normalized.items?.length,
-        movie: Boolean(second.normalized.movie),
-      });
-      return second.normalized;
-    }
-
-    if (distinguishUnavailable) {
-      const validList = [first.raw, second.raw].some(
-        (data) => !data?._proxyError && Array.isArray(data?.data?.items || data?.items)
-      );
-      if (!validList) throw new Error("Movie search providers unavailable");
-      return empty;
-    }
-
-    logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
-      tried: [firstProvider, secondProvider],
+  // Deterministic sequential fallback (avoids doubling upstream/Edge proxy requests on slow networks).
+  const first = await runProviderCall(firstProvider, loaders[firstProvider], normalize, signal);
+  if (first.valid) {
+    logProviderInfo(`Đang dùng API ${firstProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
+      provider: firstProvider,
+      items: first.normalized.items?.length,
+      movie: Boolean(first.normalized.movie),
     });
+    return first.normalized;
+  }
+
+  signal?.throwIfAborted();
+  const second = await runProviderCall(secondProvider, loaders[secondProvider], normalize, signal);
+  signal?.throwIfAborted();
+  if (second.valid) {
+    logProviderInfo(`Đang dùng API ${secondProvider === "nguonc" ? "NguonC" : "KKPhim"}.`, {
+      provider: secondProvider,
+      items: second.normalized.items?.length,
+      movie: Boolean(second.normalized.movie),
+    });
+    return second.normalized;
+  }
+
+  if (distinguishUnavailable) {
+    const validList = [first.raw, second.raw].some(
+      (data) => !data?._proxyError && Array.isArray(data?.data?.items || data?.items)
+    );
+    if (!validList) throw new Error("Movie search providers unavailable");
     return empty;
   }
 
-  // Client-side hedged fallback: if primary doesn't return valid data within HEDGE_DELAY_MS,
-  // start secondary in parallel and abort whichever request loses once a valid result arrives.
-  const firstController = new AbortController();
-  const secondController = new AbortController();
-  const firstCombined = combineAbortSignals(signal, firstController.signal);
-  let secondCombined = null;
-
-  try {
-    const firstPromise = runProviderCall(firstProvider, loaders[firstProvider], normalize, firstCombined.signal);
-
-    const hedge = await new Promise((resolve) => {
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          resolve({ timedOut: true });
-        }
-      }, HEDGE_DELAY_MS);
-
-      firstPromise.then((res) => {
-        clearTimeout(timer);
-        if (!settled) {
-          settled = true;
-          resolve({ timedOut: false, first: res });
-        }
-      });
-    });
-
-    if (!hedge.timedOut && hedge.first?.valid) {
-      return hedge.first.normalized;
-    }
-
-    signal?.throwIfAborted();
-    secondCombined = combineAbortSignals(signal, secondController.signal);
-    const secondPromise = runProviderCall(secondProvider, loaders[secondProvider], normalize, secondCombined.signal);
-
-    if (!hedge.timedOut) {
-      // Primary already finished and had no valid data; just await secondary.
-      const second = await secondPromise;
-      signal?.throwIfAborted();
-      if (second.valid) return second.normalized;
-      logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
-        tried: [firstProvider, secondProvider],
-      });
-      return empty;
-    }
-
-    // Both are now in flight: resolve as soon as either returns valid data and abort the loser.
-    const winner = await new Promise((resolve) => {
-      let pendingCount = 2;
-      let resolved = false;
-      const onSettled = (res) => {
-        if (resolved) return;
-        if (res.valid) {
-          resolved = true;
-          if (res.provider === firstProvider) {
-            secondController.abort();
-          } else {
-            firstController.abort();
-          }
-          resolve(res.normalized);
-          return;
-        }
-        pendingCount -= 1;
-        if (pendingCount === 0) {
-          resolved = true;
-          resolve(null);
-        }
-      };
-      firstPromise.then(onSettled);
-      secondPromise.then(onSettled);
-    });
-
-    signal?.throwIfAborted();
-    if (winner) return winner;
-
-    logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
-      tried: [firstProvider, secondProvider],
-    });
-    return empty;
-  } finally {
-    firstCombined.cleanup();
-    secondCombined?.cleanup();
-  }
+  logProviderWarning("Không có API phim nào trả dữ liệu hợp lệ.", {
+    tried: [firstProvider, secondProvider],
+  });
+  return empty;
 }
 
 async function withFallback({ nguonc, kkphim, normalize, empty, signal, distinguishUnavailable }) {

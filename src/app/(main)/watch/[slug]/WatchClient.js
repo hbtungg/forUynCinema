@@ -439,7 +439,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     clearInterval(historyTimerRef.current);
     historyTimerRef.current = setInterval(() => {
       if (document.visibilityState === "visible") persistProgress(false);
-    }, 90000);
+    }, 180000);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", flushIfProgressed);
 
