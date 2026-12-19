@@ -129,7 +129,7 @@ export default function EntryCard({
               />
               {owner?.equippedTitleId && <TitleBadge titleId={owner.equippedTitleId} size="xs" />}
             </div>
-            <p className="text-[11px] text-[var(--theme-text-muted)]">
+            <p className="text-[11px] text-zinc-300/90">
               {formatBlogDateTime(entry.createdAt)}
             </p>
           </div>
@@ -140,12 +140,12 @@ export default function EntryCard({
             <button
               type="button"
               onClick={() => onEdit(entry)}
-              className="inline-flex items-center gap-1 font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:underline cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 font-semibold text-zinc-300 hover:text-white hover:underline cursor-pointer transition-colors"
             >
               <Pencil className="size-3" aria-hidden="true" />
               Sửa
             </button>
-            <span className="text-[var(--theme-text-muted)]/40">|</span>
+            <span className="text-zinc-500">|</span>
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}

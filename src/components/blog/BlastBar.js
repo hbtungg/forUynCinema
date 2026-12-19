@@ -78,11 +78,11 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
               <>
                 <span className="font-medium text-[var(--theme-text)]">&ldquo;{blastText}&rdquo;</span>
                 {blastTime && (
-                  <span className="text-[11px] text-[var(--theme-text-muted)]">({blastTime})</span>
+                  <span className="text-[11px] text-zinc-300/90">({blastTime})</span>
                 )}
               </>
             ) : (
-              <span className="italic text-[var(--theme-text-muted)]">
+              <span className="italic text-zinc-300/90">
                 {isOwner
                   ? 'Chưa có Blast nào. Bấm "Sửa" để viết 1 dòng tâm trạng hôm nay...'
                   : 'Chưa cập nhật Blast.'}
@@ -93,7 +93,7 @@ export default function BlastBar({ blast, isOwner, onSaveBlast }) {
             <button
               type="button"
               onClick={startEdit}
-              className="inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:underline cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-zinc-300 hover:text-white hover:underline cursor-pointer transition-colors"
             >
               <Pencil className="size-3" aria-hidden="true" />
               Sửa

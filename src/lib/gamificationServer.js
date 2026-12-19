@@ -15,6 +15,9 @@ import {
   getVietnamMonthKey,
   getVietnamWeekKey,
   getVietnamYesterdayKey,
+  isUserWeeklyKing,
+  resolveWeeklyKingEmails,
+  sanitizeLeaderboardEquippedTitle,
 } from '@/lib/gamification';
 
 const MAX_WATCH_DELTA_PER_CALL = 150; // cap at 2.5 min per sync (client syncs every 90s)
@@ -36,6 +39,12 @@ const MAX_COMPLETED_MOVIES_TRACKED = 500;
 
 const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
 globalThis._uynLeaderboardCache ??= new Map();
+globalThis._uynWeeklyKingCache ??= new Map();
+
+function clearLeaderboardCaches() {
+  globalThis._uynLeaderboardCache.clear();
+  globalThis._uynWeeklyKingCache.clear();
+}
 
 function createDefaultGamification() {
   return {
@@ -215,16 +224,45 @@ async function upsertLeaderboardBuckets(db, {
   );
 }
 
-export async function getWeeklyKingEmail(db, now = new Date()) {
+export async function getWeeklyKingEmails(db, now = new Date()) {
   const weekKey = getVietnamWeekKey(now);
-  const top = await db
-    .collection(LEADERBOARD_BUCKETS_COLLECTION)
-    .find({ periodKey: weekKey, hideFromLeaderboard: { $ne: true }, watchSeconds: { $gt: 0 } })
-    .sort({ watchSeconds: -1, xp: -1 })
-    .limit(1)
-    .project({ userEmail: 1 })
-    .toArray();
-  return top[0]?.userEmail || null;
+  const cached = globalThis._uynWeeklyKingCache.get(weekKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.emails;
+  }
+
+  const buckets = db.collection(LEADERBOARD_BUCKETS_COLLECTION);
+  const [watchTop, xpTop] = await Promise.all([
+    buckets
+      .find({ periodKey: weekKey, hideFromLeaderboard: { $ne: true }, watchSeconds: { $gt: 0 } })
+      .sort({ watchSeconds: -1, xp: -1 })
+      .limit(1)
+      .project({ userEmail: 1 })
+      .toArray(),
+    buckets
+      .find({ periodKey: weekKey, hideFromLeaderboard: { $ne: true }, xp: { $gt: 0 } })
+      .sort({ xp: -1, watchSeconds: -1 })
+      .limit(1)
+      .project({ userEmail: 1 })
+      .toArray(),
+  ]);
+
+  const emails = resolveWeeklyKingEmails({
+    watchTopEmail: watchTop[0]?.userEmail || null,
+    xpTopEmail: xpTop[0]?.userEmail || null,
+  });
+
+  globalThis._uynWeeklyKingCache.set(weekKey, {
+    emails,
+    expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
+  });
+
+  return emails;
+}
+
+export async function getWeeklyKingEmail(db, now = new Date()) {
+  const emails = await getWeeklyKingEmails(db, now);
+  return emails[0] || null;
 }
 
 export async function recordWatchProgress(db, {
@@ -590,7 +628,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
   });
 
   if (claimedUnlocked.length > 0) {
-    globalThis._uynLeaderboardCache.clear();
+    clearLeaderboardCaches();
   }
 
   return {
@@ -696,12 +734,12 @@ export async function getUserGamificationProfile(db, userEmail) {
   const monthKey = getVietnamMonthKey(now);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
 
-  const [userDoc, weeklyKingEmail, monthBucket, recentHistoryDocs] = await Promise.all([
+  const [userDoc, weeklyKingEmails, monthBucket, recentHistoryDocs] = await Promise.all([
     db.collection('users').findOne(
       { email },
       { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, createdAt: 1, gamification: 1 } }
     ),
-    getWeeklyKingEmail(db, now),
+    getWeeklyKingEmails(db, now),
     db.collection(LEADERBOARD_BUCKETS_COLLECTION).findOne(
       { periodKey: monthKey, userEmail: email },
       { projection: { watchSeconds: 1, xp: 1, completedCount: 1 } }
@@ -718,7 +756,7 @@ export async function getUserGamificationProfile(db, userEmail) {
   if (!userDoc) return null;
 
   const isAdmin = isUserAdminDoc(userDoc, email);
-  const isWeeklyKing = Boolean(weeklyKingEmail && weeklyKingEmail === email);
+  const isWeeklyKing = isUserWeeklyKing(email, weeklyKingEmails);
   const g = normalizeGamification(userDoc.gamification);
 
   // Check if streak is still active (watched today or yesterday)
@@ -855,18 +893,18 @@ export async function updateUserGamificationSettings(
   { equippedTitleId, equippedFrameId, equippedNameColorId, hideFromLeaderboard }
 ) {
   const email = String(userEmail || '').trim().toLowerCase();
-  const [userDoc, weeklyKingEmail] = await Promise.all([
+  const [userDoc, weeklyKingEmails] = await Promise.all([
     db.collection('users').findOne(
       { email },
       { projection: { role: 1, gamification: 1 } }
     ),
-    getWeeklyKingEmail(db),
+    getWeeklyKingEmails(db),
   ]);
 
   if (!userDoc) return { error: 'Không tìm thấy tài khoản', status: 404 };
 
   const isAdmin = isUserAdminDoc(userDoc, email);
-  const isWeeklyKing = Boolean(weeklyKingEmail && weeklyKingEmail === email);
+  const isWeeklyKing = isUserWeeklyKing(email, weeklyKingEmails);
   const g = normalizeGamification(userDoc.gamification);
   const levelInfo = computeLevelInfo(g.xp);
   const unlockedAchievementIds = (g.achievements || []).map((a) => a.id);
@@ -940,7 +978,7 @@ export async function updateUserGamificationSettings(
     );
 
     // Clear leaderboard cache so title / privacy changes show up promptly
-    globalThis._uynLeaderboardCache.clear();
+    clearLeaderboardCaches();
   }
 
   return { ok: true };
@@ -1012,7 +1050,7 @@ export async function grantOrRevokeLimitedTitle(
         })
       : Promise.resolve(),
   ]);
-  globalThis._uynLeaderboardCache.clear();
+  clearLeaderboardCaches();
 
   return {
     ok: true,
@@ -1093,7 +1131,7 @@ export async function claimNoelDailyGift(db, userEmail) {
     xpDelta: xpGained,
     now,
   });
-  globalThis._uynLeaderboardCache.clear();
+  clearLeaderboardCaches();
 
   const specialNoelEmail = (process.env.NOEL_SPECIAL_EMAIL || '').trim().toLowerCase();
   const wish =
@@ -1178,7 +1216,7 @@ export async function grantOrRevokeLimitedFrame(
         })
       : Promise.resolve(),
   ]);
-  globalThis._uynLeaderboardCache.clear();
+  clearLeaderboardCaches();
 
   return {
     ok: true,
@@ -1204,13 +1242,13 @@ export async function getLeaderboard(db, {
   const cacheKey = `${periodKey}:${safeMetric}`;
   const cached = globalThis._uynLeaderboardCache.get(cacheKey);
   let entries;
-  let weeklyKingEmail;
+  let weeklyKingEmails;
 
   if (cached && cached.expiresAt > Date.now()) {
     entries = cached.entries;
-    weeklyKingEmail = cached.weeklyKingEmail;
+    weeklyKingEmails = cached.weeklyKingEmails;
   } else {
-    weeklyKingEmail = await getWeeklyKingEmail(db, now);
+    weeklyKingEmails = await getWeeklyKingEmails(db, now);
 
     if (safePeriod === 'all') {
       const sortField = safeMetric === 'xp' ? 'gamification.xp' : 'gamification.totalWatchSeconds';
@@ -1245,6 +1283,7 @@ export async function getLeaderboard(db, {
       entries = docs.map((doc, idx) => {
         const g = doc.gamification || {};
         const isAdmin = isUserAdminDoc(doc, doc.email);
+        const isWeeklyKing = isUserWeeklyKing(doc.email, weeklyKingEmails);
         const xp = g.xp || 0;
         const levelInfo = computeLevelInfo(xp);
         return {
@@ -1252,8 +1291,8 @@ export async function getLeaderboard(db, {
           email: doc.email,
           name: doc.name || doc.email?.split('@')[0] || 'Thành viên',
           isAdmin,
-          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.email),
-          equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+          isWeeklyKing,
+          equippedTitleId: sanitizeLeaderboardEquippedTitle(g.equippedTitleId, { isWeeklyKing, isAdmin }),
           equippedFrameId: g.equippedFrameId || null,
           equippedNameColorId: g.equippedNameColorId || null,
           avatarUrl: doc.avatarUrl || null,
@@ -1297,13 +1336,15 @@ export async function getLeaderboard(db, {
       entries = docs.map((doc, idx) => {
         const xp = doc.xp || 0;
         const levelInfo = computeLevelInfo(xp);
+        const isAdmin = Boolean(doc.isAdmin);
+        const isWeeklyKing = isUserWeeklyKing(doc.userEmail, weeklyKingEmails);
         return {
           rank: idx + 1,
           email: doc.userEmail,
           name: doc.userName || 'Thành viên',
-          isAdmin: Boolean(doc.isAdmin),
-          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === doc.userEmail),
-          equippedTitleId: doc.equippedTitleId || (doc.isAdmin ? 'admin_sovereign' : null),
+          isAdmin,
+          isWeeklyKing,
+          equippedTitleId: sanitizeLeaderboardEquippedTitle(doc.equippedTitleId, { isWeeklyKing, isAdmin }),
           equippedFrameId: doc.equippedFrameId || null,
           equippedNameColorId: doc.equippedNameColorId || null,
           avatarUrl: doc.avatarUrl || null,
@@ -1318,7 +1359,7 @@ export async function getLeaderboard(db, {
 
     globalThis._uynLeaderboardCache.set(cacheKey, {
       entries,
-      weeklyKingEmail,
+      weeklyKingEmails,
       expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
     });
   }
@@ -1340,6 +1381,7 @@ export async function getLeaderboard(db, {
       if (meDoc) {
         const g = meDoc.gamification || {};
         const isAdmin = isUserAdminDoc(meDoc, normalizedCurrent);
+        const isWeeklyKing = isUserWeeklyKing(normalizedCurrent, weeklyKingEmails);
         const sortField = safeMetric === 'xp' ? 'gamification.xp' : 'gamification.totalWatchSeconds';
         const myVal = safeMetric === 'xp' ? (g.xp || 0) : (g.totalWatchSeconds || 0);
         const higherCount = myVal > 0 && !g.hideFromLeaderboard
@@ -1353,8 +1395,8 @@ export async function getLeaderboard(db, {
           rank: higherCount !== null ? higherCount + 1 : null,
           name: meDoc.name || normalizedCurrent.split('@')[0],
           isAdmin,
-          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === normalizedCurrent),
-          equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+          isWeeklyKing,
+          equippedTitleId: sanitizeLeaderboardEquippedTitle(g.equippedTitleId, { isWeeklyKing, isAdmin }),
           equippedFrameId: g.equippedFrameId || null,
           equippedNameColorId: g.equippedNameColorId || null,
           watchSeconds: g.totalWatchSeconds || 0,
@@ -1381,12 +1423,14 @@ export async function getLeaderboard(db, {
             })
           : null;
         const levelInfo = computeLevelInfo(meBucket.xp || 0);
+        const isAdmin = Boolean(meBucket.isAdmin);
+        const isWeeklyKing = isUserWeeklyKing(normalizedCurrent, weeklyKingEmails);
         myStanding = {
           rank: higherCount !== null ? higherCount + 1 : null,
           name: meBucket.userName || normalizedCurrent.split('@')[0],
-          isAdmin: Boolean(meBucket.isAdmin),
-          isWeeklyKing: Boolean(weeklyKingEmail && weeklyKingEmail === normalizedCurrent),
-          equippedTitleId: meBucket.equippedTitleId || (meBucket.isAdmin ? 'admin_sovereign' : null),
+          isAdmin,
+          isWeeklyKing,
+          equippedTitleId: sanitizeLeaderboardEquippedTitle(meBucket.equippedTitleId, { isWeeklyKing, isAdmin }),
           equippedFrameId: meBucket.equippedFrameId || null,
           equippedNameColorId: meBucket.equippedNameColorId || null,
           watchSeconds: meBucket.watchSeconds || 0,

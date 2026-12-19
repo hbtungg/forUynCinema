@@ -3,15 +3,15 @@
 import { getTitleById } from '@/lib/gamification';
 
 const SIZE_CLASSES = {
-  xs: 'text-[10px] px-1.5 py-[2px] gap-1',
-  sm: 'text-[11px] px-2 py-[3px] gap-1.5',
-  md: 'text-xs px-2.5 py-1 gap-1.5',
+  xs: 'text-[11px] px-2 py-[2.5px] gap-1',
+  sm: 'text-[12px] px-2.5 py-[3.5px] gap-1.5',
+  md: 'text-[13px] px-3 py-1 gap-1.5',
 };
 
 const ICON_SIZE_CLASSES = {
-  xs: 'size-2.5',
-  sm: 'size-3',
-  md: 'size-3.5',
+  xs: 'size-3',
+  sm: 'size-3.5',
+  md: 'size-4',
 };
 
 /**
@@ -171,7 +171,7 @@ function TitleGlyph({ titleId, position = 'left', size = 'sm' }) {
   }
 }
 
-export default function TitleBadge({ titleId, size = 'sm', className = '' }) {
+export default function TitleBadge({ titleId, size = 'sm', className = '', showTooltip = false }) {
   const title = getTitleById(titleId);
   if (!title) return null;
 
@@ -181,12 +181,13 @@ export default function TitleBadge({ titleId, size = 'sm', className = '' }) {
   );
   const leftSvg = TitleGlyph({ titleId: title.id, position: 'left', size });
   const rightSvg = hasRightGlyph ? TitleGlyph({ titleId: title.id, position: 'right', size }) : null;
+  const shouldRenderTooltip = Boolean(showTooltip && title.description);
 
-  return (
+  const badge = (
     <span
       data-rarity={title.rarity || 'common'}
       className={`uyn-title-badge ${title.effectClass} ${sizeCls} ${className}`.trim()}
-      title={title.description}
+      title={shouldRenderTooltip ? undefined : title.description}
     >
       {(leftSvg || title.icon) && (
         <span className="uyn-title-icon inline-flex items-center justify-center shrink-0" aria-hidden="true">
@@ -199,6 +200,20 @@ export default function TitleBadge({ titleId, size = 'sm', className = '' }) {
           {rightSvg || title.rightIcon}
         </span>
       )}
+    </span>
+  );
+
+  if (!shouldRenderTooltip) return badge;
+
+  return (
+    <span className="uyn-title-tooltip-wrap relative inline-flex items-center align-middle group/title-badge">
+      {badge}
+      <span
+        role="tooltip"
+        className="uyn-title-tooltip pointer-events-none invisible opacity-0 group-hover/title-badge:visible group-hover/title-badge:opacity-100 group-focus-within/title-badge:visible group-focus-within/title-badge:opacity-100"
+      >
+        {title.description}
+      </span>
     </span>
   );
 }

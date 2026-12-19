@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Clock, Crown, Flame, Medal, Sparkles, Trophy, User } from 'lucide-react';
+import { Clock, Crown, Flame, Medal, Sparkles, TrendingUp, Trophy, User } from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
 import UserProfileModal from '@/components/UserProfileModal';
 import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
-import { formatWatchDuration } from '@/lib/gamification';
+import { computeRankUpHint, formatWatchDuration } from '@/lib/gamification';
 
 const PERIODS = [
   { id: 'week', label: 'Tuần này' },
@@ -34,7 +34,8 @@ function getMetricRaw(entry, metric) {
 }
 
 export default function LeaderboardPage() {
-  const { noelEventEnabled } = useTheme();
+  const { theme, noelEventEnabled } = useTheme();
+  const isNetflix = theme === 'netflix';
   const [period, setPeriod] = useState('week');
   const [metric, setMetric] = useState('watchSeconds');
   const [data, setData] = useState(null);
@@ -68,6 +69,7 @@ export default function LeaderboardPage() {
   const rest = entries.slice(3);
   const myStanding = data?.myStanding || null;
   const leaderScore = Math.max(1, getMetricRaw(entries[0], metric));
+  const rankUpHint = computeRankUpHint({ myStanding, entries, metric });
 
   // Arrange Olympic podium order on desktop: #2 (left), #1 (center elevated), #3 (right)
   const podiumOrder =
@@ -82,15 +84,14 @@ export default function LeaderboardPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12 space-y-6">
       {/* HERO HEADER + FILTERS */}
-      <section className="relative overflow-hidden rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6">
+      <section className="relative rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-56 w-80 rounded-full bg-amber-400/12 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-0 h-48 w-72 rounded-full bg-fuchsia-500/10 blur-3xl"
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <div className="absolute -top-24 right-0 h-56 w-80 rounded-full bg-amber-400/12 blur-3xl" />
+          <div className="absolute -bottom-24 left-0 h-48 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        </div>
 
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
@@ -108,8 +109,8 @@ export default function LeaderboardPage() {
               )}
             </div>
             <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] flex flex-wrap items-center gap-1.5">
-              <span>Top 1 Tuần tự động mở khóa danh hiệu độc quyền</span>
-              <TitleBadge titleId="weekly_king" size="xs" />
+              <span>Top 1 Cày Phim hoặc Top 1 XP Tuần tự động mở khóa danh hiệu độc quyền</span>
+              <TitleBadge titleId="weekly_king" size="xs" showTooltip />
             </p>
           </div>
 
@@ -121,10 +122,12 @@ export default function LeaderboardPage() {
                   key={p.id}
                   type="button"
                   onClick={() => setPeriod(p.id)}
-                  className={`rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                  className={`rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
                     period === p.id
-                      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] shadow'
-                      : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                      ? isNetflix
+                        ? 'bg-white/14 text-white border-white/20 shadow-sm'
+                        : 'bg-white/15 text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+                      : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/[0.05]'
                   }`}
                 >
                   {p.label}
@@ -140,10 +143,10 @@ export default function LeaderboardPage() {
                     key={m.id}
                     type="button"
                     onClick={() => setMetric(m.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
                       metric === m.id
-                        ? 'bg-amber-400 text-black shadow'
-                        : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                        ? 'bg-amber-400 text-black border-amber-300/60 shadow-[0_0_16px_rgba(250,204,21,0.24)]'
+                        : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/[0.05]'
                     }`}
                   >
                     <Icon className="size-3.5" />
@@ -188,10 +191,10 @@ export default function LeaderboardPage() {
                   const isFirst = place === 1;
                   const isSecond = place === 2;
                   const cardTheme = isFirst
-                    ? 'border-amber-300/65 bg-gradient-to-b from-amber-400/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_32px_rgba(250,204,21,0.16)] sm:min-h-[296px]'
+                    ? 'border-amber-300/65 bg-gradient-to-b from-amber-400/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_32px_rgba(250,204,21,0.16)] sm:min-h-[268px]'
                     : isSecond
-                      ? 'border-slate-300/45 bg-gradient-to-b from-slate-200/[0.12] to-transparent sm:min-h-[256px]'
-                      : 'border-orange-400/45 bg-gradient-to-b from-orange-500/[0.12] to-transparent sm:min-h-[244px]';
+                      ? 'border-slate-300/45 bg-gradient-to-b from-slate-200/[0.12] to-transparent sm:min-h-[240px]'
+                      : 'border-orange-400/45 bg-gradient-to-b from-orange-500/[0.12] to-transparent sm:min-h-[232px]';
                   const medalColor = isFirst
                     ? 'text-amber-400 dark:text-amber-300'
                     : isSecond
@@ -245,20 +248,42 @@ export default function LeaderboardPage() {
                           />
                           {entry.isMe && <span className="shrink-0 text-[11px] text-amber-400 dark:text-amber-300">(Bạn)</span>}
                         </p>
-                        <div className="flex flex-wrap items-center justify-center gap-1">
-                          {entry.equippedTitleId && <TitleBadge titleId={entry.equippedTitleId} size="xs" />}
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          {entry.equippedTitleId && (
+                            <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
+                          )}
                           {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
-                            <TitleBadge titleId="weekly_king" size="xs" />
+                            <TitleBadge titleId="weekly_king" size="xs" showTooltip />
                           )}
                         </div>
                       </div>
 
-                      <div className="mt-auto pt-3 w-full border-t border-[var(--theme-border)] flex items-center justify-between text-xs font-mono">
+                      {/* PRIMARY METRIC FOCAL BLOCK */}
+                      <div className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
+                          {metric === 'xp' ? 'Điểm XP' : 'Thời lượng xem'}
+                        </p>
+                        <p
+                          className={`mt-0.5 font-mono font-black tracking-tight tabular-nums ${
+                            isFirst
+                              ? 'text-xl sm:text-2xl text-amber-300'
+                              : isSecond
+                                ? 'text-lg sm:text-xl text-white'
+                                : 'text-base sm:text-lg text-white'
+                          }`}
+                        >
+                          {formatMetricValue(entry, metric)}
+                        </p>
+                      </div>
+
+                      <div className="mt-auto pt-2.5 w-full border-t border-[var(--theme-border)] flex items-center justify-between text-xs font-mono">
                         <span className="rounded bg-[var(--theme-surface-elevated)] px-2 py-0.5 text-[11px] font-bold text-[var(--theme-text-muted)]">
                           Lv.{entry.level}
                         </span>
-                        <span className={`font-extrabold ${isFirst ? 'text-amber-400 dark:text-amber-300 text-sm' : 'text-[var(--theme-text)]'}`}>
-                          {formatMetricValue(entry, metric)}
+                        <span className="text-[11px] font-semibold text-[var(--theme-text-muted)] tabular-nums">
+                          {metric === 'xp'
+                            ? formatWatchDuration(entry.watchSeconds || 0)
+                            : `${(entry.xp || 0).toLocaleString('vi-VN')} XP`}
                         </span>
                       </div>
                     </div>
@@ -268,13 +293,12 @@ export default function LeaderboardPage() {
 
               {/* RANK #4+ LIST */}
               {rest.length > 0 && (
-                <section className="rounded-[var(--theme-radius-card)] cinema-panel overflow-hidden">
-                  <div className="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/35 text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 text-center">Hạng</span>
-                      <span>Thành viên</span>
-                    </div>
-                    <span>{metric === 'xp' ? 'Kinh nghiệm' : 'Thời lượng xem'}</span>
+                <section className="rounded-[var(--theme-radius-card)] cinema-panel">
+                  <div className="hidden sm:grid sm:grid-cols-[44px_minmax(0,1fr)_84px_136px] items-center gap-3 px-4 py-2.5 rounded-t-[calc(var(--theme-radius-card)-1px)] border-b border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/35 text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
+                    <span className="text-center">Hạng</span>
+                    <span>Thành viên</span>
+                    <span className="text-center">Cấp độ</span>
+                    <span className="text-right">{metric === 'xp' ? 'Kinh nghiệm' : 'Thời lượng xem'}</span>
                   </div>
                   <div className="divide-y divide-[var(--theme-border)]/70">
                     {rest.map((entry) => {
@@ -291,14 +315,15 @@ export default function LeaderboardPage() {
                               setProfileTarget({ name: entry.name });
                             }
                           }}
-                          className={`flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-colors cursor-pointer ${
+                          className={`flex items-center justify-between sm:grid sm:grid-cols-[44px_minmax(0,1fr)_84px_136px] gap-3 px-4 py-3.5 text-sm transition-colors cursor-pointer last:rounded-b-[calc(var(--theme-radius-card)-1px)] ${
                             entry.isMe ? 'bg-amber-400/[0.09]' : 'hover:bg-[var(--theme-surface-elevated)]/45'
                           }`}
                         >
+                          <span className="w-8 sm:w-auto shrink-0 text-center font-mono text-xs font-black text-[var(--theme-text-muted)]">
+                            #{entry.rank}
+                          </span>
+
                           <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <span className="w-8 shrink-0 text-center font-mono text-xs font-black text-[var(--theme-text-muted)]">
-                              #{entry.rank}
-                            </span>
                             <UserAvatar
                               name={entry.name}
                               avatarUrl={entry.avatarUrl || null}
@@ -306,8 +331,8 @@ export default function LeaderboardPage() {
                               size="sm"
                               isAdmin={entry.isAdmin}
                             />
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-text)] min-w-0 max-w-full">
                                   <UserDisplayName
                                     name={entry.name}
@@ -316,20 +341,33 @@ export default function LeaderboardPage() {
                                   />
                                   {entry.isMe && <span className="shrink-0 text-xs text-amber-400 dark:text-amber-300">(Bạn)</span>}
                                 </span>
-                                {entry.equippedTitleId && <TitleBadge titleId={entry.equippedTitleId} size="xs" />}
+                                {entry.equippedTitleId && (
+                                  <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
+                                )}
+                                {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
+                                  <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+                                )}
                               </div>
-                              <div className="hidden sm:block h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
+                              <div className="hidden sm:block h-1.5 w-full max-w-[480px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
                                 <div
-                                  className="h-full rounded-full bg-gradient-to-r from-amber-400/80 to-pink-400/80"
+                                  className="h-full rounded-full bg-gradient-to-r from-amber-400/85 to-pink-400/85"
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
                             </div>
                           </div>
 
-                          <div className="shrink-0 text-right font-mono text-xs">
-                            <p className="font-bold text-[var(--theme-text)]">{formatMetricValue(entry, metric)}</p>
-                            <p className="text-[10px] text-[var(--theme-text-muted)]">Lv.{entry.level}</p>
+                          <div className="hidden sm:flex justify-center">
+                            <span className="rounded bg-[var(--theme-surface-elevated)]/80 border border-[var(--theme-border)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--theme-text-muted)]">
+                              Lv.{entry.level}
+                            </span>
+                          </div>
+
+                          <div className="shrink-0 text-right font-mono">
+                            <p className="text-xs sm:text-sm font-bold text-[var(--theme-text)] tabular-nums">
+                              {formatMetricValue(entry, metric)}
+                            </p>
+                            <p className="sm:hidden text-[10px] text-[var(--theme-text-muted)]">Lv.{entry.level}</p>
                           </div>
                         </div>
                       );
@@ -372,7 +410,12 @@ export default function LeaderboardPage() {
                     />
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {myStanding.equippedTitleId && <TitleBadge titleId={myStanding.equippedTitleId} size="xs" />}
+                    {myStanding.equippedTitleId && (
+                      <TitleBadge titleId={myStanding.equippedTitleId} size="xs" showTooltip />
+                    )}
+                    {myStanding.isWeeklyKing && myStanding.equippedTitleId !== 'weekly_king' && (
+                      <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+                    )}
                   </div>
                   <p className="text-[11px] text-[var(--theme-text-muted)]">
                     Lv.{myStanding.level} • {myStanding.rankName || 'Thành viên'}
@@ -406,6 +449,23 @@ export default function LeaderboardPage() {
                   </p>
                 </div>
               </div>
+
+              {rankUpHint && (
+                <div
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
+                    rankUpHint.isLeader
+                      ? 'border-amber-300/35 bg-amber-400/10 text-amber-200 font-semibold'
+                      : 'border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 text-[var(--theme-text-muted)]'
+                  }`}
+                >
+                  {rankUpHint.isLeader ? (
+                    <Crown className="size-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                  ) : (
+                    <TrendingUp className="size-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                  )}
+                  <span className="leading-snug">{rankUpHint.text}</span>
+                </div>
+              )}
 
               <GlassButton
                 asChild
@@ -447,9 +507,9 @@ export default function LeaderboardPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 size-1.5 shrink-0 rounded-full bg-amber-400" />
                 <span>
-                  Top 1 mỗi tuần tự động nhận danh hiệu độc quyền{' '}
+                  Top 1 Cày Phim hoặc Top 1 XP mỗi tuần tự động nhận danh hiệu độc quyền{' '}
                   <span className="inline-flex align-middle">
-                    <TitleBadge titleId="weekly_king" size="xs" />
+                    <TitleBadge titleId="weekly_king" size="xs" showTooltip />
                   </span>
                 </span>
               </li>

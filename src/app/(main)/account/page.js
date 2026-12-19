@@ -358,7 +358,8 @@ export default function AccountPage() {
                     type="button"
                     disabled={uploadingAvatar}
                     onClick={() => fileInputRef.current?.click()}
-                    title="Bấm để đổi ảnh đại diện"
+                    aria-label="Đổi ảnh đại diện"
+                    title="Đổi ảnh đại diện"
                     className="relative block rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
                   >
                     <UserAvatar
@@ -378,12 +379,12 @@ export default function AccountPage() {
                     {/* Always-visible compact camera pill for touch/mobile */}
                     <span
                       aria-hidden="true"
-                      className="absolute -top-0.5 -right-0.5 z-30 flex size-6 items-center justify-center rounded-full border border-[var(--theme-border-strong)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] shadow-sm"
+                      className="absolute -top-0.5 -right-0.5 z-30 flex size-7 items-center justify-center rounded-full border border-[var(--theme-border-strong)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] shadow-sm"
                     >
                       {uploadingAvatar ? (
-                        <Loader2 className="size-3 animate-spin" />
+                        <Loader2 className="size-3.5 animate-spin" />
                       ) : (
-                        <Camera className="size-3" />
+                        <Camera className="size-3.5" />
                       )}
                     </span>
                   </button>
@@ -403,42 +404,40 @@ export default function AccountPage() {
                     </h1>
                     {equippedTitleId && <TitleBadge titleId={equippedTitleId} size="sm" />}
                   </div>
-                  <p className="text-xs text-[var(--theme-text-muted)] truncate">
+                  <p className="text-xs text-zinc-300 truncate">
                     {levelInfo.rankName} • {session.user?.email}
                   </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-0.5 xl:justify-center">
-                    <button
-                      type="button"
-                      disabled={uploadingAvatar}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <Camera className="size-3" aria-hidden="true" />
-                      {uploadingAvatar ? 'Đang tải ảnh…' : avatarUrl ? 'Đổi ảnh đại diện' : 'Tải ảnh đại diện'}
-                    </button>
-                    {avatarUrl && (
-                      <button
-                        type="button"
-                        disabled={uploadingAvatar}
-                        onClick={() => setConfirmDeleteOpen(true)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <Trash2 className="size-3" aria-hidden="true" />
-                        Gỡ ảnh
-                      </button>
-                    )}
-                  </div>
+                  {(uploadingAvatar || avatarUrl) && (
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 xl:justify-center">
+                      {uploadingAvatar && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300">
+                          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                          Đang tải ảnh…
+                        </span>
+                      )}
+                      {avatarUrl && !uploadingAvatar && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteOpen(true)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="size-3" aria-hidden="true" />
+                          Gỡ ảnh
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* Primary Navigation Actions (inline on <xl, compact full-width grid on xl) */}
+              {/* Primary Navigation Actions (inline on <xl, compact 2-column grid on xl) */}
               <div className="flex flex-wrap items-center gap-2 xl:grid xl:grid-cols-2 xl:w-full">
                 <ThemeButton
                   asChild
                   size="sm"
                   material="tinted"
-                  className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)] xl:w-full justify-center"
-                  icon={<History className="size-4" />}
+                  className="bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] xl:w-full justify-center"
+                  icon={<History className="size-4 text-cyan-300" />}
                 >
                   <Link href="/history">Lịch sử</Link>
                 </ThemeButton>
@@ -451,15 +450,6 @@ export default function AccountPage() {
                 >
                   <Link href="/leaderboard">Bảng xếp hạng</Link>
                 </ThemeButton>
-                <ThemeButton
-                  size="sm"
-                  material="tinted"
-                  className="bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] xl:col-span-2 xl:w-full justify-center"
-                  icon={<LogOut className="size-4" />}
-                  onClick={() => signOut({ callbackUrl: '/home' })}
-                >
-                  Đăng xuất
-                </ThemeButton>
               </div>
             </div>
 
@@ -469,7 +459,7 @@ export default function AccountPage() {
                 <span className="font-semibold text-[var(--theme-text)]">
                   Cấp {levelInfo.level} — <span className="text-amber-500 dark:text-amber-300">{levelInfo.rankName}</span>
                 </span>
-                <span className="font-mono text-[11px] text-[var(--theme-text-muted)]">
+                <span className="font-mono text-[11px] text-zinc-300">
                   {levelInfo.xp.toLocaleString('vi-VN')} XP
                 </span>
               </div>
@@ -479,7 +469,7 @@ export default function AccountPage() {
                   style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
                 />
               </div>
-              <p className="text-[11px] font-mono text-[var(--theme-text-muted)] text-right">
+              <p className="text-[11px] font-mono text-zinc-300 text-right">
                 Còn {levelInfo.xpNeededForNext.toLocaleString('vi-VN')} XP lên Lv.{levelInfo.level + 1}
               </p>
             </div>
@@ -507,6 +497,19 @@ export default function AccountPage() {
                 label="Thành tựu"
                 value={`${stats.unlockedCount}/${stats.totalAchievements || totalAchievementsFallback}`}
               />
+            </div>
+
+            {/* SIGN OUT (placed cleanly at card footer to prevent accidental taps) */}
+            <div className="pt-4 border-t border-[var(--theme-border)]">
+              <ThemeButton
+                size="sm"
+                material="tinted"
+                className="w-full justify-center bg-[var(--theme-surface-elevated)]/70 text-zinc-300 hover:text-white border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)]"
+                icon={<LogOut className="size-4" />}
+                onClick={() => signOut({ callbackUrl: '/home' })}
+              >
+                Đăng xuất
+              </ThemeButton>
             </div>
           </section>
         </aside>
@@ -609,12 +612,12 @@ export default function AccountPage() {
 function StatCard({ icon, label, value, sub }) {
   return (
     <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3 space-y-1">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--theme-text-muted)]">
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
         {icon}
         <span className="truncate">{label}</span>
       </div>
       <p className="text-base font-bold text-[var(--theme-text)] tabular-nums">{value}</p>
-      {sub && <p className="text-[10px] text-[var(--theme-text-muted)] truncate">{sub}</p>}
+      {sub && <p className="text-[11px] text-zinc-300/90 truncate">{sub}</p>}
     </div>
   );
 }

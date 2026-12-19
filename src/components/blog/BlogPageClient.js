@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTheme } from '@/components/theme';
 import { BLOG_CATEGORIES } from '@/lib/blog';
 import BlogShell, { BlogModuleBox } from './BlogShell';
 import BlogHeader from './BlogHeader';
@@ -13,6 +14,8 @@ import EntryEditor from './EntryEditor';
 import ThemeCustomizer from './ThemeCustomizer';
 
 export default function BlogPageClient({ username, embedded = false }) {
+  const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
   const [data, setData] = useState(null);
   const [loadedKey, setLoadedKey] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
@@ -240,9 +243,9 @@ export default function BlogPageClient({ username, embedded = false }) {
   if (loading && !data) {
     return wrapStandalone(
       <BlogShell>
-        <div className="space-y-3.5 animate-pulse">
+        <div className="space-y-4 animate-pulse">
+          <div className="h-36 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
           <div className="h-11 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
-          <div className="h-32 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
           <div className="h-64 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
         </div>
       </BlogShell>
@@ -305,7 +308,7 @@ export default function BlogPageClient({ username, embedded = false }) {
 
       {/* Theme-synced Category Filter Pills */}
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 rounded-[var(--theme-radius-card)] cinema-panel">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--theme-text-muted)] mr-1">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-300 mr-1">
           Chuyên mục:
         </span>
         <button
@@ -316,8 +319,10 @@ export default function BlogPageClient({ username, embedded = false }) {
           }}
           className={`px-3 py-1 rounded-[var(--theme-radius-control)] text-xs font-semibold cursor-pointer transition-colors border ${
             category === 'all'
-              ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] border-transparent'
-              : 'bg-[var(--theme-surface-elevated)] text-[var(--theme-text-muted)] border-[var(--theme-border)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+              ? isNetflix
+                ? 'bg-white/14 text-white border-white/20 shadow-sm'
+                : 'bg-white/15 text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+              : 'bg-[var(--theme-surface-elevated)]/65 text-zinc-300 border-[var(--theme-border)] hover:text-white hover:border-[var(--theme-border-strong)]'
           }`}
         >
           Tất cả
@@ -335,8 +340,10 @@ export default function BlogPageClient({ username, embedded = false }) {
               }}
               className={`px-3 py-1 rounded-[var(--theme-radius-control)] text-xs font-semibold cursor-pointer transition-colors border ${
                 active
-                  ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] border-transparent'
-                  : 'bg-[var(--theme-surface-elevated)] text-[var(--theme-text-muted)] border-[var(--theme-border)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+                  ? isNetflix
+                    ? 'bg-white/14 text-white border-white/20 shadow-sm'
+                    : 'bg-white/15 text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+                  : 'bg-[var(--theme-surface-elevated)]/65 text-zinc-300 border-[var(--theme-border)] hover:text-white hover:border-[var(--theme-border-strong)]'
               }`}
             >
               {cat.label}

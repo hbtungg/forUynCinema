@@ -592,6 +592,39 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   z-index: 1;
 }
 
+.uyn-title-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(18, 18, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+  color: #f4f4f5;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-align: center;
+  white-space: normal;
+  transition: opacity 150ms ease, visibility 150ms ease;
+}
+
+.uyn-title-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(18, 18, 22, 0.96);
+}
+
 /* Smooth diagonal specular glint on Epic, Legendary, Mythic & Limited plaques */
 .uyn-title-badge[data-rarity="epic"]::after,
 .uyn-title-badge[data-rarity="legendary"]::after,
@@ -610,9 +643,9 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 
 /* Common — Matte Brushed Obsidian */
 .uyn-title-common {
-  background: linear-gradient(180deg, rgba(39, 39, 44, 0.92), rgba(18, 18, 22, 0.96));
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #d4d4d8;
+  background: linear-gradient(180deg, rgba(48, 48, 56, 0.95), rgba(24, 24, 30, 0.97));
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f4f4f5;
 }
 
 /* Rare — Cinema Cyan-Silver */
@@ -649,17 +682,18 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 
 /* Epic — Art Deco Velvet Crimson & Champagne Gold (matches Oscar Director frame) */
 .uyn-title-gold-shimmer {
-  background: linear-gradient(135deg, rgba(76, 5, 25, 0.96), rgba(28, 8, 12, 0.98));
-  border-color: rgba(252, 211, 77, 0.72);
-  color: #fcd34d;
-  box-shadow: inset 0 1px 0 rgba(255, 251, 235, 0.28), 0 0 12px rgba(217, 119, 6, 0.35);
+  background: linear-gradient(135deg, rgba(96, 10, 32, 0.97), rgba(40, 10, 16, 0.98));
+  border-color: rgba(252, 211, 77, 0.78);
+  color: #fde68a;
+  box-shadow: inset 0 1px 0 rgba(255, 251, 235, 0.3), 0 0 12px rgba(217, 119, 6, 0.35);
 }
 .uyn-title-gold-shimmer .uyn-title-text {
-  background: linear-gradient(110deg, #f59e0b 15%, #fef08a 45%, #ffffff 52%, #fcd34d 65%, #d97706 90%);
+  background: linear-gradient(110deg, #fbbf24 12%, #fef08a 44%, #ffffff 52%, #fde047 68%, #f59e0b 92%);
   background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
   animation: uyn-gold-shimmer 2.6s linear infinite;
 }
 
@@ -797,34 +831,35 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 
 /* Mythic — Weekly #1 King (matches Golden Legend 24k frame) */
 .uyn-title-weekly-king {
-  background: linear-gradient(135deg, rgba(56, 34, 4, 0.97), rgba(18, 12, 4, 0.98));
+  background: linear-gradient(135deg, rgba(72, 42, 6, 0.97), rgba(28, 17, 5, 0.98));
   border-color: #fbbf24;
-  color: #fde047;
-  box-shadow: inset 0 1px 0 rgba(254, 249, 195, 0.38), 0 0 14px rgba(250, 204, 21, 0.5);
+  color: #fef08a;
+  box-shadow: inset 0 1px 0 rgba(254, 249, 195, 0.42), 0 0 14px rgba(250, 204, 21, 0.5);
 }
 .uyn-title-weekly-king .uyn-title-text {
-  background: linear-gradient(110deg, #f59e0b 10%, #ffffff 45%, #fde047 62%, #d97706 90%);
+  background: linear-gradient(110deg, #fbbf24 10%, #ffffff 45%, #fef08a 62%, #f59e0b 90%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
   animation: uyn-gold-shimmer 2s linear infinite;
 }
 
 /* Mythic — Exclusive Admin Sovereign: Obsidian × Imperial Gold × Crimson Core */
 .uyn-title-admin-sovereign {
-  background: linear-gradient(180deg, #18181d 0%, #09090c 58%, #28080e 100%);
-  border: 1.25px solid rgba(245, 197, 66, 0.85);
-  color: #fde68a;
+  background: linear-gradient(180deg, #222229 0%, #101016 58%, #360c14 100%);
+  border: 1.25px solid rgba(245, 197, 66, 0.88);
+  color: #fef08a;
   animation: uyn-admin-chroma 2.4s ease-in-out infinite;
 }
 .uyn-title-admin-sovereign .uyn-title-text {
-  background: linear-gradient(105deg, #d97706 0%, #fde68a 28%, #ffffff 48%, #f5c542 68%, #ef4444 92%, #fde68a 100%);
+  background: linear-gradient(105deg, #fbbf24 0%, #fef08a 28%, #ffffff 48%, #fcd34d 68%, #f87171 92%, #fef08a 100%);
   background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
   animation: uyn-gold-shimmer 2.4s linear infinite;
 }
 
@@ -879,18 +914,18 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 
 /* Supreme #1 Title: "Vợ iu của Tùng" (matches Royal Rose Queen frame) */
 .uyn-title-vo-iu-tung {
-  background: linear-gradient(135deg, #2d061c 0%, #580b36 50%, #24061a 100%);
+  background: linear-gradient(135deg, #480b2b 0%, #7a1448 52%, #3a0823 100%);
   border-width: 1.25px;
-  color: #fbcfe8;
+  color: #ffe4f1;
   animation: uyn-royal-love-aura 2.6s ease-in-out infinite;
 }
 .uyn-title-vo-iu-tung .uyn-title-text {
-  background: linear-gradient(105deg, #fbcfe8 0%, #fde047 32%, #ffffff 50%, #f472b6 72%, #fbcfe8 100%);
+  background: linear-gradient(105deg, #ffe4f1 0%, #fef08a 30%, #ffffff 52%, #fbcfe8 76%, #ffe4f1 100%);
   background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 1px 4px rgba(244, 63, 94, 0.45));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.78));
   animation: uyn-gold-shimmer 2.4s linear infinite;
 }
 .uyn-title-vo-iu-tung .uyn-title-icon:last-child {

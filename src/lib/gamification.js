@@ -139,7 +139,7 @@ export const TITLES = {
     icon: '👑',
     rarity: 'mythic',
     effectClass: 'uyn-title-weekly-king',
-    description: 'Độc quyền cho Top 1 Bảng Xếp Hạng tuần này.',
+    description: 'Danh hiệu độc quyền cho Top #1 Thời lượng xem phim hoặc Top #1 XP & Level tuần này.',
     special: 'weekly_king',
   },
   admin_sovereign: {
@@ -848,4 +848,86 @@ export function buildUnlockedTitleIds(
   if (isWeeklyKing) set.add('weekly_king');
   if (isAdmin) set.add('admin_sovereign');
   return Array.from(set);
+}
+
+/**
+ * Deduplicate and normalize the 2 weekly Top #1 winners (watchSeconds #1 and xp #1).
+ * Returns 0, 1 (if same user holds both), or 2 unique lowercase emails.
+ */
+export function resolveWeeklyKingEmails({ watchTopEmail = null, xpTopEmail = null } = {}) {
+  const set = new Set();
+  for (const raw of [watchTopEmail, xpTopEmail]) {
+    if (typeof raw === 'string') {
+      const normalized = raw.trim().toLowerCase();
+      if (normalized) set.add(normalized);
+    }
+  }
+  return Array.from(set);
+}
+
+export function isUserWeeklyKing(email, weeklyKingEmails) {
+  if (!email || typeof email !== 'string') return false;
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !weeklyKingEmails) return false;
+  if (weeklyKingEmails instanceof Set) return weeklyKingEmails.has(normalized);
+  if (Array.isArray(weeklyKingEmails)) {
+    return weeklyKingEmails.some((e) => typeof e === 'string' && e.trim().toLowerCase() === normalized);
+  }
+  if (typeof weeklyKingEmails === 'string') {
+    return weeklyKingEmails.trim().toLowerCase() === normalized;
+  }
+  return false;
+}
+
+/**
+ * Strip stale `weekly_king` equippedTitleId when a user no longer holds either weekly Top #1 spot.
+ */
+export function sanitizeLeaderboardEquippedTitle(
+  equippedTitleId,
+  { isWeeklyKing = false, isAdmin = false } = {}
+) {
+  let resolved = equippedTitleId || null;
+  if (resolved === 'weekly_king' && !isWeeklyKing) {
+    resolved = null;
+  }
+  if (!resolved && isAdmin) {
+    return 'admin_sovereign';
+  }
+  return resolved;
+}
+
+/**
+ * Compute client-side rank-up hint from already-fetched leaderboard data (zero extra API/DB calls).
+ */
+export function computeRankUpHint({ myStanding, entries = [], metric = 'watchSeconds' } = {}) {
+  if (!myStanding || myStanding.hidden || !Number.isFinite(myStanding.rank) || myStanding.rank < 1) {
+    return null;
+  }
+  if (myStanding.rank === 1) {
+    return {
+      isLeader: true,
+      targetRank: 1,
+      text: 'Đang dẫn đầu bảng xếp hạng!',
+    };
+  }
+  const targetRank = myStanding.rank - 1;
+  const above = Array.isArray(entries) ? entries.find((e) => e && e.rank === targetRank) : null;
+  if (!above) return null;
+
+  if (metric === 'xp') {
+    const diff = Math.max(1, Math.floor((Number(above.xp) || 0) - (Number(myStanding.xp) || 0)));
+    return {
+      isLeader: false,
+      targetRank,
+      text: `Cần thêm ${diff.toLocaleString('vi-VN')} XP để vượt #${targetRank}`,
+    };
+  }
+
+  const rawDiff = Math.floor((Number(above.watchSeconds) || 0) - (Number(myStanding.watchSeconds) || 0));
+  const durationLabel = rawDiff < 60 ? '1 phút' : formatWatchDuration(rawDiff);
+  return {
+    isLeader: false,
+    targetRank,
+    text: `Xem thêm ${durationLabel} nữa để vượt #${targetRank}`,
+  };
 }

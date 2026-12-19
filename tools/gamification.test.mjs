@@ -6,12 +6,16 @@ import {
   buildUnlockedNameColorIds,
   buildUnlockedTitleIds,
   computeLevelInfo,
+  computeRankUpHint,
   formatWatchDuration,
   getNameColorById,
   getVietnamDateKey,
   getVietnamHour,
   getVietnamMonthKey,
   getVietnamWeekKey,
+  isUserWeeklyKing,
+  resolveWeeklyKingEmails,
+  sanitizeLeaderboardEquippedTitle,
 } from '../src/lib/gamification.js';
 
 // 1. Level progression
@@ -85,5 +89,77 @@ assert.ok(!progressedColors.includes('fx_rainbow'));
 
 const adminColors = buildUnlockedNameColorIds([], { level: 1, isAdmin: true });
 assert.equal(adminColors.length, Object.keys(NAME_COLORS).length);
+
+// 7. Dual Weekly Top #1 logic (Watch Time #1 + XP #1) & stale weekly_king sanitization
+const dualKings = resolveWeeklyKingEmails({
+  watchTopEmail: 'Alice@Example.com ',
+  xpTopEmail: 'bob@example.com',
+});
+assert.deepEqual(dualKings, ['alice@example.com', 'bob@example.com']);
+assert.equal(isUserWeeklyKing('alice@example.com', dualKings), true);
+assert.equal(isUserWeeklyKing('BOB@EXAMPLE.COM', dualKings), true);
+assert.equal(isUserWeeklyKing('charlie@example.com', dualKings), false);
+
+// Same user holds both Top #1 spots -> deduplicated to 1 entry
+const sameKing = resolveWeeklyKingEmails({
+  watchTopEmail: 'alice@example.com',
+  xpTopEmail: 'ALICE@example.com',
+});
+assert.deepEqual(sameKing, ['alice@example.com']);
+assert.equal(isUserWeeklyKing('alice@example.com', sameKing), true);
+
+// Empty week -> no kings
+assert.deepEqual(resolveWeeklyKingEmails({ watchTopEmail: null, xpTopEmail: null }), []);
+
+// Stale equippedTitleId === 'weekly_king' stripped when user is no longer Weekly King
+assert.equal(sanitizeLeaderboardEquippedTitle('weekly_king', { isWeeklyKing: false, isAdmin: false }), null);
+assert.equal(
+  sanitizeLeaderboardEquippedTitle('weekly_king', { isWeeklyKing: false, isAdmin: true }),
+  'admin_sovereign'
+);
+assert.equal(
+  sanitizeLeaderboardEquippedTitle('weekly_king', { isWeeklyKing: true, isAdmin: false }),
+  'weekly_king'
+);
+assert.equal(
+  sanitizeLeaderboardEquippedTitle('limited_vo_iu_tung', { isWeeklyKing: false, isAdmin: false }),
+  'limited_vo_iu_tung'
+);
+
+// 8. Client-side rank-up hint (including <60s -> 1 phút edge case)
+const sampleEntries = [
+  { rank: 1, watchSeconds: 10000, xp: 1000 },
+  { rank: 2, watchSeconds: 7200, xp: 800 },
+  { rank: 3, watchSeconds: 7170, xp: 750 },
+  { rank: 4, watchSeconds: 2610, xp: 400 },
+];
+assert.equal(
+  computeRankUpHint({ myStanding: sampleEntries[0], entries: sampleEntries, metric: 'watchSeconds' })?.text,
+  'Đang dẫn đầu bảng xếp hạng!'
+);
+// Gap = 30s (<60s) -> minimum 1 phút
+assert.equal(
+  computeRankUpHint({ myStanding: sampleEntries[2], entries: sampleEntries, metric: 'watchSeconds' })?.text,
+  'Xem thêm 1 phút nữa để vượt #2'
+);
+// Gap = 4560s (1h 16m)
+assert.equal(
+  computeRankUpHint({ myStanding: sampleEntries[3], entries: sampleEntries, metric: 'watchSeconds' })?.text,
+  'Xem thêm 1g 16p nữa để vượt #3'
+);
+// XP tab
+assert.equal(
+  computeRankUpHint({ myStanding: sampleEntries[3], entries: sampleEntries, metric: 'xp' })?.text,
+  'Cần thêm 350 XP để vượt #3'
+);
+// Hidden or outside fetched list -> null
+assert.equal(
+  computeRankUpHint({ myStanding: { ...sampleEntries[3], hidden: true }, entries: sampleEntries, metric: 'xp' }),
+  null
+);
+assert.equal(
+  computeRankUpHint({ myStanding: { rank: 60, watchSeconds: 100, xp: 10 }, entries: sampleEntries, metric: 'xp' }),
+  null
+);
 
 console.log('gamification.test.mjs passed!');
