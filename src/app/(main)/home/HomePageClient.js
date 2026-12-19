@@ -4,16 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Flame,
   Ghost,
+  Globe,
   Heart,
+  Mic,
+  Plus,
   Rocket,
-  Shield,
-  Sparkles,
-  Tv,
 } from 'lucide-react';
 import MovieSection from '@/components/MovieSection';
 import SectionHeader from '@/components/SectionHeader';
@@ -33,7 +32,7 @@ const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), 
 
 const TTL = 5 * 60 * 1000;
 const STORAGE_PREFIX = 'uynflix.home.v3.';
-const HERO_SLIDE_COUNT = 5;
+const HERO_SLIDE_COUNT = 6;
 
 const ROW_CONFIGS = {
   latest: ['latest', 'Top 10 mới cập nhật', '/danh-sach?type=phim-moi-cap-nhat', () => getMovies(1), 17],
@@ -43,15 +42,13 @@ const ROW_CONFIGS = {
   anime: ['anime', 'Phim hoạt hình', '/danh-sach?type=hoat-hinh', () => getMoviesByCategory('hoat-hinh', 1), 12],
 };
 
-const GENRE_CARDS = [
-  { label: 'Hành động', slug: 'hanh-dong', icon: Flame, tone: 'from-orange-500/25 via-red-600/15 to-transparent hover:border-orange-400/40' },
-  { label: 'Kinh dị', slug: 'kinh-di', icon: Ghost, tone: 'from-purple-600/25 via-fuchsia-900/15 to-transparent hover:border-purple-400/40' },
-  { label: 'Tâm lý', slug: 'tam-ly', icon: Sparkles, tone: 'from-amber-500/22 via-yellow-700/12 to-transparent hover:border-amber-400/40' },
-  { label: 'Viễn tưởng', slug: 'vien-tuong', icon: Rocket, tone: 'from-cyan-500/25 via-blue-700/15 to-transparent hover:border-cyan-400/40' },
-  { label: 'Hình sự', slug: 'hinh-su', icon: Shield, tone: 'from-slate-400/22 via-zinc-700/15 to-transparent hover:border-slate-300/40' },
-  { label: 'Tình cảm', slug: 'tinh-cam', icon: Heart, tone: 'from-rose-500/25 via-pink-700/15 to-transparent hover:border-rose-400/40' },
-  { label: 'Hoạt hình', slug: 'hoat-hinh', icon: Tv, tone: 'from-sky-500/25 via-indigo-700/15 to-transparent hover:border-sky-400/40' },
-  { label: 'Tài liệu', slug: 'tai-lieu', icon: BookOpen, tone: 'from-emerald-500/22 via-teal-800/15 to-transparent hover:border-emerald-400/40' },
+const TOPIC_CARDS = [
+  { label: 'Hành động', href: '/danh-sach?type=hanh-dong', icon: Flame },
+  { label: 'Kinh dị', href: '/danh-sach?type=kinh-di', icon: Ghost },
+  { label: 'Tình cảm', href: '/danh-sach?type=tinh-cam', icon: Heart },
+  { label: 'Viễn tưởng', href: '/danh-sach?type=vien-tuong', icon: Rocket },
+  { label: 'Thuyết minh', href: '/danh-sach?type=phim-thuyet-minh', icon: Mic },
+  { label: 'Âu Mỹ', href: '/danh-sach?type=au-my', icon: Globe },
 ];
 
 const pending = new Map();
@@ -155,9 +152,11 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
   return (
     <>
       <h1 className="sr-only">Khám phá phim trên Uynflix</h1>
-      {featured?.length ? <HeroSlider movies={featured} /> : featured === undefined && (
-        <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />
-      )}
+      <div className="mx-auto w-full max-w-[1600px]">
+        {featured?.length ? <HeroSlider movies={featured} /> : featured === undefined && (
+          <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />
+        )}
+      </div>
 
       <div className="mx-auto mt-5 w-full max-w-[1600px] space-y-6 md:mt-8 md:space-y-10">
         {/* 1. Nhóm mình vừa xem (16:9 + Avatar thành viên) */}
@@ -173,18 +172,20 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
           onLoad={setFeatured}
         />
 
-        {/* 4. Thẻ thể loại có sắc độ & icon */}
-        <section aria-label="Khám phá theo thể loại" className="space-y-2.5">
+        {/* 4. Khám phá theo gu — 6 chủ đề tuyển chọn + 1 thẻ Xem thêm (chuẩn 2 theme, không gradient sặc sỡ) */}
+        <section aria-label="Khám phá theo gu" className="space-y-2.5">
           <SectionHeader
             title="Khám phá theo gu"
+            href="/danh-sach"
+            hrefLabel="Tất cả chủ đề"
             controls={
               isMd === true ? (
-                <div className="hidden md:flex shrink-0">
-                  <GlassButtonGroup size="sm" material="tinted" className="text-white" aria-label="Cuộn danh sách thể loại">
-                    <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
+                <div className="hidden md:flex xl:hidden shrink-0">
+                  <GlassButtonGroup size="sm" material="tinted" className="text-white" aria-label="Cuộn danh sách chủ đề">
+                    <GlassButtonGroupItem aria-label="Cuộn trái chủ đề" onClick={() => scrollGenres(-1)}>
                       <ChevronLeft />
                     </GlassButtonGroupItem>
-                    <GlassButtonGroupItem aria-label="Cuộn phải thể loại" onClick={() => scrollGenres(1)}>
+                    <GlassButtonGroupItem aria-label="Cuộn phải chủ đề" onClick={() => scrollGenres(1)}>
                       <ChevronRight />
                     </GlassButtonGroupItem>
                   </GlassButtonGroup>
@@ -192,20 +193,59 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
               ) : null
             }
           />
-          <nav ref={genreRailRef} aria-label="Thể loại phim" className="film-genre-rail min-w-0 gap-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {GENRE_CARDS.map(({ label, slug, icon: Icon, tone }) => (
+          <nav
+            ref={genreRailRef}
+            aria-label="Chủ đề phim"
+            className="film-genre-rail min-w-0 gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:grid xl:grid-cols-7 xl:overflow-visible xl:px-0"
+          >
+            {TOPIC_CARDS.map(({ label, href, icon: Icon }) => (
               <Link
-                key={slug}
+                key={href}
                 prefetch={false}
-                href={'/danh-sach?type=' + slug}
-                className={`cinema-panel snap-start group relative inline-flex h-13 md:h-15 min-w-[136px] md:min-w-[162px] shrink-0 items-center gap-2.5 overflow-hidden rounded-[var(--theme-radius-card)] bg-gradient-to-br ${tone} px-3.5 text-sm font-semibold text-white/95 transition-all duration-200 hover:-translate-y-0.5 hover:text-white`}
+                href={href}
+                className="topic-card snap-start group relative flex min-h-[100px] md:min-h-[110px] min-w-[164px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--theme-radius-card)] p-4 transition-all duration-200 hover:-translate-y-0.5 xl:min-w-0"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-[var(--theme-radius-badge)] bg-white/10 text-white/90 transition-transform duration-200 group-hover:scale-110">
-                  <Icon className="size-4" aria-hidden="true" />
+                <span className="grid size-8 place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 transition-colors duration-200 group-hover:border-white/20 group-hover:text-white">
+                  <Icon strokeWidth={1.75} className="size-[17px]" aria-hidden="true" />
                 </span>
-                <span className="truncate">{label}</span>
+                <div className="mt-4 space-y-0.5">
+                  <p className="truncate text-[15px] font-bold tracking-[-0.01em] text-white/95 transition-colors group-hover:text-white">
+                    {label}
+                  </p>
+                  <span className="inline-flex items-center gap-0.5 text-xs font-medium text-white/50 transition-colors group-hover:text-white/85">
+                    <span>Xem chủ đề</span>
+                    <ChevronRight
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                    />
+                  </span>
+                </div>
               </Link>
             ))}
+
+            <Link
+              prefetch={false}
+              href="/danh-sach"
+              className="topic-card-more snap-start group relative flex min-h-[100px] md:min-h-[110px] min-w-[152px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--theme-radius-card)] p-4 transition-all duration-200 hover:-translate-y-0.5 xl:min-w-0"
+            >
+              <span className="grid size-8 place-items-center rounded-xl border border-white/12 bg-white/[0.05] text-white/75 transition-all duration-200 group-hover:scale-105 group-hover:text-white">
+                <Plus strokeWidth={1.75} className="size-[17px]" aria-hidden="true" />
+              </span>
+              <div className="mt-4 space-y-0.5">
+                <p className="truncate text-[15px] font-bold tracking-[-0.01em] text-white/90 transition-colors group-hover:text-white">
+                  + Chủ đề
+                </p>
+                <span className="inline-flex items-center gap-0.5 text-xs font-medium text-white/50 transition-colors group-hover:text-white/85">
+                  <span>Xem thêm</span>
+                  <ChevronRight
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  />
+                </span>
+              </div>
+            </Link>
           </nav>
         </section>
 

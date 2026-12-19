@@ -160,6 +160,7 @@ export function ThemeDialogFooter({ children, className = '', ...rest }) {
 
 export function ThemeDialogClose({ variant = 'quiet', children, className = '', ...rest }) {
   const { glassActive, alert } = useContext(DialogModeContext);
+  const { theme } = useTheme();
   if (glassActive) {
     return (
       <LazyGlassDialogClose variant={variant} className={className} {...rest}>
@@ -169,11 +170,13 @@ export function ThemeDialogClose({ variant = 'quiet', children, className = '', 
   }
   const Close = alert ? AlertDialogClose : DialogClose;
   const styles =
-    variant === 'solid'
-      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] hover:bg-[var(--theme-accent-hover)]'
-      : variant === 'destructive'
-        ? 'bg-rose-600 text-white hover:bg-rose-500'
-        : 'bg-white/10 text-white hover:bg-white/18';
+    variant === 'destructive'
+      ? 'bg-rose-600 text-white hover:bg-rose-500'
+      : theme === 'netflix'
+        ? variant === 'solid'
+          ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] hover:bg-[var(--theme-accent-hover)]'
+          : 'bg-white/10 text-white hover:bg-white/18'
+        : 'glass-btn-surface glass-btn-force-dark text-white';
 
   return (
     <Close

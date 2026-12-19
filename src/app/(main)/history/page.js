@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
+import { formatEpisodeLabel } from '@/lib/formatEpisode';
 import { getMovieDetail } from '@/lib/movies';
 import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from '@/components/MovieArtwork';
@@ -46,7 +47,11 @@ function getEpisodeNumber(value) {
 }
 
 function getEpisodeLabel(value) {
-  return String(value || '1').replace(/^(tập|tập|tâp|tap|ep|episode)\s*/i, '').trim();
+  return String(value || '1')
+    .normalize('NFC')
+    .replace(/\u00a0/g, ' ')
+    .replace(/^(?:(?:t[aậâă]p|ep\.?|episode)\s*[:\-–.]?\s*)+/i, '')
+    .trim();
 }
 
 function findLatestEpisode(servers = []) {
@@ -378,7 +383,7 @@ export default function HistoryPage() {
               {history.map((item) => {
                 const update = episodeUpdates[item.slug];
                 const episode = String(item.episode || '1');
-                const episodeLabel = /^full$/i.test(episode.trim()) ? 'Trọn phim' : `Tập ${getEpisodeLabel(episode)}`;
+                const episodeLabel = formatEpisodeLabel(episode, { fullLabel: 'Trọn phim' });
 
                 return (
                   <article key={item.slug} className="movie-card-cv group/card flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-2.5">

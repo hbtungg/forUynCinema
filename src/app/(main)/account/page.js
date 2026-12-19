@@ -262,7 +262,7 @@ export default function AccountPage() {
     return (
       <div className="mx-auto w-full max-w-[1600px] min-h-[60vh] flex items-center justify-center py-8">
         <section className="w-full max-w-xl space-y-4 rounded-[var(--theme-radius-card)] cinema-panel p-6 sm:p-8">
-          <h1 className="text-2xl font-semibold text-[var(--theme-text)]">Hồ sơ Mọt Phim</h1>
+          <h1 className="text-2xl font-semibold text-[var(--theme-text)]">Hồ sơ Uynflix</h1>
           <p className="text-sm text-[var(--theme-text-muted)]">
             Đăng nhập để tích lũy XP, giữ chuỗi ngày xem, mở khóa thành tựu và đeo danh hiệu chớp màu siêu chất trên Bảng Xếp Hạng &amp; Watch Party.
           </p>

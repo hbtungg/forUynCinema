@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { DEFAULT_THEME, THEME_LIST } from '@/lib/theme';
 import { useTheme } from '@/components/theme/ThemeProvider';
 import { combineAbortSignals } from '@/lib/abortSignal';
+import { formatEpisodeLabel } from '@/lib/formatEpisode';
 
 export default function AdminDashboard() {
   const { setDefaultTheme, setNoelEventEnabled } = useTheme();
@@ -663,7 +664,7 @@ export default function AdminDashboard() {
                       <div className="flex justify-between items-center text-[10px] text-zinc-600">
                         <span>Phòng chiếu số {idx + 1}</span>
                         <span className="uppercase text-[9px] font-semibold tracking-wider bg-white/[0.02] px-1 py-0.2 rounded border border-white/[0.04] text-zinc-500">
-                          {act.movie?.episode === 'Full' ? 'FULL' : `Tập ${act.movie?.episode}`}
+                          {formatEpisodeLabel(act.movie?.episode)}
                         </span>
                       </div>
                     </div>

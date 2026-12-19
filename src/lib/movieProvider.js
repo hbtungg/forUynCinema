@@ -266,13 +266,23 @@ function extractM3u8FromEmbed(embedUrl = "") {
   return "";
 }
 
+function cleanEpisodeField(value) {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .normalize("NFC")
+    .replace(/\u00a0/g, " ")
+    .replace(/^(?:(?:t[aậâă]p)\s+){2,}/i, "Tập ")
+    .trim();
+}
+
 function normalizeEpisode(ep = {}) {
   const embed = ep.embed || ep.link_embed || ep.link || ep.url || "";
   const m3u8 = ep.m3u8 || ep.link_m3u8 || extractM3u8FromEmbed(embed);
+  const rawName = cleanEpisodeField(ep.name || ep.title || ep.episode || "1") || "1";
   return {
     ...ep,
-    name: ep.name || ep.title || ep.episode || "1",
-    slug: ep.slug || ep.name || ep.title || "1",
+    name: rawName,
+    slug: ep.slug || rawName,
     embed,
     m3u8,
   };
@@ -324,8 +334,8 @@ function normalizeMovie(movie = {}, provider = "nguonc", cdnBase = "") {
     poster_url: resolveImageUrl(rawPoster, cdnBase),
     origin_name: movie.origin_name || movie.original_name || "",
     original_name: movie.original_name || movie.origin_name || "",
-    episode_current: movie.episode_current || movie.current_episode || movie.episode || "Full",
-    current_episode: movie.current_episode || movie.episode_current || movie.episode || "Full",
+    episode_current: cleanEpisodeField(movie.episode_current || movie.current_episode || movie.episode || "Full") || "Full",
+    current_episode: cleanEpisodeField(movie.current_episode || movie.episode_current || movie.episode || "Full") || "Full",
     language: movie.language || movie.lang || "",
     quality: movie.quality || "",
     time: movie.time || movie.duration || "",

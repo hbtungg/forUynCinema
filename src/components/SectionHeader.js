@@ -23,7 +23,7 @@ export default function SectionHeader({
           >
             <h2
               id={id}
-              className="truncate text-[19px] font-bold leading-[1.3] tracking-[-0.015em] text-white/95 transition-colors group-hover/heading:text-white md:text-[23px] md:leading-[1.25]"
+              className="truncate text-xl font-bold leading-[1.3] tracking-[-0.015em] text-white/95 transition-colors group-hover/heading:text-white md:text-2xl md:leading-[1.25]"
             >
               {title}
             </h2>
@@ -38,7 +38,7 @@ export default function SectionHeader({
         ) : (
           <h2
             id={id}
-            className="min-w-0 truncate py-1 text-[19px] font-bold leading-[1.3] tracking-[-0.015em] text-white/95 md:text-[23px] md:leading-[1.25]"
+            className="min-w-0 truncate py-1 text-xl font-bold leading-[1.3] tracking-[-0.015em] text-white/95 md:text-2xl md:leading-[1.25]"
           >
             {title}
           </h2>

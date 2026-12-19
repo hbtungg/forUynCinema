@@ -18,16 +18,19 @@ const SIZES = {
   xl: 'h-16 gap-2.5 px-8 text-lg [&_svg]:size-5',
 };
 
-function getThemeButtonStyle(theme, material) {
+const SEMANTIC_COLOR_BG_RE = /\b!?bg-(?:red|rose|emerald|green|blue|amber|yellow|purple|indigo|cyan|pink|orange|teal|sky|violet|fuchsia)-/;
+
+function getThemeButtonStyle(theme, material, ownClassName = '') {
   if (theme === 'netflix') {
     return material === 'tinted'
       ? 'border border-white/15 bg-white/10 text-white hover:bg-white/20'
       : 'border border-white/15 bg-[#222222]/95 text-white hover:bg-[#303030]';
   }
-  // liquid-glass: pure GPU-composited frosted glass (60–120fps, zero WebGL2 scroll hitch)
-  return material === 'tinted'
-    ? 'border border-white/15 shadow-[inset_0_1px_0_rgb(255_255_255/0.24),0_4px_14px_rgb(0_0_0/0.22)]'
-    : 'glass-btn-surface text-white';
+  // liquid-glass: keep semantic colored buttons tinted, unify all neutral/white/accent CSS glass buttons to dark frosted glass
+  if (material === 'tinted' && SEMANTIC_COLOR_BG_RE.test(ownClassName)) {
+    return 'border border-white/15 shadow-[inset_0_1px_0_rgb(255_255_255/0.24),0_4px_14px_rgb(0_0_0/0.22)]';
+  }
+  return 'glass-btn-surface glass-btn-force-dark text-white';
 }
 
 export function ThemeButton({
@@ -73,7 +76,7 @@ export function ThemeButton({
     : className;
   const hasRounded = /(^|\s)!?rounded-/.test(own);
   const corners = hasRounded ? '' : 'rounded-[var(--theme-radius-control)]';
-  const base = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none transition-[background-color,border-color,transform,box-shadow] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${SIZES[size] || SIZES.md} ${getThemeButtonStyle(theme, material)}`;
+  const base = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none transition-[background-color,border-color,transform,box-shadow] duration-150 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${SIZES[size] || SIZES.md} ${getThemeButtonStyle(theme, material, own)}`;
 
   const inner = (label) => (
     <>

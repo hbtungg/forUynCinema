@@ -122,11 +122,11 @@ function SlideThumb({ movie, active, index, isNetflix, onClick }) {
       aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
       title={movie.name}
       onClick={onClick}
-      className={`group/thumb relative h-10 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-lg border transition-all duration-200 ${
+      className={`group/thumb relative aspect-video w-[62px] lg:w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-lg border transition-all duration-200 ${
         active
           ? isNetflix
-            ? 'scale-105 border-[#e50914] opacity-100 ring-1 ring-[#e50914]/60 shadow-lg'
-            : 'scale-105 border-white/85 opacity-100 ring-1 ring-white/40 shadow-lg'
+            ? 'scale-[1.05] border-[#e50914] opacity-100 ring-1 ring-[#e50914]/70 shadow-[0_0_16px_rgba(229,9,20,0.48)]'
+            : 'scale-[1.05] border-white/90 opacity-100 ring-1 ring-white/45 shadow-[0_0_16px_rgba(255,255,255,0.34)]'
           : 'border-white/15 opacity-55 hover:border-white/45 hover:opacity-90'
       }`}
     >
@@ -156,7 +156,7 @@ export default function HeroSlider({ movies }) {
   const { theme } = useTheme();
   const isNetflix = theme === 'netflix';
   const reduceMotion = useSyncExternalStore(subscribe, () => window.matchMedia(motionQuery).matches, () => true);
-  const slides = movies.slice(0, 5);
+  const slides = movies.slice(0, 6);
   const total = slides.length;
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -251,7 +251,7 @@ export default function HeroSlider({ movies }) {
               {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
               <div className="cinema-hero-scrim absolute inset-0" aria-hidden="true" />
 
-              <div className="relative w-full max-w-2xl space-y-2.5 md:space-y-3.5">
+              <div className="relative w-full max-w-xl space-y-2.5 md:space-y-3.5">
                 {/* Eyebrow glass badge + slide index */}
                 <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-md">
                   <span
@@ -320,7 +320,7 @@ export default function HeroSlider({ movies }) {
 
                 {/* Synopsis */}
                 {description && (
-                  <p className="hero-title-shadow line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm md:line-clamp-3 md:text-[14.5px]">
+                  <p className="hero-title-shadow line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm md:line-clamp-3 md:text-[0.92rem]">
                     {description}
                   </p>
                 )}
@@ -389,40 +389,10 @@ export default function HeroSlider({ movies }) {
             })}
           </div>
 
-          {/* Tablet / Desktop (>= 768px): Thumbnail strip (lg+) + Compact Controls */}
-          <div className="hero-controls absolute bottom-4 z-10 hidden md:flex items-center gap-3">
-            {/* Tablet dots (md..lg) */}
+          {/* Tablet / Desktop (>= 768px): Dải thumbnail 16:9 gọn gàng + Nút điều khiển */}
+          <div className="hero-controls absolute bottom-4 z-10 hidden md:flex items-center gap-2.5">
             <div
-              className="flex lg:hidden items-center gap-1 rounded-full border border-white/12 bg-black/35 px-2.5 py-1.5 backdrop-blur-md"
-              role="tablist"
-              aria-label="Chọn phim nổi bật"
-            >
-              {slides.map((movie, index) => {
-                const active = index === safeActive;
-                return (
-                  <button
-                    key={movie.canonicalKey || movie.slug}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
-                    onClick={() => goTo(index)}
-                    className="inline-flex h-5 items-center justify-center px-1 cursor-pointer"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`block h-1.5 rounded-full transition-all duration-300 ${
-                        active ? 'w-6 bg-[var(--theme-accent)]' : 'w-1.5 bg-white/40 hover:bg-white/70'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Desktop thumbnail preview strip (lg+) */}
-            <div
-              className="hidden lg:flex items-center gap-2 rounded-2xl border border-white/14 bg-black/35 p-1.5 backdrop-blur-md"
+              className="flex items-center gap-1.5 rounded-2xl border border-white/14 bg-black/40 p-1.5 backdrop-blur-md"
               role="tablist"
               aria-label="Chọn phim nổi bật"
             >

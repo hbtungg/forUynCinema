@@ -1,25 +1,79 @@
+import { useId } from 'react';
 import Link from 'next/link';
 import { Star } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
 
 function RankNumeral({ rank }) {
+  const uid = useId().replace(/:/g, '');
   const isDoubleDigit = rank >= 10;
+  const xPos = isDoubleDigit ? '88' : '54';
+  const fontSize = isDoubleDigit ? '146' : '156';
+  const letterSpacing = isDoubleDigit ? '-12' : '0';
+  const fillId = `rank-glass-fill-${uid}`;
+  const rimId = `rank-glass-rim-${uid}`;
+  const sheenId = `rank-glass-sheen-${uid}`;
+
   return (
     <svg
       aria-hidden="true"
       viewBox={isDoubleDigit ? '0 0 184 150' : '0 0 112 150'}
       preserveAspectRatio="xMinYMax meet"
-      className={`rank-svg pointer-events-none select-none absolute left-0 bottom-0 z-0 h-[72%] w-auto overflow-visible ${
+      className={`rank-svg pointer-events-none select-none absolute left-0 bottom-0 z-0 h-[72%] w-auto overflow-visible motion-safe:transition-all motion-safe:duration-300 ${
         isDoubleDigit ? 'max-w-[60%]' : 'max-w-[48%]'
       }`}
     >
+      <defs>
+        {/* Translucent sculpted Liquid Glass body */}
+        <linearGradient id={fillId} x1="12%" y1="0%" x2="88%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.38" />
+          <stop offset="26%" stopColor="#dce8ff" stopOpacity="0.16" />
+          <stop offset="56%" stopColor="#ffffff" stopOpacity="0.06" />
+          <stop offset="84%" stopColor="#cfe0ff" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.28" />
+        </linearGradient>
+
+        {/* Specular glass rim highlight */}
+        <linearGradient id={rimId} x1="8%" y1="0%" x2="92%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+          <stop offset="32%" stopColor="#e8f0ff" stopOpacity="0.42" />
+          <stop offset="68%" stopColor="#ffffff" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.58" />
+        </linearGradient>
+
+        {/* Diagonal glass refraction sheen */}
+        <linearGradient id={sheenId} x1="0%" y1="0%" x2="85%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.26" />
+          <stop offset="22%" stopColor="#ffffff" stopOpacity="0.08" />
+          <stop offset="44%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="64%" stopColor="#ffffff" stopOpacity="0.14" />
+          <stop offset="78%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
+
+      {/* Base glass body + specular rim (overridden by Netflix theme CSS) */}
       <text
-        x={isDoubleDigit ? '88' : '54'}
+        x={xPos}
         y="142"
         textAnchor="middle"
-        fontSize={isDoubleDigit ? '146' : '156'}
-        letterSpacing={isDoubleDigit ? '-12' : '0'}
+        fontSize={fontSize}
+        letterSpacing={letterSpacing}
+        fill={`url(#${fillId})`}
+        stroke={`url(#${rimId})`}
         className="rank-svg-text"
+      >
+        {rank}
+      </text>
+
+      {/* Specular diagonal refraction sheen (Liquid Glass only) */}
+      <text
+        x={xPos}
+        y="142"
+        textAnchor="middle"
+        fontSize={fontSize}
+        letterSpacing={letterSpacing}
+        fill={`url(#${sheenId})`}
+        className="rank-svg-glass-layer"
       >
         {rank}
       </text>
@@ -84,7 +138,7 @@ export default function MovieCard({ movie, variant = 'poster', rank = null }) {
         prefetch={false}
         className={`block ${rankOffsetClass} ${isLandscape ? 'rounded-[var(--theme-radius-card)]' : 'rounded-[var(--theme-radius-poster)]'} after:absolute after:inset-0 after:z-20 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-[var(--theme-focus-ring)]`}
       >
-        <h3 className={`mt-2.5 break-words text-[14px] font-semibold leading-[1.35] text-white/95 transition-colors group-hover:text-white ${isLandscape ? 'truncate' : 'min-h-[2.375rem] line-clamp-2'}`}>
+        <h3 className={`mt-2.5 break-words text-sm font-semibold leading-[1.35] text-white/95 transition-colors group-hover:text-white ${isLandscape ? 'truncate' : 'min-h-[2.375rem] line-clamp-2'}`}>
           {movie.name}
         </h3>
         <div className="mt-1 flex min-h-4 items-center gap-2 text-xs leading-4 text-white/60">

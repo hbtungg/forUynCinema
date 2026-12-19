@@ -19,8 +19,8 @@ function takeItems(settled, limit = 12) {
 
 async function enrichHeroSlides(items) {
   if (!Array.isArray(items) || items.length === 0) return items;
-  const heroSlice = items.slice(0, 5);
-  const rest = items.slice(5);
+  const heroSlice = items.slice(0, 6);
+  const rest = items.slice(6);
   const settledDetails = await Promise.allSettled(
     heroSlice.map((movie) => getMovieDetail(movie.slug, movie.provider || null))
   );

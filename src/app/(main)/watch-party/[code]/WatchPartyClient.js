@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
+import { formatEpisodeLabel } from '@/lib/formatEpisode';
 import {
   ArrowLeft,
   Check,
@@ -140,20 +141,6 @@ function getDanmakuPrefsServerSnapshot() {
   return DEFAULT_DANMAKU_PREFS;
 }
 
-function formatEpisodeLabel(name) {
-  if (!name || name === 'Full' || name === 'FULL') return 'FULL';
-  const text = String(name).trim();
-  if (/^tập\s+/i.test(text)) {
-    return text.replace(/^tập\s*/i, 'Tập ');
-  }
-  if (/^ep\s*\d+/i.test(text)) {
-    return text.replace(/^ep\s*/i, 'Tập ');
-  }
-  if (/^\d+$/i.test(text)) {
-    return `Tập ${text}`;
-  }
-  return text.startsWith('Tập ') ? text : `Tập ${text}`;
-}
 const POLL_MAX_BACKOFF_MS = 20000;
 const POLL_TIMEOUT_MS = 5000;
 const HOST_HEARTBEAT_MS = 30000;
@@ -2097,7 +2084,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
               </h1>
               {epName && (
                 <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55 shrink-0">
-                  Tập {epName}
+                  {formatEpisodeLabel(epName)}
                 </span>
               )}
             </div>
@@ -2229,7 +2216,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             </h1>
             {epName && (
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55 shrink-0">
-                Tập {epName}
+                {formatEpisodeLabel(epName)}
               </span>
             )}
           </div>

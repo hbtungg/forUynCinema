@@ -56,7 +56,7 @@ export function ThemeSelect({
   const triggerStyle =
     theme === 'netflix'
       ? 'border border-white/15 bg-[#1f1f1f] text-white hover:bg-[#2a2a2a]'
-      : 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/16';
+      : 'glass-btn-surface text-white';
 
   return (
     <Select

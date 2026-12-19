@@ -12,6 +12,7 @@ import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import { combineAbortSignals } from '@/lib/abortSignal';
 import { LIMITED_FRAME_LIST, LIMITED_TITLE_LIST } from '@/lib/gamification';
+import { formatEpisodeLabel } from '@/lib/formatEpisode';
 
 function AdminUsersContent() {
   const searchParams = useSearchParams();
@@ -773,7 +774,7 @@ function AdminUsersContent() {
                 ) : selectedUserHistory && selectedUserHistory.length > 0 ? (
                   <div className="space-y-1.5 max-h-[220px] overflow-y-auto pr-1 custom-scrollbar">
                     {selectedUserHistory.map((hist, i) => {
-                      const epLabel = hist.movie?.episode === 'Full' ? 'FULL' : `Tập ${hist.movie?.episode || '??'}`;
+                      const epLabel = formatEpisodeLabel(hist.movie?.episode || '??');
                       return (
                         <div key={i} className="flex justify-between items-start gap-4 text-[11px] p-2.5 rounded-lg bg-white/[0.005] border border-white/[0.02] hover:bg-white/[0.01] hover:border-white/[0.04] transition-all">
                           <div className="flex flex-col min-w-0 gap-0.5">

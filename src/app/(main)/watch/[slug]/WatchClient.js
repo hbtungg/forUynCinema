@@ -11,9 +11,10 @@ import WatchMetadata from "@/components/watch/WatchMetadata";
 import WatchTabs from "@/components/watch/WatchTabs";
 import { authHref } from "@/lib/authNavigation";
 import { watchHref } from "@/lib/watchNavigation";
+import { formatEpisodeLabel } from "@/lib/formatEpisode";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
-import { Loader2, ArrowLeft, Users, SkipForward, X } from "lucide-react";
+import { Loader2, ArrowLeft, Users, SkipForward, X, HelpCircle, Share2 } from "lucide-react";
 import {
   ThemeActionButton as GlassActionButton,
   ThemeButton as GlassButton,
@@ -67,21 +68,6 @@ function getAutoNextSnapshot() {
 
 function getAutoNextServerSnapshot() {
   return true;
-}
-
-function formatEpisodeLabel(name) {
-  if (!name || name === "Full" || name === "FULL") return "FULL";
-  const text = String(name).trim();
-  if (/^tập\s+/i.test(text)) {
-    return text.replace(/^tập\s*/i, "Tập ");
-  }
-  if (/^ep\s*\d+/i.test(text)) {
-    return text.replace(/^ep\s*/i, "Tập ");
-  }
-  if (/^\d+$/i.test(text)) {
-    return `Tập ${text}`;
-  }
-  return text.startsWith("Tập ") ? text : `Tập ${text}`;
 }
 
 function chunkEpisodes(eps, size = 20) {
@@ -239,7 +225,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     const rawEp = String(currentEp?.name || '').trim();
     const isGenericSingle = currentEpisodes.length <= 1 && (!rawEp || /^(full|hd|vietsub|thuyết minh|thuyet minh)$/i.test(rawEp));
     if (rawEp && !isGenericSingle) {
-      const epLabel = /^(tập|tap|ep\.?|episode)\b/i.test(rawEp) ? rawEp : `Tập ${rawEp}`;
+      const epLabel = formatEpisodeLabel(rawEp);
       document.title = `${epLabel} · ${movie.name} - Uynflix`;
     } else {
       document.title = `Xem phim ${movie.name} - Uynflix`;
@@ -694,63 +680,100 @@ export default function WatchClient({ slug, initialDetail = null }) {
     </div>
   ) : null;
 
+  const handleShareClick = async () => {
+    if (typeof window === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Đã sao chép liên kết phim!");
+    } catch {
+      toast.error("Không thể tự động sao chép liên kết.");
+    }
+  };
+
+  const watchActions = (
+    <>
+      <GlassDialog open={partyDialogOpen} onOpenChange={setPartyDialogOpen}>
+        <GlassDialogTrigger asChild>
+          <GlassButton
+            size="sm"
+            material="clear"
+            icon={<Users strokeWidth={1.75} />}
+            iconPosition="start"
+          >
+            Xem chung
+          </GlassButton>
+        </GlassDialogTrigger>
+        <GlassDialogContent>
+          <GlassDialogTitle>Mở phòng Xem chung?</GlassDialogTitle>
+          <GlassDialogDescription>
+            Tạo phòng xem đồng bộ cho “{movie.name}”{epName ? ` (${formatEpisodeLabel(epName)})` : ""} tại đúng mốc thời gian bạn đang xem và tự động copy link mời gửi bạn bè.
+          </GlassDialogDescription>
+          <GlassDialogFooter>
+            <GlassDialogClose disabled={isCreatingParty}>Hủy</GlassDialogClose>
+            <GlassActionButton
+              size="lg"
+              material="tinted"
+              disabled={isCreatingParty}
+              pendingLabel="Đang tạo phòng"
+              successLabel="Đã tạo phòng"
+              errorLabel="Thử tạo lại"
+              resetAfter={0}
+              onAction={handleCreateWatchParty}
+              sweep={{
+                change: () => {
+                  setPartyDialogOpen(false);
+                  if (createdPartyPathRef.current) {
+                    router.push(createdPartyPathRef.current);
+                  }
+                },
+              }}
+              className="bg-white text-black"
+            >
+              Tạo phòng
+            </GlassActionButton>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
+
+      <GlassActionButton
+        size="sm"
+        material="clear"
+        pendingLabel="Đang chép"
+        successLabel="Đã chép"
+        resetAfter={2200}
+        onAction={handleShareClick}
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <Share2 className="size-3.5" aria-hidden="true" />
+          Chia sẻ
+        </span>
+      </GlassActionButton>
+    </>
+  );
+
   return (
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
-    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans antialiased pb-4 md:pb-6" style={{ fontFamily: "var(--font-main)" }}>
+    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans antialiased pb-8 md:pb-12" style={{ fontFamily: "var(--font-main)" }}>
 
-      {/* NÚT QUAY LẠI, XEM CHUNG & TIÊU ĐỀ PHIM (NẰM TRÊN GRID 2 CỘT ĐỂ PLAYER & ASIDE THẲNG ĐỈNH) */}
-      <div className="max-w-[1720px] mx-auto pt-2 pb-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />}>
-            <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết phim</Link>
-          </GlassButton>
-          <GlassDialog open={partyDialogOpen} onOpenChange={setPartyDialogOpen}>
-            <GlassDialogTrigger
-              size="md"
-              material="tinted"
-              icon={<Users strokeWidth={1.75} />}
-              iconPosition="start"
-              className="bg-white/14 text-white border border-white/15"
-            >
-              Xem chung
-            </GlassDialogTrigger>
-            <GlassDialogContent>
-              <GlassDialogTitle>Mở phòng Xem chung?</GlassDialogTitle>
-              <GlassDialogDescription>
-                Tạo phòng xem đồng bộ cho “{movie.name}”{epName ? ` (${epName})` : ""} tại đúng mốc thời gian bạn đang xem và tự động copy link mời gửi bạn bè.
-              </GlassDialogDescription>
-              <GlassDialogFooter>
-                <GlassDialogClose disabled={isCreatingParty}>Hủy</GlassDialogClose>
-                <GlassActionButton
-                  size="lg"
-                  material="tinted"
-                  disabled={isCreatingParty}
-                  pendingLabel="Đang tạo phòng"
-                  successLabel="Đã tạo phòng"
-                  errorLabel="Thử tạo lại"
-                  resetAfter={0}
-                  onAction={handleCreateWatchParty}
-                  sweep={{
-                    change: () => {
-                      setPartyDialogOpen(false);
-                      if (createdPartyPathRef.current) {
-                        router.push(createdPartyPathRef.current);
-                      }
-                    },
-                  }}
-                  className="bg-white text-black"
-                >
-                  Tạo phòng
-                </GlassActionButton>
-              </GlassDialogFooter>
-            </GlassDialogContent>
-          </GlassDialog>
+      {/* THANH TIÊU ĐỀ GỌN GÀNG TRÊN ĐỈNH (KHÔNG TRÙNG CỤM NÚT HEADER BÊN PHẢI) */}
+      <div className="max-w-[1720px] mx-auto pt-2 pb-4 flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
+        <GlassButton asChild size="sm" material="clear" icon={<ArrowLeft className="size-4" />} iconPosition="start">
+          <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết</Link>
+        </GlassButton>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+          <h1 className="break-words text-lg sm:text-xl md:text-2xl font-extrabold tracking-[-0.015em] text-white/95 leading-tight">
+            {movie.name}
+          </h1>
+          {epName && (
+            <span className="inline-flex items-center rounded-md bg-white/[0.08] border border-white/12 px-2.5 py-1 text-xs leading-none font-semibold text-white/85">
+              {formatEpisodeLabel(epName)}
+            </span>
+          )}
         </div>
-        <h1 className="break-words text-xl font-semibold md:text-2xl">{movie.name}</h1>
       </div>
 
       {/* KHUNG KHỐI CHÍNH TĂNG ĐỘ RỘNG CHUẨN ĐIỆN ẢNH (2 CỘT TỪ TABLET NGANG 1024px) */}
-      <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+      <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
 
         {/* KHỐI TRÁI: PLAYER CHÍNH VÀ METADATA TẬP PHIM */}
         <div className="min-w-0 w-full space-y-5">
@@ -793,6 +816,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
                   ? "Tự động chuyển tập chỉ hoạt động khi phát nguồn trực tiếp (HLS)"
                   : "Tự động chuyển sang tập tiếp theo khi xem hết tập"
               }
+              actions={watchActions}
             />
           </div>
           <WatchMetadata
@@ -801,16 +825,21 @@ export default function WatchClient({ slug, initialDetail = null }) {
             genre={genre}
             country={country}
           />
-          <details className="scroll-mt-20 rounded-xl border border-white/10 p-3 text-sm">
-            <summary className="cursor-pointer font-medium">Trợ giúp phát phim</summary>
-            <p className="mt-2 text-on-surface-variant">Nếu video không tải, kiểm tra kết nối rồi thử lại. Anh có thể chọn máy chủ khác trong Tập phim. Nếu máy chủ mới thiếu tập đang xem, danh sách sẽ mở tập đầu tiên của máy chủ đó.</p>
+          <details className="detail-glass-panel scroll-mt-20 rounded-2xl px-4 py-3 text-sm group">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-white/80 hover:text-white transition-colors">
+              <HelpCircle className="size-4 text-white/55 shrink-0" aria-hidden="true" />
+              <span>Trợ giúp phát phim</span>
+            </summary>
+            <p className="mt-2.5 pl-6 text-xs sm:text-sm leading-relaxed text-white/65">
+              Nếu video tải chậm hoặc bị lỗi, bạn có thể đổi giữa nguồn <strong>KKPhim</strong> / <strong>Nguồn C</strong> hoặc chọn máy chủ khác ở thanh điều khiển ngay dưới khung phát.
+            </p>
           </details>
 
           {movie?.slug && <MovieCommunity key={movie.slug} movieSlug={movie.slug} />}
         </div>
 
-        {/* KHỐI PHẢI: ASIDE PANEL MATTE DARK (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}
-        <aside className="watch-episode-controls w-full space-y-5 min-w-0 cinema-panel p-4 rounded-2xl lg:sticky lg:top-[calc(var(--header-clearance)+16px)]">
+        {/* KHỐI PHẢI: ASIDE PANEL KÍNH ĐEN TRUNG TÍNH (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}
+        <aside className="watch-episode-controls w-full space-y-5 min-w-0 detail-glass-panel p-4 rounded-2xl lg:sticky lg:top-[calc(var(--header-clearance)+16px)]">
           <div className="hidden lg:block">
             {isLg === true && (
               <WatchRightEpList
@@ -824,19 +853,22 @@ export default function WatchClient({ slug, initialDetail = null }) {
             )}
           </div>
 
-          {/* KHAY ĐỀ XUẤT LIÊN QUAN CHUẨN MOONLIGHT GOLD */}
-          <div className="lg:border-t lg:border-white/5 lg:pt-4">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-[#808080] px-1 mb-3">
-              Có thể bạn thích
-            </span>
+          {/* KHAY ĐỀ XUẤT LIÊN QUAN */}
+          <div className="lg:border-t lg:border-white/[0.08] lg:pt-4">
+            <div className="flex items-center gap-2 mb-3 px-0.5">
+              <span aria-hidden="true" className="section-heading-accent h-4 w-[3px] shrink-0 rounded-full" />
+              <h2 className="text-sm font-bold tracking-tight text-white/95">
+                Có thể bạn thích
+              </h2>
+            </div>
             {relatedMovies?.length ? (
               <RelatedMovies key={`sb-${slug}`} initialMovies={relatedMovies} currentId={slug} isSidebarMode={true} />
             ) : relatedMovies === null ? (
-              <div className="flex items-center justify-center py-8 gap-2 text-[#808080] text-xs uppercase tracking-widest font-bold">
-                <Loader2 className="w-3.5 h-3.5 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />
+              <div className="flex items-center justify-center py-8 gap-2 text-white/55 text-xs font-medium">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>Đang tải đề xuất…</span>
               </div>
-            ) : <p className="text-sm text-on-surface-variant">Chưa có đề xuất.</p>}
+            ) : <p className="text-sm text-white/55">Chưa có đề xuất.</p>}
           </div>
         </aside>
 

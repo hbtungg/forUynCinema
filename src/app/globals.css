@@ -140,7 +140,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   :root { --app-header-height: 48px; }
 }
 .cinema-hero {
-  height: clamp(320px, 88vw, 430px);
+  height: clamp(430px, 92vw, 520px);
   width: 100%;
   margin: 0;
   border-radius: var(--theme-radius-shell);
@@ -153,7 +153,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 }
 @media (min-width: 768px) {
   .cinema-hero {
-    height: clamp(360px, 40vw, 520px);
+    height: clamp(480px, 50vw, 660px);
   }
   .cinema-hero-scrim {
     background: var(--theme-hero-scrim-desktop);
@@ -223,21 +223,39 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 }
 
 .rank-svg {
-  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.65));
+  filter:
+    drop-shadow(0 10px 18px rgb(0 0 0 / 0.72))
+    drop-shadow(0 1px 1px rgb(255 255 255 / 0.14));
 }
-.rank-svg-text {
+.group:hover .rank-svg {
+  filter:
+    drop-shadow(0 12px 22px rgb(0 0 0 / 0.78))
+    drop-shadow(0 0 12px rgb(255 255 255 / 0.18));
+}
+.rank-svg-text,
+.rank-svg-glass-layer {
   font-family: var(--theme-font-display);
   font-weight: 900;
-  fill: #17171c;
-  stroke: rgb(255 255 255 / 0.72);
-  stroke-width: 4.5px;
+}
+.rank-svg-text {
+  stroke-width: 2.8px;
   stroke-linejoin: round;
   paint-order: stroke fill;
+}
+.rank-svg-glass-layer {
+  stroke: none;
+  pointer-events: none;
+}
+:root[data-theme="netflix"] .rank-svg {
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.65));
 }
 :root[data-theme="netflix"] .rank-svg-text {
   fill: #0d0d0d;
   stroke: rgb(229 9 20 / 0.82);
   stroke-width: 5px;
+}
+:root[data-theme="netflix"] .rank-svg-glass-layer {
+  display: none;
 }
 .rank-poster-elevated {
   box-shadow: -10px 0 22px -4px rgb(0 0 0 / 0.85), 0 8px 20px rgb(0 0 0 / 0.45);
@@ -382,7 +400,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 html { scroll-padding-bottom: var(--app-dock-clearance); }
 @media (min-width: 768px) { html { scroll-padding-bottom: 12px; } }
 @media (max-width: 639px) {
-  .cinema-hero { height: clamp(270px, 84vw, 380px); }
+  .cinema-hero { height: clamp(380px, 108vw, 480px); }
 }
 
 /* Watch Party — Douyin-style Danmaku overlay (GPU-composited container-query flow). */
@@ -1000,7 +1018,18 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
     transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(0, 320px, 0);
+    transform: translate3d(0, 420px, 0);
+  }
+}
+@keyframes uyn-noel-fall-slow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, 170px, 0);
+  }
+  100% {
+    transform: translate3d(0, 340px, 0);
   }
 }
 .uyn-noel-snow {
@@ -1009,21 +1038,28 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   overflow: hidden;
   pointer-events: none;
   z-index: 25;
-  opacity: 0.72;
+  opacity: 0.68;
 }
-.uyn-noel-snow::before {
+.uyn-noel-snow::before,
+.uyn-noel-snow::after {
   content: '';
   position: absolute;
-  inset: -320px 0 0 0;
-  background-image:
-    radial-gradient(2.5px 2.5px at 30px 40px, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
-    radial-gradient(2px 2px at 120px 110px, rgba(224, 242, 254, 0.8) 50%, transparent 51%),
-    radial-gradient(3px 3px at 210px 190px, rgba(255, 255, 255, 0.75) 50%, transparent 51%);
-  background-size: 260px 320px, 220px 320px, 280px 320px;
   will-change: transform;
-  animation: uyn-noel-fall 14s linear infinite;
 }
-.uyn-noel-snow[data-paused="true"]::before {
+.uyn-noel-snow::before {
+  inset: -420px 0 0 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'%3E%3Cg fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(72 84) scale(0.52)' stroke-width='1.7' opacity='0.88'%3E%3Cpath d='M0-11V11M-9.5-5.5L9.5 5.5M-9.5 5.5L9.5-5.5'/%3E%3Cpath d='M-2.5-8L0-5.5L2.5-8M-2.5 8L0 5.5L2.5 8M-8.2-1.8L-4.8-2.8L-5.7-6.2M8.2 1.8L4.8 2.8L5.7 6.2M-5.7 6.2L-4.8 2.8L-8.2 1.8M5.7-6.2L4.8-2.8L8.2-1.8'/%3E%3C/g%3E%3Cg transform='translate(285 132) scale(0.44)' stroke='%23e0f2fe' stroke-width='1.7' opacity='0.78'%3E%3Cpolygon points='0,-5 4.3,-2.5 4.3,2.5 0,5 -4.3,2.5 -4.3,-2.5'/%3E%3Cpath d='M0-11V-5M0 5V11M-9.5-5.5L-4.3-2.5M4.3 2.5L9.5 5.5M-9.5 5.5L-4.3 2.5M4.3-2.5L9.5-5.5'/%3E%3C/g%3E%3Cg transform='translate(172 286) scale(0.48)' stroke-width='1.65' opacity='0.82'%3E%3Cpath d='M0-10V10M-10 0H10M-6.2-6.2L6.2 6.2M-6.2 6.2L6.2-6.2'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%23ffffff' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(356 340) scale(0.46)' stroke='%23e0f2fe' stroke-width='1.7' opacity='0.76'%3E%3Cpath d='M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5'/%3E%3Ccircle cx='0' cy='-10' r='1.4' fill='%23e0f2fe' stroke='none'/%3E%3Ccircle cx='0' cy='10' r='1.4' fill='%23e0f2fe' stroke='none'/%3E%3Ccircle cx='-8.7' cy='-5' r='1.4' fill='%23e0f2fe' stroke='none'/%3E%3Ccircle cx='8.7' cy='5' r='1.4' fill='%23e0f2fe' stroke='none'/%3E%3Ccircle cx='-8.7' cy='5' r='1.4' fill='%23e0f2fe' stroke='none'/%3E%3Ccircle cx='8.7' cy='-5' r='1.4' fill='%23e0f2fe' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: 420px 420px;
+  animation: uyn-noel-fall 16s linear infinite;
+}
+.uyn-noel-snow::after {
+  inset: -340px -24px 0 -24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340' viewBox='0 0 340 340'%3E%3Cg fill='none' stroke='%23e0f2fe' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(46 210) scale(0.36)' stroke-width='1.85' opacity='0.62'%3E%3Cpath d='M0-10V10M-8.7-5L8.7 5M-8.7 5L8.7-5'/%3E%3Cpath d='M-2.2-7L0-5L2.2-7M-2.2 7L0 5L2.2 7'/%3E%3C/g%3E%3Cg transform='translate(192 64) scale(0.32)' stroke='%23ffffff' stroke-width='1.85' opacity='0.65'%3E%3Cpath d='M0-9V9M-9 0H9M-5.5-5.5L5.5 5.5M-5.5 5.5L5.5-5.5'/%3E%3C/g%3E%3Cg transform='translate(284 252) scale(0.38)' stroke='%23ffffff' stroke-width='1.8' opacity='0.58'%3E%3Cpolygon points='0,-4.5 3.9,-2.2 3.9,2.2 0,4.5 -3.9,2.2 -3.9,-2.2'/%3E%3Cpath d='M0-9.5V-4.5M0 4.5V9.5M-8.2-4.8L-3.9-2.2M3.9 2.2L8.2 4.8M-8.2 4.8L-3.9 2.2M3.9-2.2L8.2-4.8'/%3E%3C/g%3E%3Cg transform='translate(124 304) scale(0.3)' stroke-width='1.9' opacity='0.55'%3E%3Cpath d='M0-9V9M-7.8-4.5L7.8 4.5M-7.8 4.5L7.8-4.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: 340px 340px;
+  animation: uyn-noel-fall-slow 24s linear infinite;
+}
+.uyn-noel-snow[data-paused="true"]::before,
+.uyn-noel-snow[data-paused="true"]::after {
   animation-play-state: paused;
 }
 
