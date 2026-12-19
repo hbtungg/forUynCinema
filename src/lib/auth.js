@@ -2,7 +2,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { getDb } from "@/lib/mongodb";
 import bcrypt from "bcryptjs";
 
-const SESSION_SYNC_INTERVAL_MS = 15 * 1000;
+const SESSION_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
 export function getAdminEmail() {

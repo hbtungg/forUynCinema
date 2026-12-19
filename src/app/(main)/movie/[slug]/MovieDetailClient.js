@@ -2,13 +2,13 @@
 
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useRouter } from 'next/navigation';
 import { Star, Play, Globe, CalendarDays, Film, Tv, History, ArrowLeft, Search, Layers } from 'lucide-react';
 import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from '@/lib/movies';
 import MovieCard from '@/components/MovieCard';
-import MovieCommunity from '@/components/MovieCommunity';
 import { stripHtmlToText } from '@/lib/sanitizeText';
 import MovieArtwork from '@/components/MovieArtwork';
 import {
@@ -16,6 +16,8 @@ import {
   ThemeInput as GlassInput,
   ThemeTabs as GlassTabs,
 } from '@/components/theme';
+
+const MovieCommunity = dynamic(() => import('@/components/MovieCommunity'), { ssr: false });
 
 const ITEMS_PER_RANGE = 40;
 

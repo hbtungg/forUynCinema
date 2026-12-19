@@ -36,7 +36,29 @@ export default function MovieCommunity({ movieSlug }) {
   const [draft, setDraft] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [profileTarget, setProfileTarget] = useState(null);
+  const [inView, setInView] = useState(false);
+  const sectionRef = useRef(null);
   const reactInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (inView) return undefined;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [inView, movieSlug]);
 
   const loadCommunity = useCallback(async (signal) => {
     if (!movieSlug) return;
@@ -59,11 +81,12 @@ export default function MovieCommunity({ movieSlug }) {
   }, [movieSlug]);
 
   useEffect(() => {
+    if (!inView) return undefined;
     const controller = new AbortController();
     setLoading(true);
     void loadCommunity(controller.signal);
     return () => controller.abort();
-  }, [loadCommunity]);
+  }, [inView, loadCommunity]);
 
   const handleReact = async (reactionId) => {
     if (status !== 'authenticated') {
@@ -141,7 +164,7 @@ export default function MovieCommunity({ movieSlug }) {
   if (!movieSlug) return null;
 
   return (
-    <section className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-6 space-y-5">
+    <section ref={sectionRef} className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-6 space-y-5">
       {/* Header + Quick Reactions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">

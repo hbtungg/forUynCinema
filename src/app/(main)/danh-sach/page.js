@@ -1,66 +1,48 @@
 import { Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
-import { getMovieList } from '@/lib/movies';
-import { countryLabels } from '@/lib/countryLabels';
 import DanhSachClient from './DanhSachClient';
 
-const CATEGORY_LABELS = {
-  'phim-moi-cap-nhat': 'Mới cập nhật',
-  'phim-le': 'Phim Lẻ',
-  'phim-bo': 'Phim Bộ',
-  'han-quoc': 'Phim Hàn Quốc',
-  'trung-quoc': 'Phim Trung Quốc',
-  'hanh-dong': 'Hành động',
-  'kinh-di': 'Kinh dị',
-  'tam-ly': 'Tâm lý',
-  'vien-tuong': 'Viễn tưởng',
-  'hinh-su': 'Hình sự',
-  'tinh-cam': 'Tình cảm',
-  'hoat-hinh': 'Hoạt hình',
-  'tai-lieu': 'Tài liệu',
+export const metadata = {
+  title: 'Danh mục phim',
+  description: 'Khám phá phim mới cập nhật, phim lẻ, phim bộ, hoạt hình và phim theo thể loại, quốc gia trên Uynflix.',
 };
 
-export async function generateMetadata({ searchParams }) {
-  const sParams = await searchParams;
-  const type = sParams?.type || 'phim-moi-cap-nhat';
-  const label = CATEGORY_LABELS[type] || (countryLabels[type] ? `Phim ${countryLabels[type]}` : 'Danh mục');
-  return {
-    title: label,
-  };
+function DanhSachSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Đang tải danh mục phim"
+      className="mx-auto w-full max-w-[1600px] flex flex-col items-center bg-transparent text-[#ffffff]"
+    >
+      <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-white/5 pb-8">
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <div className="h-3 w-32 rounded bg-surface-container animate-pulse" />
+            <div className="h-7 w-56 rounded bg-surface-container animate-pulse" />
+          </div>
+          <div className="h-11 w-40 rounded-xl bg-surface-container animate-pulse" />
+        </div>
+        <div className="h-10 w-full sm:w-56 rounded-xl bg-surface-container animate-pulse" />
+      </div>
+
+      <div className="mb-5 h-[70px] w-full rounded-xl border border-white/10 bg-surface-container/40 animate-pulse" />
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div key={i} aria-hidden="true" className="animate-pulse">
+            <div className="aspect-[2/3] rounded-xl bg-surface-container" />
+            <div className="mt-2 h-10 w-4/5 rounded bg-surface-container" />
+            <div className="mt-1 h-4 w-1/2 rounded bg-surface-container" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-export default async function DanhSachPage({ searchParams }) {
-  const sParams = await searchParams;
-  const currentCategory = sParams?.type || 'phim-moi-cap-nhat';
-  const parsedPage = Number(sParams?.page);
-  const currentPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-
-  let initialData = null;
-  try {
-    const result = await getMovieList(currentCategory, currentPage);
-    if (result && result.source !== 'empty' && result.items?.length) {
-      initialData = result;
-    }
-  } catch {
-    initialData = null;
-  }
-
+export default function DanhSachPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="w-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-6 h-6 border-2 border-[#e8e8e8]/20 border-t-[#e8e8e8] rounded-full animate-spin text-[#e8e8e8]" />
-          <span className="text-[9px] uppercase tracking-widest text-[#808080] font-bold">
-            Khởi tạo môi trường danh mục...
-          </span>
-        </div>
-      }
-    >
-      <DanhSachClient
-        initialCategory={currentCategory}
-        initialPage={currentPage}
-        initialData={initialData}
-      />
+    <Suspense fallback={<DanhSachSkeleton />}>
+      <DanhSachClient />
     </Suspense>
   );
 }

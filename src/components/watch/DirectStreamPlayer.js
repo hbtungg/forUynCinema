@@ -9,17 +9,29 @@ export default function DirectStreamPlayer({
   onError,
   onProgress,
   onBuffering,
+  onEnded,
+  autoPlay = false,
   resumeSeconds = 0,
   onVideoElement,
   onPlayStateChange,
 }) {
   const videoRef = useRef(null);
   const resumed = useRef(false);
+  const autoPlayAttemptedRef = useRef(false);
   const userSeekedRef = useRef(false);
   const applyingResumeSeekRef = useRef(false);
   const initialStartRef = useRef(Number.isFinite(resumeSeconds) && resumeSeconds > 0 ? resumeSeconds : -1);
   const reportError = useEffectEvent(onError);
   const reportVideoElement = useEffectEvent((el) => onVideoElement?.(el));
+
+  function tryAutoPlay(video) {
+    if (!autoPlay || !video || autoPlayAttemptedRef.current || !video.paused) return;
+    autoPlayAttemptedRef.current = true;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+  }
 
   useEffect(() => {
     reportVideoElement(videoRef.current);
@@ -116,17 +128,18 @@ export default function DirectStreamPlayer({
   }, [url]);
 
   return (
-    <video ref={videoRef} aria-label={title} className="bg-black" controls playsInline preload="metadata"
-      onLoadedMetadata={event => { resume(event.currentTarget); onReady(); }}
+    <video ref={videoRef} aria-label={title} className="bg-black" controls playsInline autoPlay={autoPlay} preload="metadata"
+      onLoadedMetadata={event => { resume(event.currentTarget); onReady(); tryAutoPlay(event.currentTarget); }}
       onPlay={event => {
         onPlayStateChange?.({ isPlaying: true, currentTime: event.currentTarget.currentTime, reason: 'play' });
       }}
       onPlaying={onReady}
-      onCanPlay={onReady}
+      onCanPlay={event => { onReady(); tryAutoPlay(event.currentTarget); }}
       onPause={event => {
         onReady();
         onPlayStateChange?.({ isPlaying: false, currentTime: event.currentTarget.currentTime, reason: 'pause' });
       }}
+      onEnded={() => onEnded?.()}
       onSeeked={event => {
         if (applyingResumeSeekRef.current) {
           applyingResumeSeekRef.current = false;

@@ -322,7 +322,7 @@ export default function HistoryPage() {
               </div>
 
               <GlassButton asChild size="md" material="tinted" className="bg-white text-black">
-                <Link href={watchHref({ slug: updatedMovies[0].slug, provider: updatedMovies[0].provider,
+                <Link prefetch={false} href={watchHref({ slug: updatedMovies[0].slug, provider: updatedMovies[0].provider,
                   episode: episodeUpdates[updatedMovies[0].slug].latestEpisodeName })}>
                   Xem tập mới nhất
                 </Link>
@@ -350,7 +350,7 @@ export default function HistoryPage() {
 
                 return (
                   <article key={item.slug} className="movie-card-cv group/card flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-2.5">
-                    <Link href={watchHref({ ...item, episode })}
+                    <Link href={watchHref({ ...item, episode })} prefetch={false}
                       className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-xl sm:grid-cols-1 sm:items-start">
                       <div className="aspect-video overflow-hidden rounded-xl bg-surface-container">
                         <MovieArtwork
@@ -372,7 +372,7 @@ export default function HistoryPage() {
 
                     <div className="mt-auto flex min-w-0 items-center justify-end gap-2 pt-2">
                       {update && (
-                        <Link href={watchHref({ slug: item.slug, episode: update.latestEpisodeName, provider: item.provider })}
+                        <Link href={watchHref({ slug: item.slug, episode: update.latestEpisodeName, provider: item.provider })} prefetch={false}
                           className="cinema-panel mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors">
                           <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
                           <span className="min-w-0 break-words">Tập mới · {getEpisodeLabel(update.latestEpisodeName)}</span>

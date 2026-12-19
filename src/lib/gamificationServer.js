@@ -17,7 +17,7 @@ import {
   getVietnamYesterdayKey,
 } from '@/lib/gamification';
 
-const MAX_WATCH_DELTA_PER_CALL = 60; // cap at 1 min per sync (client syncs every 30s)
+const MAX_WATCH_DELTA_PER_CALL = 150; // cap at 2.5 min per sync (client syncs every 90s)
 const MIN_WATCH_SYNC_INTERVAL_SEC = 10; // minimum server-side interval between credited syncs
 const FIRST_SYNC_MAX_DELTA_SEC = 45; // cap first sync after idle >= 3 min
 const MAX_DAILY_WATCH_SECONDS = 14 * 3600; // cap at 14h/day

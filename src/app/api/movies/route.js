@@ -28,7 +28,7 @@ function resolveCacheControl(path) {
   if (path.startsWith('films/search')) {
     return { revalidate: 120, header: 'public, s-maxage=120, stale-while-revalidate=300' };
   }
-  return { revalidate: 300, header: 'public, s-maxage=300, stale-while-revalidate=900' };
+  return { revalidate: 1800, header: 'public, s-maxage=1800, stale-while-revalidate=7200' };
 }
 
 export async function GET(request) {

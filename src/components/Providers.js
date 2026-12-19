@@ -8,9 +8,20 @@ import { DEFAULT_THEME } from "@/lib/theme";
 
 function NoelSnowOverlay() {
   const { noelEventEnabled, theme } = useTheme();
+  const [hidden, setHidden] = useState(false);
+  const active = noelEventEnabled && theme !== "wap-9x";
+
+  useEffect(() => {
+    if (!active || typeof document === "undefined") return undefined;
+    const sync = () => setHidden(document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [active]);
+
   // wap-9x already renders its own starry snowfall wallpaper.
-  if (!noelEventEnabled || theme === "wap-9x") return null;
-  return <div aria-hidden="true" className="uyn-noel-snow" />;
+  if (!active) return null;
+  return <div aria-hidden="true" data-paused={hidden ? "true" : undefined} className="uyn-noel-snow" />;
 }
 
 export default function Providers({ children, defaultTheme = DEFAULT_THEME, noelEventEnabled = false }) {

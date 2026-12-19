@@ -24,6 +24,9 @@ import {
   useTheme,
 } from '@/components/theme';
 
+const NOTIF_CACHE_TTL_MS = 10 * 60 * 1000;
+const NOTIF_CACHE_KEY_PREFIX = 'uyn_notifications_cache:';
+
 const HEADER_GLASS_OPTICS = {
   borderAlpha: 0.26,
   borderWidth: 0.95,
@@ -60,8 +63,70 @@ function Header() {
   const announcedNotifIdsRef = useRef(new Set());
   const notifInFlightRef = useRef(false);
 
-  const fetchNotifications = useCallback(async (signal) => {
+  const sessionEmail = session?.user?.email?.trim().toLowerCase() || '';
+  const notifCacheKey = sessionEmail ? `${NOTIF_CACHE_KEY_PREFIX}${sessionEmail}` : '';
+
+  const invalidateNotifCache = useCallback(() => {
+    if (!notifCacheKey) return;
+    try {
+      window.sessionStorage.removeItem(notifCacheKey);
+    } catch {}
+  }, [notifCacheKey]);
+
+  const applyNotificationsPayload = useCallback((data) => {
+    if (!data) return;
+    const list = Array.isArray(data.notifications) ? data.notifications : [];
+    setNotifications(list);
+    setUnreadCount(data.unreadCount || 0);
+    setNoelClaimedToday(Boolean(data.noelGiftClaimedToday));
+    if (data.userAvatar) {
+      setUserAvatar({
+        avatarUrl: data.userAvatar.avatarUrl || null,
+        equippedFrameId: data.userAvatar.equippedFrameId || null,
+      });
+    }
+
+    // Pop celebratory toast for any unread Limited title or avatar frame grants
+    const freshGrants = list.filter(
+      (n) =>
+        !n.read &&
+        (n.type === 'limited_title_granted' || n.type === 'limited_frame_granted') &&
+        !announcedNotifIdsRef.current.has(n.id)
+    );
+    if (freshGrants.length > 0) {
+      freshGrants.forEach((n) => announcedNotifIdsRef.current.add(n.id));
+      window.dispatchEvent(
+        new CustomEvent('uyn:achievement-unlocked', {
+          detail: freshGrants.map((n) => ({
+            kind: 'limited_title',
+            badgeHeading:
+              n.type === 'limited_frame_granted'
+                ? 'Quà tặng Khung Avatar Limited!'
+                : 'Quà tặng Danh Hiệu Limited!',
+            name: n.frameLabel || n.titleLabel || 'Quà tặng Limited',
+            description: n.message,
+            titleId: n.titleId || null,
+          })),
+        })
+      );
+      window.dispatchEvent(new Event('uyn:profile-updated'));
+    }
+  }, []);
+
+  const fetchNotifications = useCallback(async (signal, { force = false } = {}) => {
     if (status !== 'authenticated' || notifInFlightRef.current) return;
+    if (!force && notifCacheKey) {
+      try {
+        const raw = window.sessionStorage.getItem(notifCacheKey);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (cached && typeof cached.ts === 'number' && Date.now() - cached.ts < NOTIF_CACHE_TTL_MS && cached.data) {
+            applyNotificationsPayload(cached.data);
+            return;
+          }
+        }
+      } catch {}
+    }
     notifInFlightRef.current = true;
     try {
       const res = await fetch('/api/notifications', {
@@ -71,48 +136,18 @@ function Header() {
       if (!res.ok || signal?.aborted) return;
       const data = await res.json();
       if (signal?.aborted) return;
-      const list = Array.isArray(data.notifications) ? data.notifications : [];
-      setNotifications(list);
-      setUnreadCount(data.unreadCount || 0);
-      setNoelClaimedToday(Boolean(data.noelGiftClaimedToday));
-      if (data.userAvatar) {
-        setUserAvatar({
-          avatarUrl: data.userAvatar.avatarUrl || null,
-          equippedFrameId: data.userAvatar.equippedFrameId || null,
-        });
+      if (notifCacheKey) {
+        try {
+          window.sessionStorage.setItem(notifCacheKey, JSON.stringify({ ts: Date.now(), data }));
+        } catch {}
       }
-
-      // Pop celebratory toast for any unread Limited title or avatar frame grants
-      const freshGrants = list.filter(
-        (n) =>
-          !n.read &&
-          (n.type === 'limited_title_granted' || n.type === 'limited_frame_granted') &&
-          !announcedNotifIdsRef.current.has(n.id)
-      );
-      if (freshGrants.length > 0) {
-        freshGrants.forEach((n) => announcedNotifIdsRef.current.add(n.id));
-        window.dispatchEvent(
-          new CustomEvent('uyn:achievement-unlocked', {
-            detail: freshGrants.map((n) => ({
-              kind: 'limited_title',
-              badgeHeading:
-                n.type === 'limited_frame_granted'
-                  ? 'Quà tặng Khung Avatar Limited!'
-                  : 'Quà tặng Danh Hiệu Limited!',
-              name: n.frameLabel || n.titleLabel || 'Quà tặng Limited',
-              description: n.message,
-              titleId: n.titleId || null,
-            })),
-          })
-        );
-        window.dispatchEvent(new Event('uyn:profile-updated'));
-      }
+      applyNotificationsPayload(data);
     } catch {
       // Ignore transient network / abort errors
     } finally {
       notifInFlightRef.current = false;
     }
-  }, [status]);
+  }, [status, notifCacheKey, applyNotificationsPayload]);
 
   useEffect(() => {
     if (status !== 'authenticated') {
@@ -125,31 +160,27 @@ function Header() {
     const controller = new AbortController();
     void fetchNotifications(controller.signal);
     const handleProfileUpdated = () => {
-      void fetchNotifications(controller.signal);
+      invalidateNotifCache();
+      void fetchNotifications(controller.signal, { force: true });
     };
     window.addEventListener('uyn:profile-updated', handleProfileUpdated);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void fetchNotifications(controller.signal);
-      }
-    }, 120000);
     return () => {
       controller.abort();
       window.removeEventListener('uyn:profile-updated', handleProfileUpdated);
-      window.clearInterval(timer);
     };
-  }, [status, fetchNotifications]);
+  }, [status, fetchNotifications, invalidateNotifCache]);
 
   const handleMarkNotificationsRead = useCallback(async () => {
     if (unreadCount <= 0 || status !== 'authenticated') return;
     setUnreadCount(0);
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    invalidateNotifCache();
     try {
       await fetch('/api/notifications', { method: 'PATCH' });
     } catch {
       // Ignore
     }
-  }, [unreadCount, status]);
+  }, [unreadCount, status, invalidateNotifCache]);
 
   const handleDeleteNotification = useCallback(
     async (notifId) => {
@@ -158,6 +189,7 @@ function Header() {
       const next = previous.filter((n) => n.id !== notifId);
       setNotifications(next);
       setUnreadCount(next.filter((n) => !n.read).length);
+      invalidateNotifCache();
       try {
         const res = await fetch('/api/notifications', {
           method: 'DELETE',
@@ -171,7 +203,7 @@ function Header() {
         toast('Không thể xóa thông báo lúc này.');
       }
     },
-    [notifications, status]
+    [notifications, status, invalidateNotifCache]
   );
 
   const handleClearAllNotifications = useCallback(async () => {
@@ -179,6 +211,7 @@ function Header() {
     const previous = notifications;
     setNotifications([]);
     setUnreadCount(0);
+    invalidateNotifCache();
     try {
       const res = await fetch('/api/notifications', {
         method: 'DELETE',
@@ -192,7 +225,7 @@ function Header() {
       setUnreadCount(previous.filter((n) => !n.read).length);
       toast('Không thể xóa tất cả thông báo lúc này.');
     }
-  }, [notifications, status]);
+  }, [notifications, status, invalidateNotifCache]);
 
   const handleClaimNoelGift = useCallback(async () => {
     if (claimingNoel) return;
@@ -293,7 +326,10 @@ function Header() {
           <GlassDropdownMenu
             tempo="quick"
             onOpenChange={(open) => {
-              if (open) handleMarkNotificationsRead();
+              if (open) {
+                void fetchNotifications(undefined, { force: true });
+                handleMarkNotificationsRead();
+              }
             }}
           >
             <GlassDropdownMenuTrigger

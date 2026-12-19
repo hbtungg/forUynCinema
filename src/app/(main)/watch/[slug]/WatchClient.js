@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, useMemo, useEffectEvent } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, useEffectEvent, useSyncExternalStore } from "react";
 import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import RelatedMovies from "@/components/RelatedMovies";
+import dynamic from "next/dynamic";
 import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from "@/lib/movies";
 import WatchPlayer from "@/components/watch/WatchPlayer";
 import WatchMetadata from "@/components/watch/WatchMetadata";
@@ -13,9 +13,56 @@ import { authHref } from "@/lib/authNavigation";
 import { watchHref } from "@/lib/watchNavigation";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
-import MovieCommunity from "@/components/MovieCommunity";
-import { Loader2, ArrowLeft, Users } from "lucide-react";
+import { Loader2, ArrowLeft, Users, SkipForward, X } from "lucide-react";
 import { ThemeButton as GlassButton, toast } from "@/components/theme";
+
+const RelatedMovies = dynamic(() => import("@/components/RelatedMovies"), { ssr: false });
+const MovieCommunity = dynamic(() => import("@/components/MovieCommunity"), { ssr: false });
+
+const AUTO_NEXT_STORAGE_KEY = "uynflix:autoNextEpisode";
+const AUTO_NEXT_CHANGE_EVENT = "uyn:auto-next-change";
+const AUTO_NEXT_COUNTDOWN_SECONDS = 5;
+
+function subscribeAutoNext(callback) {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event) => {
+    if (!event.key || event.key === AUTO_NEXT_STORAGE_KEY) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(AUTO_NEXT_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(AUTO_NEXT_CHANGE_EVENT, callback);
+  };
+}
+
+function getAutoNextSnapshot() {
+  try {
+    const saved = window.localStorage.getItem(AUTO_NEXT_STORAGE_KEY);
+    return saved !== "0" && saved !== "false";
+  } catch {
+    return true;
+  }
+}
+
+function getAutoNextServerSnapshot() {
+  return true;
+}
+
+function formatEpisodeLabel(name) {
+  if (!name || name === "Full" || name === "FULL") return "FULL";
+  const text = String(name).trim();
+  if (/^tập\s+/i.test(text)) {
+    return text.replace(/^tập\s*/i, "Tập ");
+  }
+  if (/^ep\s*\d+/i.test(text)) {
+    return text.replace(/^ep\s*/i, "Tập ");
+  }
+  if (/^\d+$/i.test(text)) {
+    return `Tập ${text}`;
+  }
+  return text.startsWith("Tập ") ? text : `Tập ${text}`;
+}
 
 function chunkEpisodes(eps, size = 20) {
   const out = [];
@@ -113,6 +160,10 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const accountEmail = session?.user?.email;
   const [retry, setRetry] = useState(0);
   const [isCreatingParty, setIsCreatingParty] = useState(false);
+  const autoNext = useSyncExternalStore(subscribeAutoNext, getAutoNextSnapshot, getAutoNextServerSnapshot);
+  const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
+  const [nextCountdownState, setNextCountdownState] = useState(null);
+  const [playerMode, setPlayerMode] = useState("hls");
 
   const handleProgress = useCallback((progress) => {
     const pos = Number(progress?.positionSeconds);
@@ -140,6 +191,12 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const currentEpisodes = useMemo(() => servers[selectedServer]?.items || [], [servers, selectedServer]);
   const episodeChunks = useMemo(() => chunkEpisodes(currentEpisodes, 20), [currentEpisodes]);
   const currentEp = useMemo(() => currentEpisodes[selectedEpisode] || null, [currentEpisodes, selectedEpisode]);
+  const nextEpisode = useMemo(() => currentEpisodes[selectedEpisode + 1] || null, [currentEpisodes, selectedEpisode]);
+  const currentEpKey = `${slug}|${selectedServer}|${selectedEpisode}`;
+  const nextCountdown =
+    autoNext && nextEpisode && nextCountdownState?.key === currentEpKey
+      ? nextCountdownState.seconds
+      : null;
 
   useEffect(() => {
     if (!accountEmail || !slug || !movie) return;
@@ -373,7 +430,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     clearInterval(historyTimerRef.current);
     historyTimerRef.current = setInterval(() => {
       if (document.visibilityState === "visible") persistProgress(false);
-    }, 30000);
+    }, 90000);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", flushIfProgressed);
 
@@ -385,19 +442,73 @@ export default function WatchClient({ slug, initialDetail = null }) {
     };
   }, [movie, slug, selectedEpisode, selectedServer, currentEp, accountEmail, servers]);
 
-  const handleEpisodeChange = useCallback((index, epName) => {
+  const handleEpisodeChange = useCallback((index, epName, options = {}) => {
     if (index === selectedEpisode) return;
+    setNextCountdownState(null);
+    setShouldAutoPlay(Boolean(options.autoPlay));
     setSelectedEpisode(index);
     setActiveChunk(Math.floor(index / 20));
     router.replace(watchHref({ slug, episode: epName, provider: movie?.provider, serverIndex: selectedServer,
       serverName: servers[selectedServer]?.server_name }), { scroll: false });
-    playerRef.current?.scrollIntoView({ block: "start" });
+    if (options.scroll !== false) {
+      playerRef.current?.scrollIntoView({ block: "start" });
+    }
   }, [selectedEpisode, router, slug, movie?.provider, selectedServer, servers]);
+
+  const handleToggleAutoNext = useCallback(() => {
+    const next = !autoNext;
+    try {
+      window.localStorage.setItem(AUTO_NEXT_STORAGE_KEY, next ? "1" : "0");
+    } catch {}
+    window.dispatchEvent(new Event(AUTO_NEXT_CHANGE_EVENT));
+    if (!next) setNextCountdownState(null);
+    toast(next ? "Đã bật tự động chuyển tập" : "Đã tắt tự động chuyển tập");
+  }, [autoNext]);
+
+  const handleAdvanceToNextEpisode = useCallback(() => {
+    if (!nextEpisode) {
+      setNextCountdownState(null);
+      return;
+    }
+    const nextIndex = selectedEpisode + 1;
+    handleEpisodeChange(nextIndex, nextEpisode.name, { autoPlay: true, scroll: false });
+  }, [nextEpisode, selectedEpisode, handleEpisodeChange]);
+
+  const handleVideoEnded = useCallback(() => {
+    if (!autoNext || !nextEpisode) return;
+    setNextCountdownState({ key: currentEpKey, seconds: AUTO_NEXT_COUNTDOWN_SECONDS });
+  }, [autoNext, nextEpisode, currentEpKey]);
+
+  const handlePlayStateChange = useCallback((state) => {
+    if (state?.reason === "play" || state?.reason === "seek") {
+      setNextCountdownState(null);
+    }
+  }, []);
+
+  const handleCancelAutoNext = useCallback(() => {
+    setNextCountdownState(null);
+  }, []);
+
+  useEffect(() => {
+    if (nextCountdown === null) return;
+    const timer = setTimeout(() => {
+      if (nextCountdown <= 1) {
+        handleAdvanceToNextEpisode();
+      } else {
+        setNextCountdownState((prev) =>
+          prev && prev.key === currentEpKey ? { ...prev, seconds: prev.seconds - 1 } : null
+        );
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [nextCountdown, currentEpKey, handleAdvanceToNextEpisode]);
 
   const handleServerChange = useCallback((index) => {
     if (index === selectedServer) return;
     const server = servers[index];
     if (!server?.items.length) return;
+    setNextCountdownState(null);
+    setShouldAutoPlay(false);
     const match = findEpisodeIndex(server.items, currentEp?.name);
     const episodeIndex = Math.max(0, match);
     setSelectedServer(index);
@@ -499,6 +610,61 @@ export default function WatchClient({ slug, initialDetail = null }) {
       ) || 0
     : 0;
 
+  const nextEpisodeLabel = nextEpisode ? formatEpisodeLabel(nextEpisode.name) : "";
+  const autoNextOverlay = nextCountdown !== null && nextEpisode ? (
+    <div className="pointer-events-none absolute inset-0 z-20 flex items-end justify-end p-3 sm:p-5 bg-gradient-to-t from-black/75 via-black/20 to-transparent">
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-auto w-full max-w-[320px] overflow-hidden rounded-2xl border border-white/15 bg-black/85 p-3.5 sm:p-4 text-white shadow-2xl backdrop-blur-md"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+              Tập tiếp theo sau {nextCountdown}s
+            </p>
+            <p className="mt-1 truncate text-sm font-bold text-white">
+              {nextEpisodeLabel} · {movie.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCancelAutoNext}
+            aria-label="Hủy tự động chuyển tập"
+            className="shrink-0 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15">
+          <div
+            className="h-full rounded-full bg-white transition-all duration-1000 ease-linear"
+            style={{ width: `${Math.max(0, Math.min(100, (nextCountdown / AUTO_NEXT_COUNTDOWN_SECONDS) * 100))}%` }}
+          />
+        </div>
+
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAdvanceToNextEpisode}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
+          >
+            <SkipForward className="size-3.5" />
+            <span>Phát ngay</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCancelAutoNext}
+            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+          >
+            Hủy
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   return (
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
     <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans antialiased pb-4 md:pb-6" style={{ fontFamily: "var(--font-main)" }}>
@@ -535,6 +701,11 @@ export default function WatchClient({ slug, initialDetail = null }) {
               epName={epName}
               loginHref={loginHref}
               onProgress={handleProgress}
+              onEnded={handleVideoEnded}
+              autoPlay={shouldAutoPlay}
+              onPlayStateChange={handlePlayStateChange}
+              onModeChange={setPlayerMode}
+              overlay={autoNextOverlay}
               resumeSeconds={resumeSeconds}
             />
           </div>
@@ -554,6 +725,14 @@ export default function WatchClient({ slug, initialDetail = null }) {
               selectedProvider={selectedProvider}
               activeProvider={movie.provider}
               setSelectedProvider={setSelectedProvider}
+              autoNext={autoNext}
+              onToggleAutoNext={handleToggleAutoNext}
+              showAutoNext={currentEpisodes.length > 1}
+              autoNextHint={
+                playerMode === "embed"
+                  ? "Tự động chuyển tập chỉ hoạt động khi phát nguồn trực tiếp (HLS)"
+                  : "Tự động chuyển sang tập tiếp theo khi xem hết tập"
+              }
             />
           </div>
           <WatchMetadata

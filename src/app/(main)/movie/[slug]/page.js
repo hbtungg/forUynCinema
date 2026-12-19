@@ -2,7 +2,7 @@ import { cache } from 'react';
 import MovieDetailClient from './MovieDetailClient';
 import { getMovieDetail } from '@/lib/movies';
 
-export const revalidate = 600;
+export const revalidate = 3600;
 
 const fetchMovieDetail = cache(async (slug) => {
   try {

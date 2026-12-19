@@ -3,8 +3,18 @@
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 
-// Đặt khoảng cách gửi nhịp đập 60 giây để tiết kiệm Vercel Invocations & Atlas M0 ops
-const HEARTBEAT_INTERVAL = 60 * 1000;
+// Đặt khoảng cách gửi nhịp đập 4 phút để tiết kiệm Vercel Invocations & Atlas M0 ops
+const HEARTBEAT_INTERVAL = 240 * 1000;
+const VISIBILITY_COOLDOWN_MS = 60 * 1000;
+const STREAK_DATE_STORAGE_PREFIX = "uyn_streak_date:";
+
+function getVietnamDateKey() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+  } catch {
+    return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+}
 
 export default function PresenceHeartbeat() {
   const { data: session, status } = useSession();
@@ -13,9 +23,29 @@ export default function PresenceHeartbeat() {
   useEffect(() => {
     if (status !== "authenticated" || !userEmail) return;
 
+    const streakStorageKey = `${STREAK_DATE_STORAGE_PREFIX}${userEmail.trim().toLowerCase()}`;
     let inFlight = false;
+    let lastVisibilitySentAt = 0;
+
+    const hasRecordedStreakToday = () => {
+      try {
+        return window.sessionStorage.getItem(streakStorageKey) === getVietnamDateKey();
+      } catch {
+        return false;
+      }
+    };
+
+    const markStreakRecordedToday = () => {
+      try {
+        window.sessionStorage.setItem(streakStorageKey, getVietnamDateKey());
+      } catch {}
+    };
+
     const updatePresence = (nextStatus = "online", useBeacon = false) => {
-      const payload = JSON.stringify({ status: nextStatus });
+      const skipStreak = nextStatus === "online" && hasRecordedStreakToday();
+      const payload = JSON.stringify(
+        skipStreak ? { status: nextStatus, skipStreak: true } : { status: nextStatus }
+      );
 
       // Ưu tiên dùng sendBeacon khi đóng tab để đẩy request đi bất tử
       if (useBeacon && typeof navigator !== "undefined" && navigator.sendBeacon) {
@@ -39,6 +69,9 @@ export default function PresenceHeartbeat() {
         .then((res) => (res.ok ? res.json().catch(() => null) : null))
         .then((data) => {
           if (!data) return;
+          if (nextStatus === "online" && data.success) {
+            markStreakRecordedToday();
+          }
           if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
             window.dispatchEvent(
               new CustomEvent("uyn:achievement-unlocked", { detail: data.newlyUnlocked })
@@ -65,8 +98,11 @@ export default function PresenceHeartbeat() {
       }
     }, HEARTBEAT_INTERVAL);
 
-    // Xử lý thông minh: Ẩn tab phát báo offline lập tức, mở tab báo online tức thì
+    // Cooldown 60s cho visibilitychange để tránh spam request khi chuyển tab liên tục
     const handleVisibilityChange = () => {
+      const now = Date.now();
+      if (now - lastVisibilitySentAt < VISIBILITY_COOLDOWN_MS) return;
+      lastVisibilitySentAt = now;
       if (document.visibilityState === "visible") {
         updatePresence("online");
       } else {

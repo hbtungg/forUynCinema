@@ -166,7 +166,7 @@ async function safeFetchJson(url, options = {}) {
   const { signal, cleanup } = combineAbortSignals(externalSignal, controller.signal);
   const serverCacheOptions =
     typeof window === "undefined" && !fetchOptions.cache
-      ? { next: fetchOptions.next ?? { revalidate: 300 } }
+      ? { next: fetchOptions.next ?? { revalidate: 1800 } }
       : {};
   try {
     const res = await fetch(url, {

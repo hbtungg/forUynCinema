@@ -15,7 +15,7 @@ const retroFont = Chakra_Petch({
 
 const retroMonoFont = JetBrains_Mono({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600", "700"],
   variable: "--font-retro-mono",
   display: "swap",
 });

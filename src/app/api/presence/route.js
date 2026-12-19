@@ -7,8 +7,8 @@ import { NextResponse } from "next/server";
 
 export const maxDuration = 10;
 
-// 🚀 NÂNG LÊN 60 GIÂY: Bù trừ độ trễ mạng, tránh hiện tượng Blink trạng thái
-const ONLINE_TTL_MS = 60 * 1000;
+// Nâng lên 5.5 phút tương ứng nhịp heartbeat 4 phút (+90s bù timer bị bóp ở tab nền)
+const ONLINE_TTL_MS = 330 * 1000;
 
 export async function GET(req) {
   try {
@@ -62,7 +62,8 @@ export async function POST(req) {
     const db = await getDb();
 
     if (isOnline) {
-      const throttleCutoff = new Date(now.getTime() - 40000);
+      const throttleCutoff = new Date(now.getTime() - 120000);
+      const skipStreak = body?.skipStreak === true;
       const [result, streakResult] = await Promise.all([
         db.collection("users").updateOne(
           {
@@ -80,10 +81,12 @@ export async function POST(req) {
             },
           }
         ),
-        recordDailyVisitStreak(db, userEmail, now).catch((err) => {
-          console.error("[presence] visit streak error:", err);
-          return { streakUpdated: false, newlyUnlocked: [] };
-        }),
+        skipStreak
+          ? Promise.resolve({ streakUpdated: false, newlyUnlocked: [] })
+          : recordDailyVisitStreak(db, userEmail, now).catch((err) => {
+              console.error("[presence] visit streak error:", err);
+              return { streakUpdated: false, newlyUnlocked: [] };
+            }),
       ]);
 
       if (result.matchedCount === 0 && !streakResult?.streakUpdated) {

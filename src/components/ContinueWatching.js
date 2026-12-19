@@ -141,6 +141,7 @@ export default function ContinueWatching() {
               {/* CARD KHUNG HÌNH PHIM */}
               <Link
                 href={watchHref(item)}
+                prefetch={false}
                 className="block relative aspect-video rounded-2xl overflow-hidden bg-surface-container"
               >
                 <MovieArtwork

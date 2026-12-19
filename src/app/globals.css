@@ -892,27 +892,37 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-gold-shimmer 2.8s linear infinite;
 }
 
-/* Global Christmas Event Snowfall (pointer-events: none, lightweight GPU CSS) */
+/* Global Christmas Event Snowfall (pointer-events: none, GPU-composited translate3d) */
 @keyframes uyn-noel-fall {
   0% {
-    background-position: 0 0, 50px 30px, 20px 80px;
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    background-position: 0 320px, 50px 350px, 20px 260px;
+    transform: translate3d(0, 320px, 0);
   }
 }
 .uyn-noel-snow {
   position: fixed;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
   z-index: 25;
   opacity: 0.72;
+}
+.uyn-noel-snow::before {
+  content: '';
+  position: absolute;
+  inset: -320px 0 0 0;
   background-image:
     radial-gradient(2.5px 2.5px at 30px 40px, rgba(255, 255, 255, 0.9) 50%, transparent 51%),
     radial-gradient(2px 2px at 120px 110px, rgba(224, 242, 254, 0.8) 50%, transparent 51%),
     radial-gradient(3px 3px at 210px 190px, rgba(255, 255, 255, 0.75) 50%, transparent 51%);
-  background-size: 260px 320px, 220px 320px, 280px 180px;
+  background-size: 260px 320px, 220px 320px, 280px 320px;
+  will-change: transform;
   animation: uyn-noel-fall 14s linear infinite;
+}
+.uyn-noel-snow[data-paused="true"]::before {
+  animation-play-state: paused;
 }
 
 /* ========================================================================= */

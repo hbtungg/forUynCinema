@@ -21,6 +21,7 @@ let glassRefreshFrame = 0;
 
 function refreshGlassChrome() {
   if (typeof document === 'undefined' || glassRefreshFrame) return;
+  if (document.documentElement.dataset.theme !== 'liquid-glass') return;
   if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) return;
   glassRefreshFrame = requestAnimationFrame(() => {
     glassRefreshFrame = 0;

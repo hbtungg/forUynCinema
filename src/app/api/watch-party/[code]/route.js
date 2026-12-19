@@ -19,7 +19,7 @@ import {
 export const maxDuration = 10;
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
-const PARTICIPANT_HEARTBEAT_INTERVAL_MS = 15 * 1000;
+const PARTICIPANT_HEARTBEAT_INTERVAL_MS = 45 * 1000;
 const ROOM_PROJECTION = {
   _id: 0,
   roomCode: 1,
@@ -121,14 +121,18 @@ export async function GET(req, { params }) {
 
     let heartbeatPromise = Promise.resolve();
     if (needsHeartbeatWrite) {
-      const userColorDoc = await db.collection('users').findOne(
-        { email: user.email },
-        { projection: { 'gamification.equippedNameColorId': 1 } }
-      );
+      let nameColorId = existingParticipant?.nameColorId ?? null;
+      if (!existingParticipant) {
+        const userColorDoc = await db.collection('users').findOne(
+          { email: user.email },
+          { projection: { 'gamification.equippedNameColorId': 1 } }
+        );
+        nameColorId = userColorDoc?.gamification?.equippedNameColorId || null;
+      }
       const updatedParticipant = {
         id: user.id,
         name: user.name,
-        nameColorId: userColorDoc?.gamification?.equippedNameColorId || null,
+        nameColorId,
         lastSeenAt: now,
       };
       room.participants = {

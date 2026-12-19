@@ -38,8 +38,10 @@ const nextConfig = {
     ];
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
-    minimumCacheTTL: 86400,
+    formats: ['image/webp'],
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 828, 1080, 1280, 1600],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       { protocol: 'https', hostname: 'phim.nguonc.com', port: '', pathname: '/**', search: '' },
       { protocol: 'https', hostname: 'phimimg.com', port: '', pathname: '/**', search: '' },

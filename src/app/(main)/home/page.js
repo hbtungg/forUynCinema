@@ -1,7 +1,7 @@
 import HomePageClient from './HomePageClient';
 import { getMovies, getMoviesByCountry, getMoviesByCategory } from '@/lib/movies';
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export const metadata = {
   title: 'Trang chủ',

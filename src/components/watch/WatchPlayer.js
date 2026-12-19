@@ -22,7 +22,7 @@ export function sanitizeEmbedUrl(rawUrl) {
   }
 }
 
-function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
+function Playback({ stream, embed, title, onProgress, onEnded, autoPlay = false, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const [mode, setMode] = useState(stream ? 'hls' : 'embed');
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState('loading');
@@ -78,6 +78,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
         </div>
       ) : mode === 'hls' ? (
         <DirectStreamPlayer key={attempt} url={source} title={title} resumeSeconds={resumeSeconds} onProgress={onProgress}
+          onEnded={onEnded} autoPlay={autoPlay}
           onReady={handleReady} onBuffering={handleBuffering} onError={fail}
           onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} />
       ) : (
@@ -106,7 +107,7 @@ function Playback({ stream, embed, title, onProgress, resumeSeconds, overlay, on
   );
 }
 
-function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
+function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, onEnded, autoPlay = false, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
   const { data: session, status } = useSession();
   const stream = currentEp?.m3u8 || currentEp?.link_m3u8 || '';
   const embedUrl = sanitizeEmbedUrl(currentEp?.embed);
@@ -131,7 +132,7 @@ function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, resumeSe
   }
 
   return <Playback key={JSON.stringify([stream, embed])} stream={stream} embed={embed} title={title}
-    onProgress={onProgress} resumeSeconds={resumeSeconds} overlay={overlay}
+    onProgress={onProgress} onEnded={onEnded} autoPlay={autoPlay} resumeSeconds={resumeSeconds} overlay={overlay}
     onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} onModeChange={onModeChange} frameRef={frameRef} />;
 }
 

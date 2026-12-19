@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import {
@@ -23,9 +23,11 @@ import {
   Power,
   RefreshCw,
   Send,
+  SkipForward,
   Timer,
   Users,
   Volume2,
+  X,
 } from 'lucide-react';
 import WatchPlayer from '@/components/watch/WatchPlayer';
 import WatchTabs from '@/components/watch/WatchTabs';
@@ -56,9 +58,103 @@ import { watchHref } from '@/lib/watchNavigation';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { combineAbortSignals } from '@/lib/abortSignal';
 
-const POLL_INTERVAL_MS = 3000;
-const POLL_IDLE_INTERVAL_MS = 5000;
-const POLL_MAX_BACKOFF_MS = 10000;
+const POLL_INTERVAL_MS = 5000;
+const POLL_IDLE_INTERVAL_MS = 12000;
+const POLL_BURST_INTERVAL_MS = 2500;
+const POLL_BURST_WINDOW_MS = 15000;
+const AUTO_NEXT_STORAGE_KEY = 'uynflix:autoNextEpisode';
+const AUTO_NEXT_CHANGE_EVENT = 'uyn:auto-next-change';
+const AUTO_NEXT_COUNTDOWN_SECONDS = 5;
+
+function subscribeAutoNext(callback) {
+  if (typeof window === 'undefined') return () => {};
+  const onStorage = (event) => {
+    if (!event.key || event.key === AUTO_NEXT_STORAGE_KEY) callback();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(AUTO_NEXT_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(AUTO_NEXT_CHANGE_EVENT, callback);
+  };
+}
+
+function getAutoNextSnapshot() {
+  try {
+    const saved = window.localStorage.getItem(AUTO_NEXT_STORAGE_KEY);
+    return saved !== '0' && saved !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function getAutoNextServerSnapshot() {
+  return true;
+}
+
+const DANMAKU_PREFS_STORAGE_KEY = 'uyn_danmaku_prefs';
+const DANMAKU_PREFS_CHANGE_EVENT = 'uyn:danmaku-prefs-change';
+const DEFAULT_DANMAKU_PREFS = {
+  color: '#ffffff',
+  size: 'md',
+  mode: 'pill',
+  speed: 'normal',
+  opacity: 0.95,
+};
+let cachedDanmakuPrefsRaw = null;
+let cachedDanmakuPrefsValue = DEFAULT_DANMAKU_PREFS;
+
+function subscribeDanmakuPrefs(callback) {
+  if (typeof window === 'undefined') return () => {};
+  const onStorage = (event) => {
+    if (!event.key || event.key === DANMAKU_PREFS_STORAGE_KEY) callback();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(DANMAKU_PREFS_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(DANMAKU_PREFS_CHANGE_EVENT, callback);
+  };
+}
+
+function getDanmakuPrefsSnapshot() {
+  try {
+    const raw = window.localStorage.getItem(DANMAKU_PREFS_STORAGE_KEY);
+    if (raw === cachedDanmakuPrefsRaw) return cachedDanmakuPrefsValue;
+    cachedDanmakuPrefsRaw = raw;
+    if (!raw) {
+      cachedDanmakuPrefsValue = DEFAULT_DANMAKU_PREFS;
+      return cachedDanmakuPrefsValue;
+    }
+    const parsed = JSON.parse(raw);
+    cachedDanmakuPrefsValue = parsed && typeof parsed === 'object'
+      ? { ...DEFAULT_DANMAKU_PREFS, ...parsed }
+      : DEFAULT_DANMAKU_PREFS;
+    return cachedDanmakuPrefsValue;
+  } catch {
+    return DEFAULT_DANMAKU_PREFS;
+  }
+}
+
+function getDanmakuPrefsServerSnapshot() {
+  return DEFAULT_DANMAKU_PREFS;
+}
+
+function formatEpisodeLabel(name) {
+  if (!name || name === 'Full' || name === 'FULL') return 'FULL';
+  const text = String(name).trim();
+  if (/^tập\s+/i.test(text)) {
+    return text.replace(/^tập\s*/i, 'Tập ');
+  }
+  if (/^ep\s*\d+/i.test(text)) {
+    return text.replace(/^ep\s*/i, 'Tập ');
+  }
+  if (/^\d+$/i.test(text)) {
+    return `Tập ${text}`;
+  }
+  return text.startsWith('Tập ') ? text : `Tập ${text}`;
+}
+const POLL_MAX_BACKOFF_MS = 20000;
 const POLL_TIMEOUT_MS = 5000;
 const HOST_HEARTBEAT_MS = 9000;
 const HOST_PAUSE_DEBOUNCE_MS = 150;
@@ -67,6 +163,94 @@ const VIEWER_SYNC_OK_SEC = 0.35;
 const VIEWER_HARD_SEEK_SEC = 2.2;
 const MAX_CHAT_ITEMS = 120;
 const MAX_ACTIVE_DANMAKU = 36;
+
+const EmbedVirtualClock = memo(function EmbedVirtualClock({
+  playback,
+  hostIsPlaying,
+  active,
+  serverClockOffsetRef,
+}) {
+  const computeSec = useCallback(() => {
+    const base = Number(playback?.currentTime) || 0;
+    if (!hostIsPlaying) return Math.max(0, base);
+    const estNow = Date.now() + (serverClockOffsetRef?.current || 0);
+    const updatedMs = playback?.updatedAt ? new Date(playback.updatedAt).getTime() : estNow;
+    return Math.max(0, base + Math.max(0, (estNow - updatedMs) / 1000));
+  }, [playback?.currentTime, playback?.updatedAt, hostIsPlaying, serverClockOffsetRef]);
+
+  const [displaySec, setDisplaySec] = useState(computeSec);
+
+  useEffect(() => {
+    setDisplaySec(computeSec());
+    if (!active || !hostIsPlaying) return undefined;
+    const id = window.setInterval(() => {
+      if (!document.hidden) {
+        setDisplaySec(computeSec());
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [active, hostIsPlaying, computeSec]);
+
+  return <>{formatClockTime(displaySec)}</>;
+});
+
+const EmbedCountdownOverlay = memo(function EmbedCountdownOverlay({
+  countdownAt,
+  active,
+  serverClockOffsetRef,
+}) {
+  const countdownAtMs = countdownAt ? new Date(countdownAt).getTime() : 0;
+  const computeState = useCallback(() => {
+    if (!countdownAtMs) return { displayNumber: 0, showFlash: false };
+    const estNow = Date.now() + (serverClockOffsetRef?.current || 0);
+    const remainingMs = countdownAtMs - estNow;
+    return {
+      displayNumber: remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0,
+      showFlash: remainingMs <= 0 && remainingMs >= -1400,
+    };
+  }, [countdownAtMs, serverClockOffsetRef]);
+
+  const [state, setState] = useState(computeState);
+
+  useEffect(() => {
+    const initial = computeState();
+    setState(initial);
+    if (!active || !countdownAtMs || (!initial.displayNumber && !initial.showFlash)) return undefined;
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      const next = computeState();
+      setState(next);
+      if (!next.displayNumber && !next.showFlash) {
+        window.clearInterval(id);
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [active, countdownAtMs, computeState]);
+
+  if (!state.displayNumber && !state.showFlash) return null;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-4">
+      <div className="rounded-3xl border border-white/25 bg-black/75 px-7 py-5 text-center backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.7)]">
+        {state.displayNumber > 0 ? (
+          <>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+              Chuẩn bị bấm Play cùng phòng
+            </p>
+            <p className="mt-1 text-5xl sm:text-6xl font-bold tabular-nums text-white">
+              {state.displayNumber}
+            </p>
+          </>
+        ) : (
+          <div className="flex items-center gap-2.5 text-emerald-300">
+            <Play className="size-6 fill-current" aria-hidden="true" />
+            <span className="text-xl sm:text-2xl font-bold tracking-wide">BẤM PLAY NGAY!</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
 
 function chunkEpisodes(eps, size = 20) {
   const out = [];
@@ -297,35 +481,25 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const [unreadCount, setUnreadCount] = useState(0);
   const [danmakuItems, setDanmakuItems] = useState([]);
   const [danmakuEnabled, setDanmakuEnabled] = useState(true);
-  const [danmakuPrefs, setDanmakuPrefs] = useState({
-    color: '#ffffff',
-    size: 'md',
-    mode: 'pill',
-    speed: 'normal',
-    opacity: 0.95,
-  });
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem('uyn_danmaku_prefs');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') {
-          setDanmakuPrefs((prev) => ({ ...prev, ...parsed }));
-        }
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const danmakuPrefs = useSyncExternalStore(
+    subscribeDanmakuPrefs,
+    getDanmakuPrefsSnapshot,
+    getDanmakuPrefsServerSnapshot
+  );
 
   const handleDanmakuPrefsChange = useCallback((nextPrefs) => {
-    setDanmakuPrefs(nextPrefs);
+    const merged = nextPrefs && typeof nextPrefs === 'object'
+      ? { ...DEFAULT_DANMAKU_PREFS, ...nextPrefs }
+      : DEFAULT_DANMAKU_PREFS;
     try {
-      window.localStorage.setItem('uyn_danmaku_prefs', JSON.stringify(nextPrefs));
+      const serialized = JSON.stringify(merged);
+      cachedDanmakuPrefsRaw = serialized;
+      cachedDanmakuPrefsValue = merged;
+      window.localStorage.setItem(DANMAKU_PREFS_STORAGE_KEY, serialized);
     } catch {
-      // Ignore storage errors
+      cachedDanmakuPrefsValue = merged;
     }
+    window.dispatchEvent(new Event(DANMAKU_PREFS_CHANGE_EVENT));
   }, []);
   const [chatOpen, setChatOpen] = useState(true);
   const [fsChatOpen, setFsChatOpen] = useState(false);
@@ -340,7 +514,6 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const [isManualSyncing, setIsManualSyncing] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [embedClockInput, setEmbedClockInput] = useState('');
-  const [embedTickNow, setEmbedTickNow] = useState(() => Date.now());
 
   const playerFrameRef = useRef(null);
   const episodesSectionRef = useRef(null);
@@ -367,6 +540,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const danmakuEnabledRef = useRef(danmakuEnabled);
   const roomPlaybackRef = useRef(room?.playback || null);
   const pollIdleRef = useRef(false);
+  const pollBurstUntilRef = useRef(0);
   const pendingOptimisticRef = useRef([]);
   const myChatMetaRef = useRef({
     userTitleId: null,
@@ -375,8 +549,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     userAvatarUrl: null,
     isAdmin: false,
   });
-  const mountTimeRef = useRef(null);
-  if (mountTimeRef.current === null) mountTimeRef.current = Date.now();
+  const [mountTimeMs] = useState(() => Date.now());
   const wpHistoryRef = useRef({ lastSig: '', lastPos: null, accSec: 0 });
 
   useEffect(() => {
@@ -386,17 +559,6 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   useEffect(() => {
     danmakuEnabledRef.current = danmakuEnabled;
   }, [danmakuEnabled]);
-
-  // Lightweight 250ms UI ticker for Iframe Virtual Clock & 3-2-1 Sync Countdown (client-only, zero network; paused when hidden)
-  useEffect(() => {
-    if (playerMode !== 'embed' || roomStatus !== 'active') return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) {
-        setEmbedTickNow(Date.now() + serverClockOffsetRef.current);
-      }
-    }, 250);
-    return () => window.clearInterval(id);
-  }, [playerMode, roomStatus]);
 
   const isAsideChatLayout = useMediaQuery(
     '(min-width: 768px) and (max-width: 1023px) and (orientation: landscape), (min-width: 1024px)'
@@ -412,6 +574,15 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const currentEpisodes = useMemo(() => servers[selectedServer]?.items || [], [servers, selectedServer]);
   const episodeChunks = useMemo(() => chunkEpisodes(currentEpisodes, 20), [currentEpisodes]);
   const currentEp = useMemo(() => currentEpisodes[selectedEpisode] || null, [currentEpisodes, selectedEpisode]);
+  const nextEpisode = useMemo(() => currentEpisodes[selectedEpisode + 1] || null, [currentEpisodes, selectedEpisode]);
+  const autoNext = useSyncExternalStore(subscribeAutoNext, getAutoNextSnapshot, getAutoNextServerSnapshot);
+  const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
+  const [nextCountdownState, setNextCountdownState] = useState(null);
+  const currentEpKey = `${roomCode}|${selectedServer}|${selectedEpisode}`;
+  const nextCountdown =
+    isHost && roomStatus === 'active' && autoNext && nextEpisode && nextCountdownState?.key === currentEpKey
+      ? nextCountdownState.seconds
+      : null;
   const epName = currentEp?.name || room?.episodeSlug || '';
   const accountEmail = session?.user?.email || '';
   const loginHref = useMemo(() => authHref('/login', `/watch-party/${encodeURIComponent(roomCode)}`), [roomCode]);
@@ -568,7 +739,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     const sampleTimer = window.setInterval(sampleProgress, 1000);
     const saveTimer = window.setInterval(() => {
       if (document.visibilityState === 'visible') persistProgress(false);
-    }, 30000);
+    }, 90000);
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', flushProgress);
@@ -887,6 +1058,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   }, [roomCode]);
 
   const scheduleHostPatch = useCallback((payload, immediate = false, delayMs = HOST_SEEK_DEBOUNCE_MS) => {
+    pollBurstUntilRef.current = Date.now() + POLL_BURST_WINDOW_MS;
     pendingPatchRef.current = { ...(pendingPatchRef.current || {}), ...payload };
     if (patchTimerRef.current) {
       clearTimeout(patchTimerRef.current);
@@ -927,6 +1099,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       return;
     }
     const safeTime = Number.isFinite(currentTime) ? currentTime : (videoElRef.current?.currentTime || 0);
+    if (reason === 'play' || reason === 'seek') {
+      setNextCountdownState(null);
+    }
     if (reason === 'play') {
       scheduleHostPatch({ isPlaying: true, currentTime: safeTime }, true);
     } else if (reason === 'pause') {
@@ -1041,7 +1216,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       pollIdleRef.current = !isPlayingNow || !hostOnlineNow;
       const remoteSeq = Number(data.room.playback?.seq) || 0;
       const isStaleHostPoll = Boolean(data.room.isHost) && remoteSeq < hostSeqRef.current;
-      if (remoteSeq > hostSeqRef.current) hostSeqRef.current = remoteSeq;
+      if (remoteSeq > hostSeqRef.current) {
+        hostSeqRef.current = remoteSeq;
+        pollBurstUntilRef.current = Date.now() + POLL_BURST_WINDOW_MS;
+      }
       if (isStaleHostPoll) {
         setRoom((prev) =>
           prev
@@ -1128,6 +1306,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         if (newestTs) lastMessageAtRef.current = newestTs;
 
         if (fresh.length > 0) {
+          if (initializedMessagesRef.current) {
+            pollBurstUntilRef.current = Date.now() + POLL_BURST_WINDOW_MS;
+          }
           const matchedTempIds = new Map();
           const danmakuFresh = [];
           for (const msg of fresh) {
@@ -1190,7 +1371,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     const scheduleNext = () => {
       if (cancelled || document.hidden) return;
       clearTimer();
-      const baseInterval = pollIdleRef.current ? POLL_IDLE_INTERVAL_MS : POLL_INTERVAL_MS;
+      const isBurst = Date.now() < pollBurstUntilRef.current;
+      const baseInterval = isBurst
+        ? POLL_BURST_INTERVAL_MS
+        : (pollIdleRef.current ? POLL_IDLE_INTERVAL_MS : POLL_INTERVAL_MS);
       const delay = consecutiveFailures === 0
         ? baseInterval
         : Math.min(POLL_MAX_BACKOFF_MS, baseInterval * (2 ** consecutiveFailures));
@@ -1237,22 +1421,69 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   }, [sessionStatus, roomCode, roomStatus]);
 
   // Host episode & server handlers
-  const handleEpisodeChange = useCallback((index, nextEpName) => {
+  const handleEpisodeChange = useCallback((index, nextEpName, options = {}) => {
     if (!isHost || index === selectedEpisode) return;
+    const autoPlayNext = Boolean(options.autoPlay);
+    setNextCountdownState(null);
+    setShouldAutoPlay(autoPlayNext);
     setSelectedEpisode(index);
     setActiveChunk(Math.floor(index / 20));
     scheduleHostPatch({
       episodeSlug: nextEpName || currentEpisodes[index]?.slug || String(index + 1),
       serverName: servers[selectedServer]?.server_name || '',
       currentTime: 0,
-      isPlaying: false,
+      isPlaying: autoPlayNext,
     }, true);
   }, [isHost, selectedEpisode, scheduleHostPatch, currentEpisodes, servers, selectedServer]);
+
+  const handleToggleAutoNext = useCallback(() => {
+    const next = !autoNext;
+    try {
+      window.localStorage.setItem(AUTO_NEXT_STORAGE_KEY, next ? '1' : '0');
+    } catch {}
+    window.dispatchEvent(new Event(AUTO_NEXT_CHANGE_EVENT));
+    if (!next) setNextCountdownState(null);
+    toast(next ? 'Đã bật tự động chuyển tập cho phòng xem chung' : 'Đã tắt tự động chuyển tập');
+  }, [autoNext]);
+
+  const handleAdvanceToNextEpisode = useCallback(() => {
+    if (!isHost || !nextEpisode) {
+      setNextCountdownState(null);
+      return;
+    }
+    const nextIndex = selectedEpisode + 1;
+    handleEpisodeChange(nextIndex, nextEpisode.name, { autoPlay: true });
+  }, [isHost, nextEpisode, selectedEpisode, handleEpisodeChange]);
+
+  const handleVideoEnded = useCallback(() => {
+    if (!isHost || roomStatus !== 'active' || !autoNext || !nextEpisode) return;
+    setNextCountdownState({ key: currentEpKey, seconds: AUTO_NEXT_COUNTDOWN_SECONDS });
+  }, [isHost, roomStatus, autoNext, nextEpisode, currentEpKey]);
+
+  const handleCancelAutoNext = useCallback(() => {
+    setNextCountdownState(null);
+  }, []);
+
+  useEffect(() => {
+    if (nextCountdown === null) return;
+    const timer = setTimeout(() => {
+      if (nextCountdown <= 1) {
+        handleAdvanceToNextEpisode();
+      } else {
+        setNextCountdownState((prev) =>
+          prev && prev.key === currentEpKey ? { ...prev, seconds: prev.seconds - 1 } : null
+        );
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [nextCountdown, currentEpKey, handleAdvanceToNextEpisode]);
 
   const handleServerChange = useCallback((index) => {
     if (!isHost || index === selectedServer) return;
     const server = servers[index];
     if (!server?.items.length) return;
+    setNextCountdownState(null);
+    setShouldAutoPlay(false);
     const match = findEpisodeIndex(server.items, currentEp?.name);
     const episodeIndex = Math.max(0, match);
     setSelectedServer(index);
@@ -1304,6 +1535,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
 
     setIsSending(true);
     setSendError('');
+    pollBurstUntilRef.current = Date.now() + POLL_BURST_WINDOW_MS;
     try {
       const res = await fetch(`/api/watch-party/${encodeURIComponent(roomCode)}/messages`, {
         method: 'POST',
@@ -1553,27 +1785,24 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     if (!initialRoomMeta?.playback?.isPlaying || !initialRoomMeta?.playback?.updatedAt) return base;
     const updatedMs = new Date(initialRoomMeta.playback.updatedAt).getTime();
     if (!Number.isFinite(updatedMs)) return base;
-    const elapsedSec = Math.max(0, (mountTimeRef.current - updatedMs) / 1000);
+    const elapsedSec = Math.max(0, (mountTimeMs - updatedMs) / 1000);
     return base + elapsedSec;
   })();
 
-  // Virtual Watch Clock & 3-2-1 Countdown state for Iframe embed mode
-  const estServerNowMs = embedTickNow;
-  const countdownAtMs = room?.playback?.countdownAt ? new Date(room.playback.countdownAt).getTime() : 0;
-  const countdownRemainingMs = countdownAtMs ? countdownAtMs - estServerNowMs : -9999;
-  const countdownDisplayNumber = countdownRemainingMs > 0 ? Math.ceil(countdownRemainingMs / 1000) : 0;
-  const showPlayNowFlash = countdownAtMs > 0 && countdownRemainingMs <= 0 && countdownRemainingMs >= -1400;
-
-  const embedUpdatedAtMs = room?.playback?.updatedAt ? new Date(room.playback.updatedAt).getTime() : estServerNowMs;
-  const embedVirtualTimeSec = hostIsPlaying
-    ? Math.max(0, (Number(room?.playback?.currentTime) || 0) + Math.max(0, (estServerNowMs - embedUpdatedAtMs) / 1000))
-    : Math.max(0, Number(room?.playback?.currentTime) || 0);
+  // On-demand virtual clock calculation for embed host actions (avoids 250ms parent re-renders)
+  const getEmbedVirtualTimeSec = () => {
+    const base = Number(room?.playback?.currentTime) || 0;
+    if (!hostIsPlaying) return Math.max(0, base);
+    const estServerNowMs = Date.now() + serverClockOffsetRef.current;
+    const embedUpdatedAtMs = room?.playback?.updatedAt ? new Date(room.playback.updatedAt).getTime() : estServerNowMs;
+    return Math.max(0, base + Math.max(0, (estServerNowMs - embedUpdatedAtMs) / 1000));
+  };
 
   const handleEmbedCountdownPlay = () => {
     if (!isHost) return;
     sendHostPatch({
       isPlaying: true,
-      currentTime: Math.floor(embedVirtualTimeSec),
+      currentTime: Math.floor(getEmbedVirtualTimeSec()),
       countdownSec: 3.5,
     });
     toast('Đang đếm ngược 3-2-1 cho cả phòng cùng bấm Play!');
@@ -1583,14 +1812,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     if (!isHost) return;
     sendHostPatch({
       isPlaying: !hostIsPlaying,
-      currentTime: Math.floor(embedVirtualTimeSec),
+      currentTime: Math.floor(getEmbedVirtualTimeSec()),
       countdownSec: 0,
     });
   };
 
   const handleEmbedNudge = (deltaSec) => {
     if (!isHost) return;
-    const nextSec = Math.max(0, Math.floor(embedVirtualTimeSec + deltaSec));
+    const nextSec = Math.max(0, Math.floor(getEmbedVirtualTimeSec() + deltaSec));
     sendHostPatch({
       isPlaying: hostIsPlaying,
       currentTime: nextSec,
@@ -1631,26 +1860,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       />
 
       {/* 3-2-1 Synchronized Play Countdown Overlay for Iframe Embed Mode (never blocks clicking iframe Play) */}
-      {playerMode === 'embed' && (countdownDisplayNumber > 0 || showPlayNowFlash) && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-4">
-          <div className="rounded-3xl border border-white/25 bg-black/75 px-7 py-5 text-center backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.7)]">
-            {countdownDisplayNumber > 0 ? (
-              <>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
-                  Chuẩn bị bấm Play cùng phòng
-                </p>
-                <p className="mt-1 text-5xl sm:text-6xl font-bold tabular-nums text-white">
-                  {countdownDisplayNumber}
-                </p>
-              </>
-            ) : (
-              <div className="flex items-center gap-2.5 text-emerald-300">
-                <Play className="size-6 fill-current" aria-hidden="true" />
-                <span className="text-xl sm:text-2xl font-bold tracking-wide">BẤM PLAY NGAY!</span>
-              </div>
-            )}
-          </div>
-        </div>
+      {playerMode === 'embed' && (
+        <EmbedCountdownOverlay
+          countdownAt={room?.playback?.countdownAt}
+          active={roomStatus === 'active'}
+          serverClockOffsetRef={serverClockOffsetRef}
+        />
       )}
 
       {/* Top-right player overlay controls (Fullscreen & Fullscreen Quick Chat) */}
@@ -1713,6 +1928,60 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
               inputClassName="min-h-[44px] flex-1 min-w-0 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[16px] sm:text-sm text-white placeholder:text-white/50 focus:border-white/45 focus:outline-none"
               variant="plain"
             />
+          </div>
+        </div>
+      )}
+
+      {isHost && nextCountdown !== null && nextEpisode && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-end justify-end p-3 pb-14 sm:p-5 sm:pb-14 bg-gradient-to-t from-black/75 via-black/20 to-transparent">
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto w-full max-w-[320px] overflow-hidden rounded-2xl border border-white/15 bg-black/85 p-3.5 sm:p-4 text-white shadow-2xl backdrop-blur-md"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+                  Tập tiếp theo sau {nextCountdown}s
+                </p>
+                <p className="mt-1 truncate text-sm font-bold text-white">
+                  {formatEpisodeLabel(nextEpisode.name)} · {movie?.name || room?.movieName || ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCancelAutoNext}
+                aria-label="Hủy tự động chuyển tập"
+                className="shrink-0 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-white transition-all duration-1000 ease-linear"
+                style={{ width: `${Math.max(0, Math.min(100, (nextCountdown / AUTO_NEXT_COUNTDOWN_SECONDS) * 100))}%` }}
+              />
+            </div>
+
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleAdvanceToNextEpisode}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
+              >
+                <SkipForward className="size-3.5" />
+                <span>Phát ngay</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelAutoNext}
+                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+              >
+                Hủy
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1995,6 +2264,8 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 frameRef={playerFrameRef}
                 onVideoElement={handleVideoElement}
                 onPlayStateChange={handlePlayStateChange}
+                onEnded={handleVideoEnded}
+                autoPlay={isHost && shouldAutoPlay}
                 onModeChange={setPlayerMode}
               />
             )}
@@ -2158,7 +2429,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                     />
                     <span className="text-white/70">Mốc phòng:</span>
                     <span className="font-mono text-sm font-bold tabular-nums text-white">
-                      {formatClockTime(embedVirtualTimeSec)}
+                      <EmbedVirtualClock
+                        playback={room?.playback}
+                        hostIsPlaying={hostIsPlaying}
+                        active={roomStatus === 'active'}
+                        serverClockOffsetRef={serverClockOffsetRef}
+                      />
                     </span>
                     <span className="text-[11px] text-white/55">
                       ({hostIsPlaying ? 'Đang chạy' : 'Tạm dừng'})
@@ -2235,7 +2511,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 </div>
               ) : (
                 <p className="text-xs text-white/75 leading-relaxed">
-                  Nguồn phim này dùng <strong>iframe</strong> nên trình duyệt không tự kéo giây được. Hãy kéo thanh video tới mốc <strong className="font-mono text-white">{formatClockTime(embedVirtualTimeSec)}</strong> hoặc chờ Chủ phòng bấm <strong>Đếm ngược 3-2-1</strong> để cùng Play nhé!
+                  Nguồn phim này dùng <strong>iframe</strong> nên trình duyệt không tự kéo giây được. Hãy kéo thanh video tới mốc <strong className="font-mono text-white"><EmbedVirtualClock playback={room?.playback} hostIsPlaying={hostIsPlaying} active={roomStatus === 'active'} serverClockOffsetRef={serverClockOffsetRef} /></strong> hoặc chờ Chủ phòng bấm <strong>Đếm ngược 3-2-1</strong> để cùng Play nhé!
                 </p>
               )}
             </div>
@@ -2279,6 +2555,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 selectedProvider={selectedProvider}
                 activeProvider={movie.provider}
                 setSelectedProvider={handleProviderChange}
+                autoNext={autoNext}
+                onToggleAutoNext={handleToggleAutoNext}
+                showAutoNext={currentEpisodes.length > 1}
+                autoNextHint={
+                  playerMode === 'embed'
+                    ? 'Tự động chuyển tập chỉ hoạt động khi phát nguồn trực tiếp (HLS)'
+                    : 'Tự động chuyển sang tập tiếp theo cho cả phòng khi xem hết tập'
+                }
               />
             </div>
           )}

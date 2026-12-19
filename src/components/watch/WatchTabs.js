@@ -62,6 +62,10 @@ function WatchTabs({
   selectedProvider,
   activeProvider,
   setSelectedProvider,
+  autoNext = true,
+  onToggleAutoNext,
+  showAutoNext = false,
+  autoNextHint = '',
 }) {
   const episodeRailRef = useRef(null);
   const activeEpisodeRef = useRef(null);
@@ -95,9 +99,36 @@ function WatchTabs({
     <div className="space-y-5 font-sans" style={{ fontFamily: "var(--font-main)" }}>
       
       {/* ── TIÊU ĐỀ TẬP PHIM ── */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/5 pb-3 text-xs font-bold uppercase tracking-widest text-[#e8e8e8]">
-        {FILM_TAB_ICON}
-        <span>Tập phim</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-3">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#e8e8e8]">
+          {FILM_TAB_ICON}
+          <span>Tập phim</span>
+        </div>
+
+        {showAutoNext && typeof onToggleAutoNext === 'function' && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoNext}
+            onClick={onToggleAutoNext}
+            title={autoNextHint || 'Tự động chuyển sang tập tiếp theo khi xem hết tập'}
+            className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#e8e8e8] transition-colors hover:bg-white/[0.08] cursor-pointer"
+          >
+            <span>Tự động chuyển tập</span>
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                autoNext ? 'bg-white/90' : 'bg-white/20'
+              }`}
+            >
+              <span
+                className={`inline-block size-3.5 rounded-full transition-transform duration-200 ${
+                  autoNext ? 'translate-x-[18px] bg-black' : 'translate-x-[3px] bg-white/80'
+                }`}
+              />
+            </span>
+          </button>
+        )}
       </div>
 
       {/* ══════════════════════════════════════════

@@ -47,7 +47,7 @@ const getCachedSiteSettings = unstable_cache(
   readSiteSettingsFromDb,
   ['uynflix-site-settings-v1'],
   {
-    revalidate: 300,
+    revalidate: 86400,
     tags: [SITE_SETTINGS_CACHE_TAG],
   }
 );

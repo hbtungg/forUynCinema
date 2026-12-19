@@ -148,7 +148,7 @@ export default function SearchPage({ searchParams }) {
           <div className="flex justify-center items-center mt-16 gap-4 pb-10">
             {page > 1 && (
               <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white">
-                <Link href={`/search?q=${encodeURIComponent(keyword)}&page=${page - 1}`}>← Trước</Link>
+                <Link href={`/search?q=${encodeURIComponent(keyword)}&page=${page - 1}`} prefetch={false}>← Trước</Link>
               </GlassButton>
             )}
 
@@ -163,7 +163,7 @@ export default function SearchPage({ searchParams }) {
 
             {page < Number(totalPages) && (
               <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white">
-                <Link href={`/search?q=${encodeURIComponent(keyword)}&page=${page + 1}`}>Sau →</Link>
+                <Link href={`/search?q=${encodeURIComponent(keyword)}&page=${page + 1}`} prefetch={false}>Sau →</Link>
               </GlassButton>
             )}
           </div>
