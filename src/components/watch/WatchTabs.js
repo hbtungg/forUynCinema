@@ -214,7 +214,7 @@ function WatchTabs({
             {/* Nút cuộn ngang cho chuột Desktop */}
             {isMd === true && displayEpisodes.length > 3 && (
               <div className="ml-auto hidden md:flex">
-                <GlassButtonGroup size="md" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách tập">
+                <GlassButtonGroup size="md" material="tinted" className="text-white" aria-label="Cuộn danh sách tập">
                   <GlassButtonGroupItem aria-label="Cuộn trái danh sách tập" onClick={() => scrollEpisodeRail(-1)}>
                     <ChevronLeft />
                   </GlassButtonGroupItem>

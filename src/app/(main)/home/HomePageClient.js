@@ -180,7 +180,7 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
             controls={
               isMd === true ? (
                 <div className="hidden md:flex shrink-0">
-                  <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách thể loại">
+                  <GlassButtonGroup size="sm" material="tinted" className="text-white" aria-label="Cuộn danh sách thể loại">
                     <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
                       <ChevronLeft />
                     </GlassButtonGroupItem>

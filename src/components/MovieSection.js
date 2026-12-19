@@ -68,7 +68,7 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry, vari
         controls={
           isMd === true && !!movies?.length ? (
             <div className="hidden md:flex">
-              <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label={'Cuộn danh sách ' + title}>
+              <GlassButtonGroup size="sm" material="tinted" className="text-white" aria-label={'Cuộn danh sách ' + title}>
                 <GlassButtonGroupItem
                   aria-label={'Cuộn trái — ' + title}
                   disabled={!canScrollLeft}

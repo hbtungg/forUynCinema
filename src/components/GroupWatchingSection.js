@@ -64,7 +64,7 @@ export default function GroupWatchingSection({ items }) {
         controls={
           isMd === true ? (
             <div className="hidden md:flex shrink-0">
-              <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách xu hướng">
+              <GlassButtonGroup size="sm" material="tinted" className="text-white" aria-label="Cuộn danh sách xu hướng">
                 <GlassButtonGroupItem aria-label="Cuộn trái — Xu hướng trên Uynflix" disabled={!canScrollLeft} onClick={() => scrollRail(-1)}>
                   <ChevronLeft />
                 </GlassButtonGroupItem>

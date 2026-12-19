@@ -174,7 +174,7 @@ export default function ContinueWatching() {
         controls={
           isMd === true ? (
             <div className="hidden md:flex">
-              <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách phim đang xem">
+              <GlassButtonGroup size="sm" material="tinted" className="text-white" aria-label="Cuộn danh sách phim đang xem">
                 <GlassButtonGroupItem aria-label="Cuộn trái — Phim đang xem" onClick={() => scrollContinue(-1)}>
                   <ChevronLeft />
                 </GlassButtonGroupItem>
