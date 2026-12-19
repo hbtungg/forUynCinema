@@ -64,11 +64,7 @@ export function ThemeInput({
   const fieldStyle =
     theme === 'netflix'
       ? 'bg-[#181818] border border-white/15 focus-within:border-[#e50914]'
-      : theme === 'retro-80s'
-        ? 'bg-[#130926] border-[1.5px] border-[#00f0ff]/55 focus-within:border-[#ff2a85] focus-within:shadow-[0_0_12px_rgba(255,42,133,0.3)]'
-        : theme === 'wap-9x'
-          ? 'bg-white border border-[#6b9ce8] text-[#0f2447] focus-within:border-[#2463c9] focus-within:ring-2 focus-within:ring-[#7ab3ff]/50'
-          : 'bg-white/10 border border-white/15 backdrop-blur-md focus-within:border-white/35';
+      : 'bg-white/10 border border-white/15 backdrop-blur-md focus-within:border-white/35';
 
   const hasValue = typeof value === 'string' && value.length > 0;
 

@@ -45,7 +45,7 @@ export async function readSiteSettingsFromDb() {
 
 const getCachedSiteSettings = unstable_cache(
   readSiteSettingsFromDb,
-  ['uynflix-site-settings-v1'],
+  ['uynflix-site-settings-v2'],
   {
     revalidate: 86400,
     tags: [SITE_SETTINGS_CACHE_TAG],
@@ -53,7 +53,11 @@ const getCachedSiteSettings = unstable_cache(
 );
 
 export async function getSiteSettings() {
-  return getCachedSiteSettings();
+  const settings = await getCachedSiteSettings();
+  return {
+    ...settings,
+    defaultTheme: resolveTheme(settings?.defaultTheme, DEFAULT_THEME),
+  };
 }
 
 export async function getDefaultTheme() {

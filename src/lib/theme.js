@@ -30,32 +30,6 @@ export const THEME_LIST = [
       border: 'rgba(255, 255, 255, 0.14)',
     },
   },
-  {
-    id: 'retro-80s',
-    label: 'Retro 80s',
-    shortLabel: 'Retro 80s',
-    description: 'Synthwave CRT neon sắc nét, phong cách thập niên 80',
-    themeColor: '#090414',
-    preview: {
-      bg: '#090414',
-      surface: '#170b2e',
-      accent: '#ff2a85',
-      border: '#00f0ff',
-    },
-  },
-  {
-    id: 'wap-9x',
-    label: 'Góc Nhỏ 9x',
-    shortLabel: 'Wap 9x',
-    description: 'Web/WAP 8x-9x Việt Nam 2005: khung xanh bóng, tuyết rơi & chữ chạy vàng',
-    themeColor: '#08245a',
-    preview: {
-      bg: '#08245a',
-      surface: '#f5f9ff',
-      accent: '#2a6ad4',
-      border: '#7ab3ff',
-    },
-  },
 ];
 
 export const THEME_IDS = THEME_LIST.map((item) => item.id);

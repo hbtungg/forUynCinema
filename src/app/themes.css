@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /* UYNFLIX MULTI-THEME HYBRID — DESIGN TOKENS                                */
-/* Themes: liquid-glass | netflix | retro-80s                                */
+/* Themes: liquid-glass | netflix                                            */
 /* ========================================================================= */
 
 /* Default / Liquid Glass tokens (baseline fallback) */
@@ -46,7 +46,7 @@
   --theme-shell-bg:
     radial-gradient(ellipse 65% 440px at 0% 260px, rgb(255 255 255 / 0.085), transparent),
     linear-gradient(100deg, #121212 0%, #090909 36%, #080808 78%);
-  --theme-hero-scrim-mobile: linear-gradient(0deg, #080808 0%, rgb(5 5 5 / 0.78) 21%, rgb(5 5 5 / 0.12) 53%, transparent 76%);
+  --theme-hero-scrim-mobile: linear-gradient(0deg, #080808 0%, rgb(5 5 5 / 0.88) 32%, rgb(5 5 5 / 0.45) 62%, rgb(5 5 5 / 0.1) 84%, transparent 100%);
   --theme-hero-scrim-desktop:
     linear-gradient(0deg, #080808, transparent 34%),
     linear-gradient(90deg, rgb(5 5 5 / 0.78) 0%, rgb(5 5 5 / 0.52) 42%, transparent 82%);
@@ -110,7 +110,7 @@
   --theme-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --theme-shell-bg: linear-gradient(180deg, #0b0b0b 0%, #141414 260px, #141414 100%);
-  --theme-hero-scrim-mobile: linear-gradient(0deg, #141414 0%, rgb(20 20 20 / 0.84) 24%, rgb(20 20 20 / 0.18) 55%, transparent 78%);
+  --theme-hero-scrim-mobile: linear-gradient(0deg, #141414 0%, rgb(20 20 20 / 0.9) 34%, rgb(20 20 20 / 0.48) 64%, rgb(20 20 20 / 0.12) 85%, transparent 100%);
   --theme-hero-scrim-desktop:
     linear-gradient(0deg, #141414 0%, transparent 38%),
     linear-gradient(90deg, rgb(20 20 20 / 0.9) 0%, rgb(20 20 20 / 0.56) 44%, transparent 84%);
@@ -127,72 +127,6 @@
   --theme-poster-tag-text: #ffffff;
   --theme-progress-track: rgb(255 255 255 / 0.24);
   --theme-progress-fill: #e50914;
-}
-
-/* ========================================================================= */
-/* THEME 3: RETRO 80s — Synthwave CRT Neon + Sharp Pixel Borders             */
-/* ========================================================================= */
-:root[data-theme="retro-80s"] {
-  color-scheme: dark;
-
-  --theme-bg: #090414;
-  --theme-surface: #120824;
-  --theme-surface-container: #180c30;
-  --theme-surface-elevated: #241345;
-  --theme-surface-hover: rgb(0 240 255 / 0.14);
-  --theme-text: #f7f2ff;
-  --theme-text-muted: #b7a3d9;
-
-  --theme-accent: #ff2a85;
-  --theme-accent-hover: #ff4da0;
-  --theme-on-accent: #ffffff;
-  --theme-accent-secondary: #00f0ff;
-
-  --theme-border: rgb(0 240 255 / 0.34);
-  --theme-border-strong: rgb(255 42 133 / 0.78);
-  --theme-focus-ring: #00f0ff;
-  --theme-selection-bg: rgb(255 42 133 / 0.45);
-  --theme-selection-text: #ffffff;
-  --theme-scrollbar: #ff2a85;
-
-  --matte-bg: #130926;
-  --matte-border: rgb(0 240 255 / 0.36);
-  --theme-panel-shadow: 4px 4px 0 rgb(0 240 255 / 0.25), 0 0 24px rgb(255 42 133 / 0.18);
-
-  --theme-radius-shell: 2px;
-  --theme-radius-card: 2px;
-  --theme-radius-poster: 2px;
-  --theme-radius-control: 2px;
-  --theme-radius-btn: 2px;
-  --theme-radius-badge: 0px;
-
-  --font-main: var(--font-retro), system-ui, sans-serif;
-  --font-sans: var(--font-retro), system-ui, sans-serif;
-  --theme-font-body: var(--font-retro, var(--font-main));
-  --theme-font-display: var(--font-retro, var(--font-main));
-  --theme-font-mono: var(--font-retro-mono, ui-monospace, SFMono-Regular, monospace);
-
-  --theme-shell-bg:
-    radial-gradient(ellipse 70% 420px at 18% 0%, rgb(255 42 133 / 0.16), transparent 65%),
-    radial-gradient(ellipse 60% 360px at 85% 18%, rgb(0 240 255 / 0.12), transparent 65%),
-    linear-gradient(180deg, #0d0520 0%, #090414 45%, #070210 100%);
-  --theme-hero-scrim-mobile: linear-gradient(0deg, #090414 0%, rgb(9 4 20 / 0.85) 26%, rgb(9 4 20 / 0.2) 56%, transparent 80%);
-  --theme-hero-scrim-desktop:
-    linear-gradient(0deg, #090414 0%, transparent 38%),
-    linear-gradient(90deg, rgb(9 4 20 / 0.92) 0%, rgb(18 8 36 / 0.58) 46%, transparent 84%);
-  --theme-welcome-scrim: linear-gradient(90deg, rgb(9 4 20 / 0.94), rgb(24 12 48 / 0.45));
-
-  --theme-chrome-bg: #130926;
-  --theme-chrome-border: rgb(0 240 255 / 0.5);
-  --theme-chrome-shadow: 0 0 0 1px rgb(255 42 133 / 0.25), 4px 4px 0 rgb(0 240 255 / 0.22);
-  --theme-nav-active-bg: rgb(255 42 133 / 0.22);
-  --theme-nav-active-text: #ffe600;
-
-  --theme-poster-tag-bg: #130926;
-  --theme-poster-tag-border: rgb(0 240 255 / 0.65);
-  --theme-poster-tag-text: #00f0ff;
-  --theme-progress-track: rgb(0 240 255 / 0.22);
-  --theme-progress-fill: #ff2a85;
 }
 
 /* ========================================================================= */
@@ -221,10 +155,8 @@
   transform: scale(0.97);
 }
 
-/* Netflix, Retro 80s & Wap 9x: zero backdrop-filter on mobile chrome & flat/crisp fallback surfaces */
-:root[data-theme="netflix"] .mobile-liquid-glass,
-:root[data-theme="retro-80s"] .mobile-liquid-glass,
-:root[data-theme="wap-9x"] .mobile-liquid-glass {
+/* Netflix: zero backdrop-filter on mobile chrome & flat/crisp fallback surfaces */
+:root[data-theme="netflix"] .mobile-liquid-glass {
   background: var(--theme-chrome-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -233,23 +165,13 @@
 }
 
 :root[data-theme="netflix"] [data-glass-host],
-:root[data-theme="retro-80s"] [data-glass-host],
-:root[data-theme="wap-9x"] [data-glass-host],
-:root[data-theme="netflix"] [class*="backdrop-blur"],
-:root[data-theme="retro-80s"] [class*="backdrop-blur"],
-:root[data-theme="wap-9x"] [class*="backdrop-blur"] {
+:root[data-theme="netflix"] [class*="backdrop-blur"] {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
-:root[data-theme="netflix"] [data-glass-host],
-:root[data-theme="retro-80s"] [data-glass-host],
-:root[data-theme="wap-9x"] [data-glass-host] {
+:root[data-theme="netflix"] [data-glass-host] {
   border-radius: var(--theme-radius-control);
-}
-
-:root[data-theme="retro-80s"] .mobile-liquid-glass {
-  border-width: 1.5px;
 }
 
 :root[data-theme="netflix"] .app-sidebar [aria-current="page"],
@@ -257,315 +179,7 @@
   border-left: 2px solid #e50914;
 }
 
-:root[data-theme="retro-80s"] .app-sidebar [aria-current="page"],
-:root[data-theme="retro-80s"] .floating-navigation [aria-current="page"] {
-  border: 1px solid #ff2a85;
-  box-shadow: inset 0 0 12px rgb(255 42 133 / 0.22);
-}
-
-:root[data-theme="retro-80s"] .cinema-hero {
-  border: 1.5px solid rgb(0 240 255 / 0.45);
-  box-shadow: 6px 6px 0 rgb(255 42 133 / 0.28);
-}
-
-:root[data-theme="retro-80s"] .cinema-panel {
-  border-width: 1.5px;
-}
-
-/* Retro 80s: subtle CRT scanlines strictly behind content (never overlays video/iframe) */
-:root[data-theme="retro-80s"] .app-shell::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgb(255 255 255 / 0.03) 0px,
-      rgb(255 255 255 / 0.03) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-}
-
 /* Guarantee video player frame is isolated and crystal clear on all themes */
 .watch-frame {
   isolation: isolate;
-}
-
-/* ========================================================================= */
-/* THEME 4: GÓC NHỎ 9x (WAP / BLOG VIỆT NAM 2005–2010)                       */
-/* ========================================================================= */
-:root[data-theme="wap-9x"] {
-  color-scheme: light;
-
-  --font-main: Tahoma, Verdana, Arial, sans-serif;
-  --font-sans: Tahoma, Verdana, Arial, sans-serif;
-
-  /* Override Tailwind @theme surface/text tokens so text-on-surface & bg-surface-container stay high-contrast */
-  --color-on-surface: #0f2447;
-  --color-on-surface-variant: #35588c;
-  --color-surface-container: #e8f1ff;
-  --color-surface-high: #dceaff;
-  --color-border-subtle: #8cbdff;
-
-  --theme-bg: #08245a;
-  --theme-surface: #ffffff;
-  --theme-surface-container: #edf4ff;
-  --theme-surface-elevated: #dcebff;
-  --theme-surface-hover: rgb(42 106 212 / 0.14);
-  --theme-text: #0f2447;
-  --theme-text-muted: #3a5a8c;
-
-  --theme-accent: #2463c9;
-  --theme-accent-hover: #1a4fa8;
-  --theme-on-accent: #ffffff;
-  --theme-accent-secondary: #e11d74;
-
-  --theme-border: #7aa8eb;
-  --theme-border-strong: #2b6cd4;
-  --theme-focus-ring: #2463c9;
-  --theme-selection-bg: #2a6ad4;
-  --theme-selection-text: #ffffff;
-  --theme-scrollbar: #3c7ee0;
-
-  --matte-bg: #f6faff;
-  --matte-border: #6b9ce8;
-  --theme-panel-shadow: 0 3px 14px rgb(6 26 68 / 0.28);
-
-  --theme-radius-shell: 4px;
-  --theme-radius-card: 4px;
-  --theme-radius-poster: 3px;
-  --theme-radius-control: 3px;
-  --theme-radius-btn: 3px;
-  --theme-radius-badge: 2px;
-
-  --theme-font-body: Tahoma, Verdana, Arial, sans-serif;
-  --theme-font-display: Tahoma, Verdana, Arial, sans-serif;
-  --theme-font-mono: "Courier New", Courier, monospace;
-
-  --theme-shell-bg: linear-gradient(180deg, #061c47 0%, #0a2a68 50%, #071e4b 100%);
-  --theme-hero-scrim-mobile: linear-gradient(0deg, #08204d 0%, rgb(8 32 77 / 0.82) 24%, rgb(8 32 77 / 0.16) 56%, transparent 78%);
-  --theme-hero-scrim-desktop:
-    linear-gradient(0deg, #08204d 0%, transparent 38%),
-    linear-gradient(90deg, rgb(8 32 77 / 0.9) 0%, rgb(14 48 110 / 0.54) 44%, transparent 84%);
-  --theme-welcome-scrim: linear-gradient(90deg, rgb(8 32 77 / 0.92), rgb(18 60 130 / 0.45));
-
-  --theme-chrome-bg: linear-gradient(180deg, #63a4fb 0%, #2c6fd6 52%, #1b52b0 100%);
-  --theme-chrome-border: #9ec7ff;
-  --theme-chrome-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 4px 14px rgb(3 15 45 / 0.45);
-  --theme-nav-active-bg: linear-gradient(180deg, #ff5d9e 0%, #d91c68 100%);
-  --theme-nav-active-text: #ffffff;
-
-  --theme-poster-tag-bg: linear-gradient(180deg, #ff4757 0%, #c81d25 100%);
-  --theme-poster-tag-border: #ffd166;
-  --theme-poster-tag-text: #ffffff;
-  --theme-progress-track: #cbdcf7;
-  --theme-progress-fill: #e11d48;
-}
-
-/* Starry night blue sky + falling snowflakes wallpaper behind the portal frame */
-@keyframes wap-snowfall {
-  0% {
-    background-position: 0 0, 40px 20px, 15px 60px;
-  }
-  100% {
-    background-position: 0 240px, 40px 260px, 15px 180px;
-  }
-}
-
-@keyframes wap-marquee-scroll {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes wap-hot-blink {
-  0%, 100% {
-    opacity: 1;
-    box-shadow: 0 0 6px rgb(255 71 87 / 0.7);
-  }
-  50% {
-    opacity: 0.78;
-    box-shadow: 0 0 2px rgb(255 209 102 / 0.5);
-  }
-}
-
-:root[data-theme="wap-9x"] .app-shell::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    radial-gradient(2px 2px at 24px 36px, rgb(255 255 255 / 0.85) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 96px 88px, rgb(186 225 255 / 0.75) 50%, transparent 51%),
-    radial-gradient(2.5px 2.5px at 168px 142px, rgb(255 255 255 / 0.7) 50%, transparent 51%);
-  background-size: 200px 240px, 180px 240px, 220px 180px;
-  animation: wap-snowfall 16s linear infinite;
-}
-
-:root[data-theme="wap-9x"] .wap-marquee-track {
-  animation: wap-marquee-scroll 26s linear infinite;
-}
-:root[data-theme="wap-9x"] .wap-marquee:hover .wap-marquee-track {
-  animation-play-state: paused;
-}
-
-/* Framed white portal container over the starry blue background */
-:root[data-theme="wap-9x"] .wap-portal-frame {
-  position: relative;
-  z-index: 1;
-  background: #f7faff;
-  color: #0f2447;
-  border: 2px solid #84b6ff;
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px #1d51a6, 0 10px 28px rgb(3 15 45 / 0.5);
-  padding: 12px;
-}
-
-@media (min-width: 768px) {
-  :root[data-theme="wap-9x"] .wap-portal-frame {
-    padding: 16px;
-  }
-}
-
-/* Classic glossy 3D blue title bars for home/category sections */
-:root[data-theme="wap-9x"] .wap-portal-frame section > div > h2,
-:root[data-theme="wap-9x"] .wap-portal-frame section > h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: linear-gradient(180deg, #5e9ff9 0%, #2a6ad4 52%, #1b50ab 100%);
-  color: #ffffff !important;
-  border: 1px solid #8cbdff;
-  border-radius: 3px;
-  padding: 4px 10px;
-  font-size: 0.875rem;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
-}
-
-:root[data-theme="wap-9x"] .wap-portal-frame section > div > h2::before,
-:root[data-theme="wap-9x"] .wap-portal-frame section > h2::before {
-  content: "»";
-  color: #ffe600;
-  font-weight: 800;
-}
-
-/* Blinking HOT/NEW micro-badge feel on poster tags */
-:root[data-theme="wap-9x"] .poster-tag {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  animation: wap-hot-blink 1.8s ease-in-out infinite;
-}
-
-/* High-contrast portal text on light white/ice-blue surfaces (covers opacity variants like text-white/70) */
-:root[data-theme="wap-9x"] .wap-portal-frame,
-:root[data-theme="wap-9x"] .cinema-panel,
-:root[data-theme="wap-9x"] .app-footer-offset footer {
-  color: #0f2447;
-}
-
-:root[data-theme="wap-9x"] :is(.wap-portal-frame, .cinema-panel, .app-footer-offset footer) :is(
-  [class*="text-white"],
-  [class*="text-[#fff" i],
-  [class*="text-[#fafafa" i],
-  [class*="text-[#f4f4f5" i],
-  [class*="text-[#e8e8e8" i],
-  [class*="text-[#d4d4d4" i],
-  .text-zinc-100,
-  .text-zinc-200,
-  .text-zinc-300,
-  .text-neutral-100,
-  .text-neutral-200,
-  .text-neutral-300
-) {
-  color: #0f2447 !important;
-}
-
-:root[data-theme="wap-9x"] :is(.wap-portal-frame, .cinema-panel, .app-footer-offset footer) :is(
-  [class*="text-white/4"],
-  [class*="text-white/5"],
-  [class*="text-white/6"],
-  [class*="text-white/7"],
-  [class*="text-[#b8b8b8" i],
-  [class*="text-[#a3a3a3" i],
-  [class*="text-[#808080" i],
-  .text-zinc-400,
-  .text-zinc-500,
-  .text-neutral-400,
-  .text-neutral-500,
-  .text-on-surface-variant
-) {
-  color: #35588c !important;
-}
-
-:root[data-theme="wap-9x"] .cinema-panel :is(button, a):hover {
-  background-color: #e2eeff;
-}
-
-:root[data-theme="wap-9x"] .wap-portal-frame a:hover h3 {
-  color: #d91c68 !important;
-  text-decoration: underline;
-}
-
-/* Keep white text crisp inside dark overlays, hero banners, video frames, glossy blue buttons, and chrome bars */
-:root[data-theme="wap-9x"] .cinema-hero,
-:root[data-theme="wap-9x"] .cinema-hero *,
-:root[data-theme="wap-9x"] .watch-frame,
-:root[data-theme="wap-9x"] .watch-frame *,
-:root[data-theme="wap-9x"] .continue-card-scrim,
-:root[data-theme="wap-9x"] .continue-card-scrim *,
-:root[data-theme="wap-9x"] .poster-tag,
-:root[data-theme="wap-9x"] .wap-blue-btn,
-:root[data-theme="wap-9x"] .wap-blue-btn *,
-:root[data-theme="wap-9x"] .wap-portal-frame section > div > h2,
-:root[data-theme="wap-9x"] .wap-portal-frame section > h2,
-:root[data-theme="wap-9x"] .app-sidebar,
-:root[data-theme="wap-9x"] .floating-navigation {
-  color: #ffffff !important;
-}
-
-:root[data-theme="wap-9x"] .wap-marquee,
-:root[data-theme="wap-9x"] .wap-marquee * {
-  color: #ffe600 !important;
-}
-
-:root[data-theme="wap-9x"] .cinema-hero {
-  border: 2px solid #5c93e6;
-  box-shadow: 0 4px 16px rgb(8 36 90 / 0.25);
-}
-
-:root[data-theme="wap-9x"] .wap-portal-frame .bg-white\/\[0\.04\],
-:root[data-theme="wap-9x"] .wap-portal-frame .bg-white\/5,
-:root[data-theme="wap-9x"] .wap-portal-frame .bg-white\/10 {
-  background-color: #eaf2ff;
-  border-color: #8cbdff;
-}
-
-:root[data-theme="wap-9x"] .wap-portal-frame .border-white\/10,
-:root[data-theme="wap-9x"] .wap-portal-frame .border-white\/5,
-:root[data-theme="wap-9x"] .wap-portal-frame .border-white\/15 {
-  border-color: #9dc2f5;
-}
-
-:root[data-theme="wap-9x"] .app-footer-offset footer {
-  background: #f5f9ff;
-  border: 2px solid #84b6ff;
-  border-radius: 4px;
-  margin-bottom: 12px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="wap-9x"] .app-shell::before,
-  :root[data-theme="wap-9x"] .wap-marquee-track,
-  :root[data-theme="wap-9x"] .poster-tag {
-    animation: none !important;
-  }
 }

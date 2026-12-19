@@ -65,11 +65,7 @@ export function ThemeDropdownMenuTrigger({ children, asChild = false, className 
   const triggerStyle =
     theme === 'netflix'
       ? 'border border-white/15 bg-[#222222]/95 text-white hover:bg-[#303030]'
-      : theme === 'retro-80s'
-        ? 'border-[1.5px] border-[#00f0ff]/60 bg-[#130926] text-[#f7f2ff] hover:border-[#ff2a85]'
-        : theme === 'wap-9x'
-          ? 'wap-blue-btn border border-[#8cbdff] bg-[linear-gradient(180deg,#5e9ff9_0%,#2a6ad4_52%,#1b50ab_100%)] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:brightness-110'
-          : 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/16';
+      : 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/16';
 
   return (
     <MenuTrigger
@@ -83,7 +79,6 @@ export function ThemeDropdownMenuTrigger({ children, asChild = false, className 
 
 export function ThemeDropdownMenuContent({ children, className = '', ...rest }) {
   const glassActive = useContext(MenuModeContext);
-  const { theme } = useTheme();
   if (glassActive) {
     return (
       <LazyGlassDropdownMenuContent className={className} {...rest}>
@@ -94,7 +89,7 @@ export function ThemeDropdownMenuContent({ children, className = '', ...rest }) 
   return (
     <MenuContent
       sideOffset={10}
-      data-glass-tone={theme === 'wap-9x' ? 'light' : 'dark'}
+      data-glass-tone="dark"
       className={`group/glass cinema-panel z-50 rounded-[var(--theme-radius-card)] p-1.5 text-sm text-[var(--theme-text)] outline-none ${className}`}
       {...rest}
     >

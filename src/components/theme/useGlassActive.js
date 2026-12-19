@@ -6,7 +6,7 @@ import { useTheme } from './ThemeProvider';
 /**
  * Returns true ONLY when the active theme is `liquid-glass` AND the device is a
  * desktop/non-coarse viewport capable of running WebGL2 smoothly.
- * Mobile (< 768px) and non-glass themes (`netflix`, `retro-80s`) return false so
+ * Mobile (< 768px) and non-glass themes (`netflix`) return false so
  * WebGL2 chunks are never downloaded or initialized.
  */
 export function useGlassActive() {

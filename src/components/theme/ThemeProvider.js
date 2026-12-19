@@ -107,6 +107,9 @@ export function ThemeProvider({
     if (stored) {
       setUserTheme(stored);
       persistUserTheme(stored);
+    } else {
+      // Purge stale/removed theme values (e.g. retro-80s, wap-9x) from cookie & storage.
+      persistUserTheme(null);
     }
     setHydrated(true);
   }, []);

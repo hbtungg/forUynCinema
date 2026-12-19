@@ -1,26 +1,9 @@
 // src/app/layout.js
-import { Chakra_Petch, JetBrains_Mono } from "next/font/google";
 import Providers from "@/components/Providers";
 import { getSiteSettings } from "@/lib/siteSettings";
 import { getThemeInitScript } from "@/lib/theme";
 
 import "./globals.css";
-
-const retroFont = Chakra_Petch({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-retro",
-  display: "swap",
-});
-
-const retroMonoFont = JetBrains_Mono({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "600", "700"],
-  variable: "--font-retro-mono",
-  display: "swap",
-});
-
-
 
 export const viewport = { viewportFit: "cover", themeColor: "#050505" };
 
@@ -74,7 +57,7 @@ export default async function RootLayout({ children }) {
   return (
     <html
       lang="vi"
-      className={`dark ${retroFont.variable} ${retroMonoFont.variable}`}
+      className="dark"
       data-theme={defaultTheme}
       suppressHydrationWarning
     >

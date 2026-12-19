@@ -69,11 +69,7 @@ export function ThemeButtonGroup({
   const groupStyle =
     theme === 'netflix'
       ? 'bg-[#222222]/95 border border-white/12 text-white'
-      : theme === 'retro-80s'
-        ? 'bg-[#130926] border-[1.5px] border-[#00f0ff]/55 text-[#f7f2ff]'
-        : theme === 'wap-9x'
-          ? 'wap-blue-btn bg-[linear-gradient(180deg,#5e9ff9_0%,#2a6ad4_52%,#1b50ab_100%)] border border-[#8cbdff] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]'
-          : 'bg-white/10 border border-white/15 text-white backdrop-blur-md';
+      : 'bg-white/10 border border-white/15 text-white backdrop-blur-md';
 
   return (
     <GroupModeContext.Provider value={{ glassActive: false, size }}>

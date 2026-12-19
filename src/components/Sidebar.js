@@ -7,10 +7,10 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { 
   Menu,
-  Moon,        // New Moon -> Trang Chủ
-  Compass,     // Crescent Moon -> Thể Loại
-  Search,      // Half Moon -> Tìm Kiếm
-  User,        // Full Moon -> Cá Nhân
+  Home,        // Trang Chủ
+  Compass,     // Khám phá
+  Search,      // Tìm Kiếm
+  User,        // Cá Nhân
   ShieldAlert, // Settings -> Hệ Thống Admin
   HelpCircle,
   History,  // Help
@@ -42,7 +42,7 @@ const SIDEBAR_GLASS_OPTICS = {
 };
 
 const DESKTOP_NAV_ITEMS = [
-  { href: '/home',        label: 'Trang Chủ',     icon: Moon },
+  { href: '/home',        label: 'Trang Chủ',     icon: Home },
   { href: '/danh-sach',   label: 'Khám phá',      icon: Compass },
   { href: '/search',      label: 'Tìm Kiếm',      icon: Search },
   { href: '/leaderboard', label: 'Bảng xếp hạng', icon: Trophy },
@@ -51,7 +51,7 @@ const DESKTOP_NAV_ITEMS = [
 ];
 
 const MOBILE_NAV_ITEMS = [
-  { href: '/home',      label: 'Trang Chủ', icon: Moon },
+  { href: '/home',      label: 'Trang Chủ', icon: Home },
   { href: '/danh-sach', label: 'Khám phá',  icon: Compass },
   { href: '/search',    label: 'Tìm Kiếm',  icon: Search },
   { href: '/history',   label: 'Lịch sử',   icon: History },

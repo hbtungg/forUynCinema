@@ -142,7 +142,9 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   right: 16px;
 }
 @media (min-width: 768px) {
-  .cinema-hero { height: clamp(360px, 40vw, 540px); }
+  .cinema-hero {
+    height: clamp(360px, 40vw, 520px);
+  }
   .cinema-hero-scrim {
     background: var(--theme-hero-scrim-desktop);
   }
@@ -177,6 +179,55 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 @media (min-width: 768px) { .film-rail > li { flex-basis: 26%; } }
 @media (min-width: 1024px) { .film-rail > li { flex-basis: 21%; } }
 @media (min-width: 1280px) { .film-rail > li { flex-basis: 17.5%; } }
+
+/* Landscape 16:9 movie rail (Apple TV+ style rhythm) */
+.film-rail-landscape { gap: 0.875rem; }
+@media (min-width: 768px) { .film-rail-landscape { gap: 1.125rem; } }
+.film-rail-landscape > li { flex: 0 0 74%; }
+@media (min-width: 640px) { .film-rail-landscape > li { flex-basis: 46%; } }
+@media (min-width: 768px) { .film-rail-landscape > li { flex-basis: 38%; } }
+@media (min-width: 1024px) { .film-rail-landscape > li { flex-basis: 30%; } }
+@media (min-width: 1280px) { .film-rail-landscape > li { flex-basis: 24.5%; } }
+
+/* Ranked Top 10 rail (Netflix-style SVG numeral locked to poster bottom) */
+.film-rail-ranked {
+  --ranked-item-basis: 56%;
+  gap: 1rem;
+  padding-left: 10px;
+}
+@media (min-width: 640px) { .film-rail-ranked { --ranked-item-basis: 38%; gap: 1.15rem; } }
+@media (min-width: 768px) { .film-rail-ranked { --ranked-item-basis: 31%; gap: 1.35rem; padding-left: 14px; } }
+@media (min-width: 1024px) { .film-rail-ranked { --ranked-item-basis: 25%; } }
+@media (min-width: 1280px) { .film-rail-ranked { --ranked-item-basis: 21%; } }
+
+.film-rail-ranked > li {
+  flex: 0 0 var(--ranked-item-basis);
+}
+/* Give #10 (2 digits) proportional extra width so its poster stays the exact same size as #1–#9 */
+.film-rail-ranked > li[data-rank="10"] {
+  flex-basis: calc(var(--ranked-item-basis) * 1.16);
+}
+
+.rank-svg {
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.65));
+}
+.rank-svg-text {
+  font-family: var(--theme-font-display);
+  font-weight: 900;
+  fill: #17171c;
+  stroke: rgb(255 255 255 / 0.72);
+  stroke-width: 4.5px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+:root[data-theme="netflix"] .rank-svg-text {
+  fill: #0d0d0d;
+  stroke: rgb(229 9 20 / 0.82);
+  stroke-width: 5px;
+}
+.rank-poster-elevated {
+  box-shadow: -10px 0 22px -4px rgb(0 0 0 / 0.85), 0 8px 20px rgb(0 0 0 / 0.45);
+}
 .rail-control {
   display: grid;
   place-items: center;
@@ -285,10 +336,12 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   }
 }
 .cinema-hero-copy {
-  padding: clamp(20px, 3vw, 44px) clamp(16px, 4vw, 48px) 34px;
+  padding: clamp(20px, 3vw, 44px) clamp(16px, 4vw, 48px) 48px;
 }
 @media (min-width: 768px) {
-  .cinema-hero-copy { padding-bottom: 44px; }
+  .cinema-hero-copy {
+    padding-bottom: 44px;
+  }
 }
 
 /* Poster overlays — Header and Sidebar use real WebGL2 Liquid Glass surfaces. */

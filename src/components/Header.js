@@ -501,7 +501,7 @@ function Header() {
               icon={<User />}
               onClick={() => router.push('/login')}
             >
-              <span className="hidden md:inline">Login</span>
+              <span className="hidden md:inline">Đăng nhập</span>
             </GlassButton>
           )}
 

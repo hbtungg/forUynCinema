@@ -1,10 +1,29 @@
 'use client';
 
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Compass, Film } from 'lucide-react';
 import { ThemeSearch as GlassSearch } from '@/components/theme';
+import { getMovieArtwork } from '@/lib/movieArtwork';
 import { searchMovies } from '@/lib/movies';
+
+function SearchPosterThumb({ src }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return <Film className="size-4 text-current opacity-60" aria-hidden="true" />;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className="h-full w-full rounded-[5px] object-cover bg-white/10"
+    />
+  );
+}
 
 const SEARCH_GLASS_OPTICS = {
   tintColor: '#ffffff',
@@ -29,6 +48,12 @@ function SearchBox() {
     }
   }, [router]);
 
+  const handleSubmit = useCallback((rawQuery) => {
+    const trimmed = String(rawQuery || '').trim();
+    if (!trimmed) return;
+    router.push('/search?q=' + encodeURIComponent(trimmed));
+  }, [router]);
+
   const layers = useMemo(() => [
     {
       value: 'movies',
@@ -49,17 +74,21 @@ function SearchBox() {
           const timer = setTimeout(() => {
             signal?.removeEventListener('abort', onAbort);
             resolve();
-          }, 280);
+          }, 250);
           signal?.addEventListener('abort', onAbort, { once: true });
         });
         if (signal?.aborted) return [];
         const data = await searchMovies(trimmed, 1, { signal });
         const items = (data?.items || []).slice(0, 6);
-        return items.map((movie) => ({
-          value: movie.slug,
-          label: movie.name,
-          description: [movie.year, movie.quality, movie.current_episode].filter(Boolean).join(' · ') || undefined,
-        }));
+        return items.map((movie) => {
+          const poster = getMovieArtwork(movie);
+          return {
+            value: movie.slug,
+            label: movie.name,
+            description: [movie.year, movie.quality, movie.current_episode].filter(Boolean).join(' · ') || undefined,
+            icon: poster ? <SearchPosterThumb src={poster} /> : undefined,
+          };
+        });
       },
     },
     {
@@ -80,6 +109,7 @@ function SearchBox() {
       optics={SEARCH_GLASS_OPTICS}
       className="w-56 xl:w-64 [&_[data-glass-host]]:!text-white"
       onAction={handleAction}
+      onSubmit={handleSubmit}
     />
   );
 }

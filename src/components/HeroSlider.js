@@ -8,7 +8,28 @@ import {
   ThemeButton as GlassButton,
   ThemeButtonGroup as GlassButtonGroup,
   ThemeButtonGroupItem as GlassButtonGroupItem,
+  useTheme,
 } from '@/components/theme';
+
+const HTML_ENTITY_MAP = {
+  '&quot;': '"',
+  '&#039;': "'",
+  '&#39;': "'",
+  '&apos;': "'",
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&nbsp;': ' ',
+};
+
+function cleanHeroDescription(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(?:quot|#0?39|apos|amp|lt|gt|nbsp);/gi, (match) => HTML_ENTITY_MAP[match.toLowerCase()] ?? match)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribe(listener) {
@@ -55,6 +76,7 @@ function HeroArtwork({ movie, priority }) {
 }
 
 export default function HeroSlider({ movies }) {
+  const { theme } = useTheme();
   const reduceMotion = useSyncExternalStore(subscribe, () => window.matchMedia(motionQuery).matches, () => true);
   const slides = movies.slice(0, 5);
   const total = slides.length;
@@ -126,12 +148,19 @@ export default function HeroSlider({ movies }) {
       <div className="relative h-full w-full">
         {slides.map((movie, index) => {
           const isActive = index === safeActive;
+          const episode = movie.current_episode || movie.episode_current;
+          const language = movie.language || movie.lang;
+          const metaParts = [episode, language, movie.year, movie.quality, movie.time].filter(Boolean);
+          const description = cleanHeroDescription(movie.description || movie.content);
+          const primaryCtaClass = theme === 'netflix'
+            ? '!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[#e50914] !border-[#e50914] !text-white hover:!bg-[#f40612]'
+            : '!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black';
           return (
             <div
               key={movie.canonicalKey || movie.slug}
               aria-hidden={!isActive}
               inert={!isActive}
-              className={`cinema-hero-copy absolute inset-0 flex h-full items-end md:items-center ${
+              className={`cinema-hero-copy absolute inset-0 flex h-full items-end pb-12 md:items-center md:pb-11 ${
                 reduceMotion ? '' : 'transition-opacity duration-350 ease-out'
               } ${isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'}`}
             >
@@ -140,10 +169,12 @@ export default function HeroSlider({ movies }) {
               <div className="relative w-full max-w-xl space-y-2 md:space-y-4">
                 <p className="text-xs font-semibold tracking-[.15em] text-on-surface-variant uppercase">Phim nổi bật</p>
                 <h2 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-4xl xl:text-5xl">{movie.name}</h2>
-                <p className="text-sm text-on-surface-variant">{[movie.year, movie.time, movie.quality].filter(Boolean).join(' · ')}</p>
-                {(movie.description || movie.content) && (
+                {metaParts.length > 0 && (
+                  <p className="text-sm text-white/85">{metaParts.join(' · ')}</p>
+                )}
+                {description && (
                   <p className="hidden text-sm leading-relaxed text-on-surface-variant md:line-clamp-2">
-                    {(movie.description || movie.content).replace(/<[^>]*>/g, '')}
+                    {description}
                   </p>
                 )}
                 <div className="flex min-h-11 flex-wrap items-center gap-2.5 pt-1 md:min-h-12 md:gap-3">
@@ -153,7 +184,7 @@ export default function HeroSlider({ movies }) {
                         asChild
                         size="lg"
                         material="tinted"
-                        className="!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black"
+                        className={primaryCtaClass}
                         icon={<Play />}
                       >
                         <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
@@ -176,9 +207,9 @@ export default function HeroSlider({ movies }) {
       </div>
       {total > 1 && (
         <>
-          {/* Mobile (< 768px): Dải chấm chỉ báo tinh gọn — chuyển slide bằng thao tác vuốt ngang */}
+          {/* Mobile (< 768px): Dải chấm chỉ báo tinh gọn — vùng chạm >= 44px */}
           <div
-            className="absolute inset-x-0 bottom-2.5 z-10 flex items-center justify-center gap-1.5 md:hidden"
+            className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-0.5 md:hidden"
             role="tablist"
             aria-label="Chọn phim nổi bật"
           >
@@ -192,11 +223,11 @@ export default function HeroSlider({ movies }) {
                   aria-selected={active}
                   aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
                   onClick={() => goTo(index)}
-                  className="inline-flex h-5 items-center justify-center px-1 cursor-pointer"
+                  className="inline-flex min-h-11 min-w-8 items-center justify-center px-1 cursor-pointer"
                 >
                   <span
                     aria-hidden="true"
-                    className={`block h-1 rounded-full transition-all duration-300 ${
+                    className={`block h-1.5 rounded-full transition-all duration-300 ${
                       active ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
                     }`}
                   />
@@ -205,8 +236,35 @@ export default function HeroSlider({ movies }) {
             })}
           </div>
 
-          {/* Tablet / Desktop (>= 768px): Cụm nút điều khiển Liquid Glass */}
-          <div className="hero-controls absolute bottom-3.5 z-10 hidden md:flex items-center gap-2">
+          {/* Tablet / Desktop (>= 768px): Dải chỉ báo tiến độ + Cụm nút điều khiển */}
+          <div className="hero-controls absolute bottom-3.5 z-10 hidden md:flex items-center gap-3">
+            <div
+              className="flex items-center gap-1 rounded-full bg-black/35 px-2 py-1.5 border border-white/10"
+              role="tablist"
+              aria-label="Chọn phim nổi bật"
+            >
+              {slides.map((movie, index) => {
+                const active = index === safeActive;
+                return (
+                  <button
+                    key={movie.canonicalKey || movie.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
+                    onClick={() => goTo(index)}
+                    className="inline-flex h-5 items-center justify-center px-1 cursor-pointer"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block h-1.5 rounded-full transition-all duration-300 ${
+                        active ? 'w-6 bg-[var(--theme-accent)]' : 'w-1.5 bg-white/40 hover:bg-white/70'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
             {!reduceMotion && (
               <GlassButton
                 size="md"

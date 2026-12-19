@@ -50,20 +50,12 @@ export function ThemeTabs({
   const trackStyle =
     theme === 'netflix'
       ? 'bg-[#222222] border border-white/10'
-      : theme === 'retro-80s'
-        ? 'bg-[#130926] border-[1.5px] border-[#00f0ff]/45'
-        : theme === 'wap-9x'
-          ? 'bg-[#e6f0ff] border border-[#6b9ce8]'
-          : 'bg-white/[0.08] border border-white/12';
+      : 'bg-white/[0.08] border border-white/12';
 
   const activePillStyle =
     theme === 'netflix'
       ? 'bg-[#e50914] text-white'
-      : theme === 'retro-80s'
-        ? 'bg-[#ff2a85] text-white shadow-[0_0_10px_rgba(255,42,133,0.45)]'
-        : theme === 'wap-9x'
-          ? 'bg-[linear-gradient(180deg,#5e9ff9_0%,#2a6ad4_52%,#1b50ab_100%)] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]'
-          : 'bg-white text-black';
+      : 'bg-white text-black';
 
   return (
     <SegmentedControl

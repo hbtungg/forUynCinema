@@ -13,21 +13,94 @@ import {
 } from '@/components/theme';
 
 const FOCUS_REFRESH_COOLDOWN_MS = 30 * 1000;
+const CACHE_PREFIX = 'uynflix.continue_watching.v1:';
+const CACHE_LAST_USER_KEY = 'uynflix.continue_watching.last_user';
+
+function getCacheKey(userKey) {
+  return `${CACHE_PREFIX}${String(userKey).trim().toLowerCase()}`;
+}
+
+function readCachedHistory(userKey) {
+  if (typeof window === 'undefined' || !userKey) return null;
+  try {
+    const raw = window.localStorage.getItem(getCacheKey(userKey));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.items) ? parsed.items : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedHistory(userKey, items) {
+  if (typeof window === 'undefined' || !userKey) return;
+  try {
+    window.localStorage.setItem(CACHE_LAST_USER_KEY, String(userKey).trim().toLowerCase());
+    window.localStorage.setItem(getCacheKey(userKey), JSON.stringify({ ts: Date.now(), items: Array.isArray(items) ? items : [] }));
+  } catch {}
+}
+
+function clearAllCachedHistory() {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && (key.startsWith(CACHE_PREFIX) || key === CACHE_LAST_USER_KEY)) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((key) => window.localStorage.removeItem(key));
+  } catch {}
+}
+
+function getRemainingMinutes(item) {
+  const duration = Number(item?.durationSeconds);
+  const position = Number(item?.positionSeconds);
+  if (!Number.isFinite(duration) || !Number.isFinite(position) || duration <= 0 || position <= 0) return 0;
+  const remainingSec = duration - position;
+  if (remainingSec <= 0) return 0;
+  return Math.ceil(remainingSec / 60);
+}
 
 export default function ContinueWatching() {
   const { data: session, status } = useSession();
-  const email = session?.user?.email;
-  const [storedHistory, setStoredHistory] = useState({ email: null, items: [] });
-  const history = storedHistory.email === session?.user?.email ? storedHistory.items : [];
-  const setHistory = useCallback(items => {
-    setStoredHistory({ email: session?.user?.email, items });
-  }, [session?.user?.email]);
+  const userKey = (session?.user?.id || session?.user?.email || '').trim().toLowerCase() || null;
+  const [storedHistory, setStoredHistory] = useState({ userKey: null, items: [] });
+  const history = storedHistory.userKey && (!userKey || storedHistory.userKey === userKey) ? storedHistory.items : [];
+  const setHistory = useCallback((items) => {
+    setStoredHistory({ userKey, items });
+    if (userKey) writeCachedHistory(userKey, items);
+  }, [userKey]);
   const scrollRef = useRef(null);
   const lastFetchRef = useRef(0);
   const isMd = useMediaQuery('(min-width: 768px)');
 
+  // Hydrate immediately from localStorage while session is loading to prevent CLS
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      clearAllCachedHistory();
+      setStoredHistory({ userKey: null, items: [] });
+      return;
+    }
+    if (userKey) {
+      const cached = readCachedHistory(userKey);
+      if (cached) setStoredHistory({ userKey, items: cached });
+      return;
+    }
+    if (status === 'loading') {
+      try {
+        const lastUser = window.localStorage.getItem(CACHE_LAST_USER_KEY);
+        if (lastUser) {
+          const cached = readCachedHistory(lastUser);
+          if (cached?.length) setStoredHistory({ userKey: lastUser, items: cached });
+        }
+      } catch {}
+    }
+  }, [status, userKey]);
+
   const loadHistory = useCallback(async () => {
-    if (status === "authenticated" && email) {
+    if (status === "authenticated" && userKey) {
       try {
         const res = await fetch('/api/history');
         if (res.ok) {
@@ -40,14 +113,18 @@ export default function ContinueWatching() {
       }
     }
     return null;
-  }, [status, email]);
+  }, [status, userKey]);
 
   useEffect(() => {
+    if (status !== 'authenticated' || !userKey) return undefined;
     let cancelled = false;
     const refresh = () => {
       lastFetchRef.current = Date.now();
       loadHistory().then(items => {
-        if (!cancelled && items) setStoredHistory({ email, items });
+        if (!cancelled && items) {
+          setStoredHistory({ userKey, items });
+          writeCachedHistory(userKey, items);
+        }
       });
     };
     const refreshOnFocus = () => {
@@ -67,10 +144,10 @@ export default function ContinueWatching() {
       window.removeEventListener('historyUpdated', onHistoryUpdated);
       window.removeEventListener('focus', refreshOnFocus);
     };
-  }, [email, loadHistory]);
+  }, [status, userKey, loadHistory]);
 
   const removeHistory = async (slug, canonicalKey) => {
-    if (!session?.user?.email) return;
+    if (!userKey) return;
     const updatedHistory = history.filter(item => item.slug !== slug);
     setHistory(updatedHistory);
     try {
@@ -93,7 +170,7 @@ export default function ContinueWatching() {
     }
   };
 
-  if (status !== "authenticated" || history.length === 0) return null;
+  if (status === "unauthenticated" || history.length === 0) return null;
 
   const scrollContinue = (direction) => {
     scrollRef.current?.scrollBy({ left: direction * scrollRef.current.clientWidth, behavior: 'smooth' });
@@ -118,15 +195,18 @@ export default function ContinueWatching() {
       </div>
       <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain snap-x snap-proximity [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth px-1.5">
         <div className="flex gap-3 md:gap-5 pb-4 pt-1" style={{ width: 'max-content' }}>
-          {history.map((item) => (
+          {history.map((item) => {
+            const remainingMin = getRemainingMinutes(item);
+            const episodeLabel = String(item.episode || '1').replace(/^(tập|tập|tâp|tap|ep|episode)\s*/i, '').trim();
+            return (
             <div key={item.slug} className="snap-start w-[min(72vw,240px)] md:w-[300px] flex-shrink-0 relative group/card animate-in fade-in duration-300">
 
-              {/* NÚT XÓA LỊCH SỬ TẦNG 4 / POSTER-CONTROL (KHÔNG WEBGL2, TOUCH >= 44px) */}
+              {/* NÚT XÓA LỊCH SỬ TẦNG 4 / POSTER-CONTROL (KHÔNG WEBGL2, TOUCH >= 44px; desktop hiện khi hover/focus) */}
               <button
                 type="button"
                 aria-label={`Xóa ${item.name} khỏi danh sách xem tiếp`}
                 title="Xóa khỏi danh sách xem tiếp"
-                className="absolute top-1 right-1 z-20 grid size-11 place-items-center rounded-full cursor-pointer group/del"
+                className="absolute top-1 right-1 z-20 grid size-11 place-items-center rounded-full cursor-pointer group/del transition-opacity duration-200 md:opacity-0 md:group-hover/card:opacity-100 md:group-focus-within/card:opacity-100 focus-visible:opacity-100"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -142,7 +222,7 @@ export default function ContinueWatching() {
               <Link
                 href={watchHref(item)}
                 prefetch={false}
-                className="block relative aspect-video rounded-2xl overflow-hidden bg-surface-container"
+                className="block relative aspect-video rounded-[var(--theme-radius-card)] overflow-hidden bg-surface-container"
               >
                 <MovieArtwork
                   movie={item}
@@ -163,8 +243,8 @@ export default function ContinueWatching() {
                 <div className="absolute inset-x-0 bottom-0 px-3 pb-3 pt-6 continue-card-scrim">
                   <h3 className="text-white font-semibold text-sm truncate group-hover/card:text-[#ffffff] transition-colors">{item.name}</h3>
 
-                  <span className="text-white/85 text-xs mt-0.5 block">
-                    Tập {String(item.episode || '1').replace(/^(tập|tập|tâp|tap|ep|episode)\s*/i, '').trim()}
+                  <span className="text-white/85 text-xs mt-0.5 block truncate">
+                    Tập {episodeLabel}{remainingMin > 0 ? ` · Còn ${remainingMin} phút` : ''}
                   </span>
 
                   {Number(item.durationSeconds) > 0 && Number(item.positionSeconds) > 0 && (
@@ -174,7 +254,8 @@ export default function ContinueWatching() {
                 </div>
               </Link>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

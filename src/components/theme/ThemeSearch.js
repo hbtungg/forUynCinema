@@ -20,6 +20,8 @@ export function ThemeSearch({
   optics,
   className = '',
   onAction,
+  onSubmit,
+  onQueryChange,
   ...rest
 }) {
   const glassActive = useGlassActive();
@@ -63,20 +65,20 @@ export function ThemeSearch({
       }
       const controller = new AbortController();
       setLoading(true);
-      const timer = setTimeout(async () => {
-        try {
-          const items = await activeLayer.search(trimmed, controller.signal);
+      Promise.resolve()
+        .then(() => activeLayer.search(trimmed, controller.signal))
+        .then((items) => {
           if (!controller.signal.aborted) {
             setResults(Array.isArray(items) ? items : []);
           }
-        } catch {
+        })
+        .catch(() => {
           if (!controller.signal.aborted) setResults([]);
-        } finally {
+        })
+        .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
-        }
-      }, 220);
+        });
       return () => {
-        clearTimeout(timer);
         controller.abort();
       };
     }
@@ -99,28 +101,40 @@ export function ThemeSearch({
 
   if (glassActive) {
     return (
-      <LazyGlassSearch
-        label={label}
-        placeholder={placeholder}
-        layers={layers}
-        tint={tint}
-        blur={blur}
-        optics={optics}
-        className={className}
-        onAction={onAction}
-        {...rest}
-      />
+      <div
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.defaultPrevented && onSubmit) {
+            const trimmed = query.trim();
+            if (trimmed) {
+              e.preventDefault();
+              onSubmit(trimmed);
+            }
+          }
+        }}
+      >
+        <LazyGlassSearch
+          label={label}
+          placeholder={placeholder}
+          layers={layers}
+          tint={tint}
+          blur={blur}
+          optics={optics}
+          className={className}
+          onAction={onAction}
+          onQueryChange={(next) => {
+            setQuery(next);
+            onQueryChange?.(next);
+          }}
+          {...rest}
+        />
+      </div>
     );
   }
 
   const inputBoxStyle =
     theme === 'netflix'
       ? 'border border-white/15 bg-[#181818] focus-within:border-[#e50914]'
-      : theme === 'retro-80s'
-        ? 'border-[1.5px] border-[#00f0ff]/60 bg-[#130926] focus-within:border-[#ff2a85] focus-within:shadow-[0_0_12px_rgba(255,42,133,0.3)]'
-        : theme === 'wap-9x'
-          ? 'border border-[#9ec7ff] bg-white !text-[#0f2447] focus-within:border-[#ffe600]'
-          : 'border border-white/15 bg-white/10 backdrop-blur-md focus-within:border-white/35';
+      : 'border border-white/15 bg-white/10 backdrop-blur-md focus-within:border-white/35';
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -135,8 +149,20 @@ export function ThemeSearch({
           value={query}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
-            setQuery(e.target.value);
+            const next = e.target.value;
+            setQuery(next);
+            onQueryChange?.(next);
             if (!open) setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && onSubmit) {
+              const trimmed = query.trim();
+              if (trimmed) {
+                e.preventDefault();
+                setOpen(false);
+                onSubmit(trimmed);
+              }
+            }
           }}
           className="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--theme-text)] outline-none placeholder:text-zinc-400"
         />
@@ -189,16 +215,26 @@ export function ThemeSearch({
                       onAction?.(item, activeLayer);
                       setOpen(false);
                     }}
-                    className="flex w-full flex-col rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left transition-colors hover:bg-white/10"
+                    className="flex w-full items-center gap-2.5 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left transition-colors hover:bg-white/10"
                   >
-                    <span className="truncate text-xs font-semibold text-[var(--theme-text)]">
-                      {item.label}
+                    <span
+                      aria-hidden="true"
+                      className={`grid shrink-0 place-items-center overflow-hidden rounded-[var(--theme-radius-badge)] bg-white/[0.06] text-zinc-400 ${
+                        item.icon ? 'h-10 w-7' : 'size-7'
+                      }`}
+                    >
+                      {item.icon ?? activeLayer?.icon}
                     </span>
-                    {item.description && (
-                      <span className="truncate text-[11px] text-[var(--theme-text-muted)]">
-                        {item.description}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-xs font-semibold text-[var(--theme-text)]">
+                        {item.label}
                       </span>
-                    )}
+                      {item.description && (
+                        <span className="truncate text-[11px] text-[var(--theme-text-muted)]">
+                          {item.description}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 </li>
               ))}

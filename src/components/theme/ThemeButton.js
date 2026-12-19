@@ -24,14 +24,6 @@ function getThemeButtonStyle(theme, material) {
       ? 'border border-white/15 bg-white/10 text-white hover:bg-white/20'
       : 'border border-white/15 bg-[#222222]/95 text-white hover:bg-[#303030]';
   }
-  if (theme === 'retro-80s') {
-    return material === 'tinted'
-      ? 'border-[1.5px] border-[#00f0ff]/60 bg-[#1c1036] text-[#f7f2ff] hover:border-[#ff2a85] hover:shadow-[0_0_12px_rgba(255,42,133,0.35)]'
-      : 'border-[1.5px] border-[#00f0ff]/60 bg-[#130926] text-[#f7f2ff] hover:border-[#ff2a85] hover:shadow-[0_0_12px_rgba(255,42,133,0.35)]';
-  }
-  if (theme === 'wap-9x') {
-    return 'wap-blue-btn border border-[#8cbdff] bg-[linear-gradient(180deg,#5e9ff9_0%,#2a6ad4_52%,#1b50ab_100%)] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] hover:brightness-110';
-  }
   // liquid-glass mobile / SSR lightweight fallback
   return material === 'tinted'
     ? 'border border-white/12'
