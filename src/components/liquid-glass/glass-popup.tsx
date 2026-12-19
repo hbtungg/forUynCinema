@@ -61,7 +61,7 @@
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, isGlassLite, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
@@ -106,6 +106,9 @@ const PAD = 28
 const PAD_BOTTOM = 56
 const TUNE = GOOEY
 const ITEMS = ':is([role=option],[role=menuitem],[data-glass-item])'
+/** After the eighth option starts to rise, the rest rise with it. */
+const LAST_STAGGERED_PLACE = 7
+const itemRevealEnd = (place: number) => Math.min(place, LAST_STAGGERED_PLACE) * TUNE.itemsGap + Math.max(TUNE.itemsFade, 0.01)
 /** What lights the surface where it is pressed: the items, and anything marked `data-glass-pick` (a popover's Close). */
 const PICKS = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-pick])'
 const LIST = ':is([role=listbox],[role=menu],[data-glass-list])'
@@ -178,7 +181,7 @@ ${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inhe
 [data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:1px solid rgb(0 0 0 / .1);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 :is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]{background:rgb(23 23 23 / .86);border-color:rgb(255 255 255 / .14)}
 [data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-out,0)}
-[data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - var(--glass-i,0) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
+[data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - min(var(--glass-i,0),${LAST_STAGGERED_PLACE}) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
 [data-glass-popup] :is([role=option],[role=menuitem],[data-glass-item])[data-disabled]{--glass-base:.4}
 [data-glass-popup][data-glass-arriving] :is([role=listbox],[role=menu],[data-glass-list]){overflow:hidden}
 [data-glass-popup][data-glass-off] :is([role=listbox],[role=menu],[data-glass-list]){transition:opacity .16s ease}
@@ -399,11 +402,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       for (const el of items) lastPlace = Math.max(lastPlace, parseFloat(el.style.getPropertyValue('--glass-i') || getComputedStyle(el).getPropertyValue('--glass-i')) || 0)
     }
     const fade = Math.max(TUNE.itemsFade, 0.01)
-    put('--glass-items', (lastPlace < 0 ? reveal : Math.min(reveal, Math.max(lastPlace, count) * TUNE.itemsGap + fade)).toFixed(3))
+    const revealEnd = itemRevealEnd(Math.max(lastPlace, count))
+    put('--glass-items', (lastPlace < 0 ? reveal : Math.min(reveal, revealEnd)).toFixed(3))
     put('--glass-out', out.toFixed(3))
     put('--glass-gap', String(TUNE.itemsGap))
     put('--glass-fade', String(fade))
-    const arriving = !morphs && !grows && (!!goal || fixed !== undefined) && reveal < count * TUNE.itemsGap + TUNE.itemsFade
+    const arriving = !morphs && !grows && (!!goal || fixed !== undefined) && reveal < revealEnd
     // Options rise into place: until they have, their offset must not count as scrollable overflow.
     if (arriving !== 'glassArriving' in content.dataset) {
       if (arriving) content.dataset.glassArriving = ''
@@ -1040,15 +1044,6 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         cardTint = tint
         light = 0.2126 * tint[0] + 0.7152 * tint[1] + 0.0722 * tint[2] > 0.5
       }
-    } else {
-      const cs = getComputedStyle(host)
-      const customTint = cs.getPropertyValue('--glass-tint').trim()
-      if (customTint) {
-        const ct = engine.resolveColor(customTint)
-        if (ct[3] > 0.02) tint = [ct[0], ct[1], ct[2]]
-      }
-      const customCover = parseFloat(cs.getPropertyValue('--glass-cover'))
-      if (!Number.isNaN(customCover)) cover = clamp(customCover, 0, 1)
     }
     lightTone = light
     const tone = light ? 'light' : 'dark'
@@ -1062,12 +1057,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     }
   }
 
-  let liteTrigger = false
   const setTrigger = (canvas: HTMLCanvasElement | null) => {
     const el = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    liteTrigger = isGlassLite(el)
-    engine = liteTrigger ? null : getGlassEngine()
+    engine = getGlassEngine()
     if (!canvas || !el || !ctx || !engine) return () => {}
     const e = engine
     host = el
@@ -1144,7 +1137,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       const soft = morphs && MORPH.closeSoft > 0.5
       if (!goal && rewind === null && rec.length > 1 && open.x > 0.004 && !soft) {
         // Skip the settled tail, where nothing visible is left to undo.
-        const shown = (content?.querySelectorAll(ITEMS).length ?? 0) * TUNE.itemsGap + TUNE.itemsFade
+        const shown = itemRevealEnd(Math.max(lastPlace, content?.querySelectorAll(ITEMS).length ?? 0))
         let i = rec.length - 1
         // (A morph landed past the surface and came back: that swell is undone too, only its rest is skipped.)
         const rested = (f: (typeof rec)[number]) =>
@@ -1509,7 +1502,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const el = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
     if (!canvas || !el || !ctx) return () => {}
-    const e = liteTrigger || isGlassLite(el) || isGlassLite(host) ? null : getGlassEngine()
+    const e = getGlassEngine()
     if (!e) {
       el.dataset.glassOff = ''
       return () => {}

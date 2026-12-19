@@ -1,11 +1,33 @@
 // src/app/layout.js
+import { Be_Vietnam_Pro } from "next/font/google";
+import localFont from "next/font/local";
 import Providers from "@/components/Providers";
 import { getSiteSettings } from "@/lib/siteSettings";
 import { getThemeInitScript } from "@/lib/theme";
 
 import "./globals.css";
 
-export const viewport = { viewportFit: "cover", themeColor: "#050505" };
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-be-vietnam-pro",
+  display: "swap",
+});
+
+const sfPro = localFont({
+  src: [
+    { path: "./fonts/sf-pro/SF-Pro-Display-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/sf-pro/SF-Pro-Display-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/sf-pro/SF-Pro-Display-Semibold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/sf-pro/SF-Pro-Display-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/sf-pro/SF-Pro-Display-Heavy.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-sf-pro",
+  display: "swap",
+  preload: false,
+});
+
+export const viewport = { viewportFit: "cover", themeColor: "#0e0f13" };
 
 export const metadata = {
   // 🚀 ĐÃ SỬA: Thêm metadataBase để định vị domain thực tế trên Vercel của anh
@@ -57,7 +79,7 @@ export default async function RootLayout({ children }) {
   return (
     <html
       lang="vi"
-      className="dark"
+      className={`dark ${beVietnamPro.variable} ${sfPro.variable}`}
       data-theme={defaultTheme}
       suppressHydrationWarning
     >

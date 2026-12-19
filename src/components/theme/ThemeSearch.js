@@ -18,13 +18,14 @@ export function ThemeSearch({
   tint,
   blur,
   optics,
+  webgl = true,
   className = '',
   onAction,
   onSubmit,
   onQueryChange,
   ...rest
 }) {
-  const glassActive = useGlassActive();
+  const glassActive = useGlassActive() && webgl;
   const { theme } = useTheme();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -134,12 +135,12 @@ export function ThemeSearch({
   const inputBoxStyle =
     theme === 'netflix'
       ? 'border border-white/15 bg-[#181818] focus-within:border-[#e50914]'
-      : 'border border-white/15 bg-white/10 backdrop-blur-md focus-within:border-white/35';
+      : 'glass-btn-surface focus-within:border-white/35';
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <div
-        className={`flex h-10 w-full items-center gap-2 rounded-[var(--theme-radius-control)] px-3.5 text-sm text-[var(--theme-text)] transition-colors ${inputBoxStyle}`}
+        className={`flex h-11 w-full items-center gap-2 rounded-[var(--theme-radius-control)] px-4 text-sm text-[var(--theme-text)] transition-colors ${inputBoxStyle}`}
       >
         <Search className="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
         <input
@@ -179,7 +180,7 @@ export function ThemeSearch({
       </div>
 
       {open && (
-        <div className="cinema-panel absolute right-0 top-[calc(100%+8px)] z-50 w-72 sm:w-80 rounded-[var(--theme-radius-card)] p-2 text-[var(--theme-text)]">
+        <div className={`${theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface'} glass-menu-motion absolute right-0 top-[calc(100%+8px)] z-50 w-72 sm:w-80 rounded-[var(--theme-radius-card)] p-2 text-[var(--theme-text)]`}>
           {layers.length > 1 && (
             <div className="mb-2 flex items-center gap-1 border-b border-white/10 pb-2">
               {layers.map((layer, idx) => (

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { watchHref } from '@/lib/watchNavigation';
 import { X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
+import SectionHeader from './SectionHeader';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ThemeButtonGroup as GlassButtonGroup,
@@ -168,21 +169,23 @@ export default function ContinueWatching() {
 
   return (
     <section data-glass-lite="" className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight md:text-2xl">Phim đang xem</h2>
-        {isMd === true && (
-          <div className="hidden md:flex">
-            <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách phim đang xem">
-              <GlassButtonGroupItem aria-label="Cuộn trái — Phim đang xem" onClick={() => scrollContinue(-1)}>
-                <ChevronLeft />
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem aria-label="Cuộn phải — Phim đang xem" onClick={() => scrollContinue(1)}>
-                <ChevronRight />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
-          </div>
-        )}
-      </div>
+      <SectionHeader
+        title="Phim đang xem"
+        controls={
+          isMd === true ? (
+            <div className="hidden md:flex">
+              <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách phim đang xem">
+                <GlassButtonGroupItem aria-label="Cuộn trái — Phim đang xem" onClick={() => scrollContinue(-1)}>
+                  <ChevronLeft />
+                </GlassButtonGroupItem>
+                <GlassButtonGroupItem aria-label="Cuộn phải — Phim đang xem" onClick={() => scrollContinue(1)}>
+                  <ChevronRight />
+                </GlassButtonGroupItem>
+              </GlassButtonGroup>
+            </div>
+          ) : null
+        }
+      />
       <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain snap-x snap-proximity [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth px-1.5">
         <div className="flex gap-3 md:gap-5 pb-4 pt-1" style={{ width: 'max-content' }}>
           {history.map((item) => {
@@ -230,8 +233,8 @@ export default function ContinueWatching() {
                 </div>
 
                 {/* LỚP PHỦ GRADIENT THÔNG TIN */}
-                <div className="absolute inset-x-0 bottom-0 px-3 pb-3 pt-6 continue-card-scrim">
-                  <h3 className="text-white font-semibold text-sm truncate group-hover/card:text-[#ffffff] transition-colors">{item.name}</h3>
+                <div className="absolute inset-x-0 bottom-0 px-3 pb-3 pt-10 continue-card-scrim">
+                  <h3 className="card-title-shadow text-white font-semibold text-sm leading-[1.35] truncate group-hover/card:text-[#ffffff] transition-colors">{item.name}</h3>
 
                   <span className="text-white/85 text-xs mt-0.5 block truncate">
                     Tập {episodeLabel}{remainingMin > 0 ? ` · Còn ${remainingMin} phút` : ''}

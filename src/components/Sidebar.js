@@ -19,27 +19,7 @@ import {
   LogIn        // Login
 } from 'lucide-react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { ThemeButton as GlassButton, ThemeCard as GlassCard, useGlassActive } from '@/components/theme';
-
-const SIDEBAR_GLASS_OPTICS = {
-  borderAlpha: 0.26,
-  borderWidth: 0.95,
-  outlineAlpha: 0.12,
-  frostMix: 0.85,
-  frostEdge: 1.15,
-  saturation: 1.55,
-  refraction: 1.35,
-  bendDepth: 1.25,
-  light: 0,
-  dispersion: 0,
-  dark: {
-    tintColor: '#ffffff',
-    tint: 0.08,
-    borderColor: '#ffffff',
-    borderAlpha: 0.26,
-    outlineAlpha: 0.12,
-  },
-};
+import { useTheme } from '@/components/theme';
 
 const DESKTOP_NAV_ITEMS = [
   { href: '/home',        label: 'Trang Chủ',     icon: Home },
@@ -64,7 +44,8 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
   const { data: session } = useSession();
   const asideRef = useRef(null);
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const glassActive = useGlassActive();
+  const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
 
   const measureSidebarGlass = useCallback(() => {
     asideRef.current?.querySelectorAll('[data-glass-host]').forEach((el) => {
@@ -112,150 +93,166 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
       )}
 
       {/* ========================================================================= */}
-      {/* VỊ TRÍ 1: SIDEBAR PHIÊN BẢN DESKTOP (LIQUID GLASS WEBGL2)                 */}
+      {/* VỊ TRÍ 1: SIDEBAR PHIÊN BẢN DESKTOP (chỉ dùng cho Netflix; Liquid Glass dùng GlassPopover trên Header) */}
       {/* ========================================================================= */}
-      {isDesktop === true && (
-      <aside
-        ref={asideRef}
-        onTransitionEnd={(e) => {
-          if (e.propertyName === 'width') measureSidebarGlass();
-        }}
-        className={`
-          app-sidebar fixed z-40 flex flex-col flex-shrink-0
-          transition-[width] duration-200
-          hidden md:flex
-          ${collapsed ? 'w-[60px]' : 'w-60'}
-        `}
-        style={{ fontFamily: "var(--font-main)" }}
-      >
-        {glassActive ? (
-          <GlassCard
-            aria-hidden="true"
-            data-glass-skip=""
-            tint={0.08}
-            blur={3.5}
-            optics={SIDEBAR_GLASS_OPTICS}
-            className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
-          />
-        ) : (
+      {isDesktop === true && isNetflix && (
+        <aside
+          ref={asideRef}
+          onTransitionEnd={(e) => {
+            if (e.propertyName === 'width') measureSidebarGlass();
+          }}
+          className={`
+            app-sidebar fixed z-40 flex flex-col flex-shrink-0
+            transition-[width] duration-200 ease-out
+            hidden md:flex
+            ${isNetflix
+              ? collapsed ? 'w-[56px]' : 'w-60'
+              : collapsed ? 'w-[52px] !rounded-[26px]' : 'w-[228px] !rounded-[24px]'}
+          `}
+          style={{ fontFamily: "var(--font-main)" }}
+        >
+          {/* Plain surface panel per Liquid Glass UI rule ("Glass on the controls, plain panels") */}
           <div
             aria-hidden="true"
             data-glass-skip=""
-            className="mobile-liquid-glass pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+            className={`pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border ${
+              isNetflix
+                ? 'border-white/10 bg-[#141414]/96 shadow-[0_10px_28px_rgb(0_0_0/0.6)]'
+                : 'border-white/[0.11] bg-[#14161c]/92 shadow-[0_14px_34px_rgb(0_0_0/0.38)] backdrop-blur-md'
+            }`}
           />
-        )}
-        <div data-glass-skip="" className={`relative z-10 flex w-full flex-1 flex-col items-center overflow-x-hidden overflow-y-auto py-2.5 ${collapsed ? 'px-1.5' : 'px-3'}`}>
-          {/* NÚT ĐÓNG/MỞ SIDEBAR (Đã gỡ logo Uynflix theo yêu cầu) */}
-          <div className={`mb-3 flex w-full items-center ${collapsed ? 'justify-center' : 'justify-end px-1'}`}>
-            <GlassButton
-              size="md"
-              material="clear"
-              tint={0.14}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-              title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-              onClick={() => onToggleSidebar?.()}
-              className="!w-10 !px-0 justify-center [--glass-tint:#ffffff] !text-white"
-            >
-              <Menu className={`transition-transform duration-300 ${!collapsed ? 'rotate-180' : 'rotate-0'}`} />
-            </GlassButton>
-          </div>
 
-          {/* CỤM MENU ĐIỀU HƯỚNG CHÍNH */}
-          <nav aria-label="Điều hướng chính" className="w-full flex-1 flex flex-col gap-2">
-            {DESKTOP_NAV_ITEMS.map((item) => {
-              const active = pathname === item.href;
-              const IconComponent = item.icon;
-
-              if (active) {
-                return (
-                  <GlassButton
-                    key={item.href}
-                    asChild
-                    size="md"
-                    material="clear"
-                    tint={0.18}
-                    className={collapsed ? 'w-full !px-0 justify-center [--glass-tint:#ffffff] !text-white' : 'w-full justify-start !px-3.5 gap-3.5 [--glass-tint:#ffffff] !text-white'}
-                  >
-                    <Link
-                      href={item.href}
-                      aria-label={item.label}
-                      aria-current="page"
-                      title={collapsed ? item.label : undefined}
-                    >
-                      <IconComponent className={collapsed ? 'size-5' : 'size-[18px]'} />
-                      {!collapsed && <span className="text-sm tracking-wide font-semibold">{item.label}</span>}
-                    </Link>
-                  </GlassButton>
-                );
-              }
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-label={item.label}
-                  className={`group relative flex items-center h-10 rounded-full transition-all duration-200 border border-transparent
-                    ${collapsed ? 'w-full justify-center' : 'w-full px-3.5 gap-3.5'}
-                    text-white/75 hover:bg-white/10 hover:text-white`}
-                  title={collapsed ? item.label : undefined}
-                >
-                  <IconComponent className={`transition-transform duration-200 group-hover:scale-110 ${collapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]'}`} />
-                  {!collapsed && <span className="text-sm tracking-wide font-medium">{item.label}</span>}
-                </Link>
-              );
-            })}
-
-            {/* Menu Admin Hệ Thống */}
-            {isAdmin && (
-              <Link
-                href="/admin"
-                aria-label="Hệ Thống"
-                className={`group relative flex items-center h-10 rounded-full transition-all duration-200 border border-transparent
-                  ${collapsed ? 'w-full justify-center' : 'w-full px-3.5 gap-3.5'}
-                  ${pathname === '/admin'
-                    ? 'text-[#ffffff] bg-white/15 border-white/25 font-bold'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
-                  }`}
+          <div
+            data-glass-skip=""
+            className={`relative z-10 flex w-full flex-1 flex-col items-start overflow-x-hidden overflow-y-auto ${
+              isNetflix ? (collapsed ? 'items-center px-2 py-2' : 'px-2.5 py-2') : 'p-2'
+            }`}
+          >
+            {/* Nút 3 gạch cố định góc trên-trái để không nhảy vị trí khi mở rộng / thu gọn */}
+            <div className="mb-1 flex w-full items-center">
+              <button
+                type="button"
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+                title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+                onClick={() => onToggleSidebar?.()}
+                className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/14 hover:text-white active:scale-95 ${
+                  isNetflix ? 'size-10' : 'size-9'
+                }`}
               >
-                <ShieldAlert className={`transition-transform duration-200 group-hover:scale-110 ${collapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]'}`} />
-                {!collapsed && <span className="text-sm tracking-wide font-medium">Hệ Thống</span>}
+                <Menu strokeWidth={1.75} className={`size-[18px] transition-transform duration-200 ${!collapsed ? 'rotate-90' : 'rotate-0'}`} />
+              </button>
+            </div>
+
+            {/* CỤM MENU ĐIỀU HƯỚNG CHÍNH */}
+            <nav aria-label="Điều hướng chính" className="w-full flex-1 flex flex-col gap-1">
+              {DESKTOP_NAV_ITEMS.map((item) => {
+                const active = pathname === item.href;
+                const IconComponent = item.icon;
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group relative flex items-center rounded-full transition-colors duration-150 ${
+                      isNetflix
+                        ? collapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full px-3.5 gap-3.5'
+                        : 'h-9 w-full gap-2 px-0'
+                    } ${
+                      active
+                        ? 'bg-white/16 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]'
+                        : 'text-white/72 hover:bg-white/10 hover:text-white'
+                    }`}
+                    title={collapsed ? item.label : undefined}
+                  >
+                    <span className={isNetflix ? 'inline-flex shrink-0 items-center justify-center' : 'inline-flex size-9 shrink-0 items-center justify-center'}>
+                      <IconComponent
+                        strokeWidth={active ? 2 : 1.75}
+                        className="size-[18px] transition-transform duration-150 group-hover:scale-105"
+                      />
+                    </span>
+                    <span
+                      className={`whitespace-nowrap pr-3 text-[13px] tracking-wide transition-opacity duration-150 ${
+                        active ? 'font-semibold' : 'font-medium'
+                      } ${collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+                    >
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+
+              {/* Menu Admin Hệ Thống */}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  aria-label="Hệ Thống"
+                  className={`group relative flex items-center rounded-full transition-colors duration-150 ${
+                    isNetflix
+                      ? collapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full px-3.5 gap-3.5'
+                      : 'h-9 w-full gap-2 px-0'
+                  } ${
+                    pathname === '/admin'
+                      ? 'bg-white/16 text-white font-semibold'
+                      : 'text-white/72 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className={isNetflix ? 'inline-flex shrink-0 items-center justify-center' : 'inline-flex size-9 shrink-0 items-center justify-center'}>
+                    <ShieldAlert strokeWidth={pathname === '/admin' ? 2 : 1.75} className="size-[18px] transition-transform duration-150 group-hover:scale-105" />
+                  </span>
+                  <span className={`whitespace-nowrap pr-3 text-[13px] tracking-wide font-medium transition-opacity duration-150 ${collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+                    Hệ Thống
+                  </span>
+                </Link>
+              )}
+            </nav>
+
+            {/* KHỐI TIỆN ÍCH DƯỚI CÙNG */}
+            <div className="w-full mt-1.5 flex flex-col gap-1 border-t border-white/12 pt-1.5">
+              <Link
+                href="/help"
+                aria-label="Trợ Giúp"
+                title={collapsed ? "Trợ Giúp" : undefined}
+                className={`group relative flex items-center rounded-full text-white/72 hover:bg-white/10 hover:text-white transition-colors duration-150 ${
+                  isNetflix
+                    ? collapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full px-3.5 gap-3.5'
+                    : 'h-9 w-full gap-2 px-0'
+                } ${pathname === '/help' ? 'bg-white/16 text-white font-semibold' : ''}`}
+              >
+                <span className={isNetflix ? 'inline-flex shrink-0 items-center justify-center' : 'inline-flex size-9 shrink-0 items-center justify-center'}>
+                  <HelpCircle strokeWidth={pathname === '/help' ? 2 : 1.75} className="size-[18px]" />
+                </span>
+                <span className={`whitespace-nowrap pr-3 text-[13px] tracking-wide font-medium transition-opacity duration-150 ${collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+                  Trợ Giúp
+                </span>
               </Link>
-            )}
-          </nav>
 
-          {/* KHỐI TIỆN ÍCH DƯỚI CÙNG */}
-          <div className="w-full mt-2 flex flex-col gap-1.5 border-t border-white/15 pt-2.5">
-            <Link 
-              href="/help"
-              aria-label="Trợ Giúp"
-              title={collapsed ? "Trợ Giúp" : undefined}
-              className={`group relative flex items-center h-10 rounded-full text-white/75 hover:bg-white/10 hover:text-white transition-all duration-200 ${
-                collapsed ? 'w-full justify-center' : 'w-full px-3.5 gap-3.5'
-              } ${pathname === '/help' ? 'text-[#ffffff] bg-white/15 font-bold' : ''}`}
-            >
-              <HelpCircle className={`${collapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]'}`} />
-              {!collapsed && <span className="text-sm tracking-wide font-medium">Trợ Giúp</span>}
-            </Link>
-
-            <button
-              type="button"
-              aria-label={isLoggedIn ? "Đăng xuất" : "Đăng nhập"}
-              title={collapsed ? (isLoggedIn ? "Đăng Xuất" : "Đăng Nhập") : undefined}
-              onClick={() => {
-                if (isLoggedIn) signOut({ callbackUrl: '/home' });
-                else router.push('/login');
-              }} 
-              className={`group relative flex items-center h-10 rounded-full transition-all duration-200 cursor-pointer
-                ${collapsed ? 'w-full justify-center' : 'w-full px-3.5 gap-3.5'}
-                ${isLoggedIn ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-white hover:bg-white/15'}`}
-            >
-              {isLoggedIn ? <LogOut className={`${collapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]'}`} /> : <LogIn className={`${collapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]'}`} />}
-              {!collapsed && <span className="text-sm tracking-wide font-medium">{isLoggedIn ? "Đăng Xuất" : "Đăng Nhập"}</span>}
-            </button>
+              <button
+                type="button"
+                aria-label={isLoggedIn ? "Đăng xuất" : "Đăng nhập"}
+                title={collapsed ? (isLoggedIn ? "Đăng Xuất" : "Đăng Nhập") : undefined}
+                onClick={() => {
+                  if (isLoggedIn) signOut({ callbackUrl: '/home' });
+                  else router.push('/login');
+                }}
+                className={`group relative flex items-center rounded-full transition-colors duration-150 cursor-pointer ${
+                  isNetflix
+                    ? collapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full px-3.5 gap-3.5'
+                    : 'h-9 w-full gap-2 px-0'
+                } ${isLoggedIn ? 'text-white/72 hover:bg-white/10 hover:text-white' : 'text-white hover:bg-white/14'}`}
+              >
+                <span className={isNetflix ? 'inline-flex shrink-0 items-center justify-center' : 'inline-flex size-9 shrink-0 items-center justify-center'}>
+                  {isLoggedIn ? <LogOut strokeWidth={1.75} className="size-[18px]" /> : <LogIn strokeWidth={1.75} className="size-[18px]" />}
+                </span>
+                <span className={`whitespace-nowrap pr-3 text-[13px] tracking-wide font-medium transition-opacity duration-150 ${collapsed ? 'pointer-events-none opacity-0' : 'opacity-100'}`}>
+                  {isLoggedIn ? "Đăng Xuất" : "Đăng Nhập"}
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
       )}
 
       {/* ========================================================================= */}

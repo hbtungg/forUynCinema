@@ -20,6 +20,7 @@ import {
   DialogTrigger,
 } from '@ui-sdk/react/dialog';
 import { Children, createContext, useContext } from 'react';
+import { useTheme } from './ThemeProvider';
 import { useGlassActive } from './useGlassActive';
 import { ThemeButton } from './ThemeButton';
 
@@ -36,8 +37,8 @@ const LazyGlassDialogClose = dynamic(() => import('@/components/liquid-glass/gla
 
 const DialogModeContext = createContext({ glassActive: false, alert: false });
 
-export function ThemeDialog({ alert = false, children, ...props }) {
-  const glassActive = useGlassActive();
+export function ThemeDialog({ alert = false, webgl = true, children, ...props }) {
+  const glassActive = useGlassActive() && webgl;
   if (glassActive) {
     return (
       <DialogModeContext.Provider value={{ glassActive: true, alert }}>
@@ -55,11 +56,32 @@ export function ThemeDialog({ alert = false, children, ...props }) {
   );
 }
 
-export function ThemeDialogTrigger({ children, asChild = false, className = '', ...rest }) {
+export function ThemeDialogTrigger({
+  children,
+  asChild = false,
+  size = 'md',
+  material = 'clear',
+  icon,
+  iconPosition = 'start',
+  tint,
+  pull = true,
+  className = '',
+  ...rest
+}) {
   const { glassActive, alert } = useContext(DialogModeContext);
   if (glassActive) {
     return (
-      <LazyGlassDialogTrigger asChild={asChild} className={className} {...rest}>
+      <LazyGlassDialogTrigger
+        asChild={asChild}
+        size={size}
+        material={material}
+        icon={icon}
+        iconPosition={iconPosition}
+        tint={tint}
+        pull={pull}
+        className={className}
+        {...rest}
+      >
         {children}
       </LazyGlassDialogTrigger>
     );
@@ -69,12 +91,27 @@ export function ThemeDialogTrigger({ children, asChild = false, className = '', 
     return <Trigger render={Children.only(children)} {...rest} />;
   }
   return (
-    <Trigger render={<ThemeButton className={className}>{children}</ThemeButton>} {...rest} />
+    <Trigger
+      render={
+        <ThemeButton
+          size={size}
+          material={material}
+          icon={icon}
+          iconPosition={iconPosition}
+          tint={tint}
+          className={className}
+        >
+          {children}
+        </ThemeButton>
+      }
+      {...rest}
+    />
   );
 }
 
 export function ThemeDialogContent({ children, className = '', dim = 0.65, tint, blur, optics, ...rest }) {
   const { glassActive, alert } = useContext(DialogModeContext);
+  const { theme } = useTheme();
   if (glassActive) {
     return (
       <LazyGlassDialogContent className={className} dim={dim} tint={tint} blur={blur} optics={optics} {...rest}>
@@ -84,14 +121,15 @@ export function ThemeDialogContent({ children, className = '', dim = 0.65, tint,
   }
   const Backdrop = alert ? AlertDialogBackdrop : DialogBackdrop;
   const Content = alert ? AlertDialogContent : DialogContent;
+  const panelStyle = theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface';
   return (
     <>
       <Backdrop
-        className="fixed inset-0 z-50 bg-black/70"
+        className="glass-backdrop-motion fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px]"
         style={{ backgroundColor: `rgba(0, 0, 0, ${dim})` }}
       />
       <Content
-        className={`cinema-panel fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--theme-radius-card)] p-6 text-[var(--theme-text)] outline-none ${className}`}
+        className={`glass-dialog-motion ${panelStyle} fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--theme-radius-card)] p-6 text-[var(--theme-text)] outline-none ${className}`}
         {...rest}
       >
         {children}

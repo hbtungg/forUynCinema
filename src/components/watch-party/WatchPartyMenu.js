@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, Film, Loader2, Plus, Search, Users } from 'lucide-react';
 import {
+  ThemeActionButton as GlassActionButton,
   ThemeButton as GlassButton,
   ThemeDialog as GlassDialog,
   ThemeDialogContent as GlassDialogContent,
@@ -119,7 +120,7 @@ function WatchPartyMenu() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.roomCode) {
         toast.error(data.error || 'Không thể tạo phòng xem chung.');
-        return;
+        return false;
       }
       if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
         window.dispatchEvent(new CustomEvent('uyn:achievement-unlocked', { detail: data.newlyUnlocked }));
@@ -135,16 +136,18 @@ function WatchPartyMenu() {
           : `Đã tạo phòng ${data.roomCode}!`
       );
       router.push(invitePath);
+      return true;
     } catch {
       toast.error('Lỗi kết nối, chưa tạo được phòng xem chung.');
+      return false;
     } finally {
       setIsCreating(false);
       setCreatingSlug('');
     }
   }, [isCreating, session, router, pathname]);
 
-  const handleCreateFromCurrentMovie = useCallback(() => {
-    if (!activeMovieSlug) return;
+  const handleCreateFromCurrentMovie = useCallback(async () => {
+    if (!activeMovieSlug) throw new Error('Không tìm thấy phim');
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const episodeFromUrl = params?.get('ep') || params?.get('tap') || params?.get('episode') || '1';
     const providerFromUrl = params?.get('provider') || 'auto';
@@ -156,13 +159,14 @@ function WatchPartyMenu() {
         .replace(/\s*·\s*Tập\s+.*$/i, '')
         .trim()
       : '';
-    void createRoom({
+    const ok = await createRoom({
       movieSlug: activeMovieSlug,
       movieName: pageTitle || activeMovieSlug,
       episodeSlug: episodeFromUrl,
       provider: providerFromUrl === 'kkphim' ? 'kkphim' : 'auto',
       serverName: providerFromUrl === 'kkphim' ? serverFromUrl : '',
     });
+    if (!ok) throw new Error('Create room failed');
   }, [activeMovieSlug, createRoom]);
 
   const handleOpenChange = useCallback((nextOpen) => {
@@ -186,12 +190,13 @@ function WatchPartyMenu() {
   return (
     <GlassDialog open={open} onOpenChange={handleOpenChange}>
       <GlassDialogTrigger
-        size="md"
+        size="lg"
         material="clear"
-        tint={0.14}
+        pull
+        iconPosition="start"
         aria-label="Xem chung"
-        icon={<Users className="size-4" />}
-        className="min-h-11 min-w-11 w-11 !px-0 sm:min-h-10 sm:min-w-0 sm:w-auto sm:!px-3.5 justify-center [--glass-tint:#ffffff] !text-white"
+        icon={<Users strokeWidth={1.75} className="size-[18px]" />}
+        className="!w-12 !px-0 sm:!w-auto sm:!px-5 justify-center !rounded-full !text-white"
       >
         <span className="hidden sm:inline">Xem chung</span>
       </GlassDialogTrigger>
@@ -242,16 +247,19 @@ function WatchPartyMenu() {
           </span>
 
           {activeMovieSlug && (
-            <GlassButton
+            <GlassActionButton
               size="md"
               material="tinted"
               disabled={isCreating}
-              onClick={handleCreateFromCurrentMovie}
-              className="w-full justify-center bg-white/16 text-white border border-white/18"
-              icon={isCreating && creatingSlug === activeMovieSlug ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+              pendingLabel="Đang tạo phòng"
+              successLabel="Đã tạo phòng"
+              errorLabel="Thử tạo lại"
+              resetAfter={1600}
+              onAction={handleCreateFromCurrentMovie}
+              className="w-full bg-white text-black"
             >
-              {isCreating && creatingSlug === activeMovieSlug ? 'Đang tạo phòng…' : 'Tạo phòng cho phim đang mở'}
-            </GlassButton>
+              Tạo phòng cho phim đang mở
+            </GlassActionButton>
           )}
 
           <div className="relative">

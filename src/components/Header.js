@@ -4,8 +4,9 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from "next-auth/react";
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, Gift, Heart, Trash2, User, X } from 'lucide-react';
+import { Bell, Check, Gift, Heart, LogIn, Sparkles, Trash2, User, UserPlus, X } from 'lucide-react';
 import SearchBox from './SearchBox';
+import NavPopover from './NavPopover';
 import UserMenu from './UserMenu';
 import BrandLogo from './BrandLogo';
 import TitleBadge from './TitleBadge';
@@ -14,8 +15,8 @@ import WatchPartyMenu from './watch-party/WatchPartyMenu';
 import ThemeSwitcher from './theme/ThemeSwitcher';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
+  ThemeActionButton as GlassActionButton,
   ThemeButton as GlassButton,
-  ThemeCard as GlassCard,
   ThemeDropdownMenu as GlassDropdownMenu,
   ThemeDropdownMenuContent as GlassDropdownMenuContent,
   ThemeDropdownMenuTrigger as GlassDropdownMenuTrigger,
@@ -35,26 +36,6 @@ function getVietnamDateKey() {
   }
 }
 
-const HEADER_GLASS_OPTICS = {
-  borderAlpha: 0.26,
-  borderWidth: 0.95,
-  outlineAlpha: 0.12,
-  frostMix: 0.85,
-  frostEdge: 1.15,
-  saturation: 1.55,
-  refraction: 1.35,
-  bendDepth: 1.25,
-  light: 0,
-  dispersion: 0,
-  dark: {
-    tintColor: '#ffffff',
-    tint: 0.08,
-    borderColor: '#ffffff',
-    borderAlpha: 0.26,
-    outlineAlpha: 0.12,
-  },
-};
-
 function Header() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -62,9 +43,12 @@ function Header() {
   const headerRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
   const glassActive = useGlassActive();
-  const { noelEventEnabled } = useTheme();
+  const { theme, noelEventEnabled } = useTheme();
+  const isNetflix = theme === 'netflix';
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [authMenuOpen, setAuthMenuOpen] = useState(false);
   const [noelClaimedToday, setNoelClaimedToday] = useState(false);
   const [claimingNoel, setClaimingNoel] = useState(false);
   const [userAvatar, setUserAvatar] = useState({ avatarUrl: null, equippedFrameId: null });
@@ -272,7 +256,7 @@ function Header() {
     if (status !== 'authenticated') {
       toast('Đăng nhập để mở Hộp Quà Giáng Sinh nhận XP & danh hiệu Noel nhé! 🎄');
       router.push('/login');
-      return;
+      throw new Error('Unauthenticated');
     }
     if (noelClaimedToday) {
       toast('Hôm nay bạn đã mở Hộp Quà Noel rồi! Quay lại vào ngày mai nhé 🎄');
@@ -283,9 +267,12 @@ function Header() {
       const res = await fetch('/api/events/noel/gift', { method: 'POST' });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        if (res.status === 409) setNoelClaimedToday(true);
+        if (res.status === 409) {
+          setNoelClaimedToday(true);
+          return;
+        }
         toast(data?.error || 'Không thể mở hộp quà lúc này');
-        return;
+        throw new Error(data?.error || 'Claim failed');
       }
       setNoelClaimedToday(true);
       window.dispatchEvent(
@@ -303,8 +290,11 @@ function Header() {
         })
       );
       window.dispatchEvent(new Event('uyn:profile-updated'));
-    } catch {
-      toast('Lỗi kết nối khi mở Hộp Quà Noel');
+    } catch (err) {
+      if (err?.message !== 'Unauthenticated' && err?.message !== 'Claim failed') {
+        toast('Lỗi kết nối khi mở Hộp Quà Noel');
+      }
+      throw err;
     } finally {
       setClaimingNoel(false);
     }
@@ -323,49 +313,78 @@ function Header() {
   }, [pathname, glassActive]);
 
   return (
-    <header ref={headerRef} className="app-header fixed z-40 flex items-center" style={{ fontFamily: "var(--font-main)" }}>
-      {glassActive ? (
-        <GlassCard
-          aria-hidden="true"
-          data-glass-skip=""
-          tint={0.08}
-          blur={3.5}
-          optics={HEADER_GLASS_OPTICS}
-          className="pointer-events-none !absolute inset-0 -z-10 rounded-[inherit]"
-        />
-      ) : (
+    <>
+      {!isNetflix && (
         <div
           aria-hidden="true"
-          data-glass-skip=""
-          className="mobile-liquid-glass pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+          className="liquid-header-veil pointer-events-none fixed inset-x-0 top-0 z-30 h-[88px]"
         />
       )}
-      <div data-glass-skip="" className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3">
+      <header
+        ref={headerRef}
+        className={`app-header fixed z-40 flex items-center ${
+          isNetflix ? '' : 'pointer-events-none !px-0'
+        }`}
+        style={{ fontFamily: "var(--font-main)" }}
+      >
+        {isNetflix && (
+          <div
+            aria-hidden="true"
+            data-glass-skip=""
+            className="chrome-liquid-glass pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+          />
+        )}
+        <div data-glass-skip="" className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3">
 
-        <div className="flex min-w-0 items-center gap-6 xl:gap-10">
-          <Link href="/home" aria-label="Uynflix — Trang chủ"
-            className="inline-flex min-h-11 shrink-0 items-center transition-opacity hover:opacity-90">
-            <BrandLogo variant="lockup" size="md" priority />
-          </Link>
-        </div>
+          {/* CỤM TRÁI: Liquid Glass dùng nút Menu GlassPopover (48px) + Logo Pill (48px); Netflix giữ nguyên */}
+          {isNetflix ? (
+            <div className="pointer-events-auto flex min-w-0 items-center">
+              <Link href="/home" aria-label="Uynflix — Trang chủ"
+                className="inline-flex h-11 shrink-0 items-center transition-opacity hover:opacity-90">
+                <BrandLogo variant="lockup" size="md" priority />
+              </Link>
+            </div>
+          ) : (
+            <div className="pointer-events-auto flex min-w-0 items-center gap-2">
+              <div className="hidden md:block">
+                <NavPopover />
+              </div>
+              <GlassButton
+                webgl
+                asChild
+                size="lg"
+                material="clear"
+                className="!px-5 !rounded-full !text-white"
+              >
+                <Link href="/home" aria-label="Uynflix — Trang chủ">
+                  <BrandLogo variant="lockup" size="md" priority />
+                </Link>
+              </GlassButton>
+            </div>
+          )}
 
-        {/* KHỐI PHẢI: 44px touch targets trên mobile, 40px gọn gàng trên desktop */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          {/* CỤM PHẢI: Hàng chuẩn 48px (size="lg"), khoảng cách chuẩn gap-2 (8px) giữa các control kính */}
+          <div className="pointer-events-auto flex items-center gap-2">
 
-          <div className="hidden md:block">
-            {isMd ? <SearchBox /> : <div className="h-10 w-56 xl:w-64" aria-hidden="true" />}
-          </div>
+            <div className="hidden md:block">
+              {isMd ? <SearchBox /> : <div className="h-12 w-56 xl:w-64" aria-hidden="true" />}
+            </div>
 
-          {/* Nút Xem chung (Watch Party) trên Header */}
-          <WatchPartyMenu />
+            {/* Nút Xem chung (Watch Party) trên Header */}
+            <WatchPartyMenu />
 
-          {/* Chỉ hiện nút đổi giao diện riêng cho khách chưa đăng nhập (user đã đăng nhập đổi nhanh trong UserMenu) */}
-          {status !== "loading" && !session && <ThemeSwitcher />}
+            {/* Nhóm nút tiện ích WebGL2 Liquid Glass tách độc lập 44px (không lồng trong pill CSS để hiệu ứng giọt kính bung tự do) */}
+            <div className="flex items-center gap-2">
 
-          {/* Chuông Thông Báo (gộp Thông báo Limited + Hộp Quà Noel để Header luôn gọn gàng) */}
+              {/* Chỉ hiện nút đổi giao diện riêng cho khách chưa đăng nhập (user đã đăng nhập đổi nhanh trong UserMenu) */}
+              {status !== "loading" && !session && <ThemeSwitcher />}
+
+              {/* Chuông Thông Báo (gộp Thông báo Limited + Hộp Quà Noel để Header luôn gọn gàng) */}
           <GlassDropdownMenu
             tempo="quick"
+            open={notifOpen}
             onOpenChange={(open) => {
+              setNotifOpen(open);
               if (!open) return;
               if (unreadCount > 0) {
                 void handleMarkNotificationsRead().finally(() => {
@@ -378,108 +397,177 @@ function Header() {
           >
             <GlassDropdownMenuTrigger
               aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
-              className="relative min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
+              title="Thông báo"
+              className={`relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] !text-white transition-all ${
+                notifOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'
+              }`}
             >
-              <Bell />
-              {(unreadCount > 0 || (noelEventEnabled && !noelClaimedToday)) && (
+              <Bell
+                strokeWidth={1.75}
+                className={`size-[18px] transition-transform duration-200 ${
+                  notifOpen ? 'scale-105' : ''
+                }`}
+                aria-hidden="true"
+              />
+              {unreadCount > 0 ? (
                 <span
                   aria-hidden="true"
-                  className={`absolute top-2 right-2 size-2 rounded-full ring-2 ring-black/70 ${
-                    unreadCount > 0 ? 'bg-rose-500' : 'bg-amber-300 animate-pulse'
-                  }`}
-                />
+                  className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-[0_2px_8px_rgba(244,63,94,0.55)] ring-2 ring-[#0e0f13]/85"
+                >
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              ) : (
+                noelEventEnabled &&
+                !noelClaimedToday && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-[#0e0f13]/85"
+                  />
+                )
               )}
             </GlassDropdownMenuTrigger>
-            <GlassDropdownMenuContent align="end" className="w-72 sm:w-80 p-4 space-y-3 max-h-[70dvh] overflow-y-auto">
-              {noelEventEnabled && (
-                <div className="rounded-xl border border-rose-400/30 bg-gradient-to-r from-rose-500/15 via-amber-400/10 to-emerald-500/15 p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-200 group-data-[glass-tone=light]/glass:text-rose-700">
-                      <Gift className="size-3.5 shrink-0" aria-hidden="true" />
-                      Sự kiện Giáng Sinh
-                    </span>
-                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[9px] font-bold text-emerald-200 group-data-[glass-tone=light]/glass:text-emerald-800">
-                      🎄 x2 XP
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={claimingNoel}
-                    onClick={handleClaimNoelGift}
-                    className={`w-full rounded-lg py-1.5 px-3 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
-                      noelClaimedToday
-                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 group-data-[glass-tone=light]/glass:text-emerald-800'
-                        : 'bg-rose-500 text-white hover:bg-rose-400 shadow'
-                    }`}
-                  >
-                    {claimingNoel
-                      ? 'Đang mở quà...'
-                      : noelClaimedToday
-                        ? '✓ Đã nhận quà Noel hôm nay'
-                        : '🎁 Mở Hộp Quà Noel hôm nay'}
-                  </button>
-                </div>
-              )}
 
-              <div className="space-y-1.5">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
-                  <span>🌙</span> Anh Tùng có đôi lời
-                </p>
-                <div className="text-xs leading-relaxed text-neutral-700 group-data-[glass-tone=dark]/glass:text-[#d4d4d4]">
-                  {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
-                    <div className="flex items-start gap-2">
-                      <Heart className="w-3.5 h-3.5 text-rose-500 fill-current shrink-0 mt-0.5 animate-pulse" />
-                      <p className="text-xs font-bold text-neutral-900 group-data-[glass-tone=dark]/glass:text-[#ffffff]">vk ơi anh iu vk nhấttt</p>
-                    </div>
-                  ) : (
-                    <p>Chúc bạn xem phim vui vẻ! 🎬</p>
+            <GlassDropdownMenuContent
+              align="end"
+              className="w-[320px] sm:w-[360px] !p-0 overflow-hidden"
+            >
+              {/* Header bảng thông báo */}
+              <div className="flex items-center justify-between gap-2 border-b border-black/10 px-4 py-3 group-data-[glass-tone=dark]/glass:border-white/10">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold tracking-[-0.01em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                    Thông báo
+                  </span>
+                  {notifications.length > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-black/10 px-1.5 text-[11px] font-semibold text-neutral-700 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-white/85">
+                      {notifications.length}
+                    </span>
                   )}
                 </div>
+                {notifications.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearAllNotifications}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-rose-500/12 hover:text-rose-500 group-data-[glass-tone=dark]/glass:text-white/60 group-data-[glass-tone=dark]/glass:hover:text-rose-300"
+                  >
+                    <Trash2 className="size-3" aria-hidden="true" />
+                    Xóa tất cả
+                  </button>
+                )}
               </div>
 
-              {notifications.length > 0 && (
-                <div className="border-t border-white/10 pt-2.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-400">
-                      Thông báo của bạn ({notifications.length})
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleClearAllNotifications}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="size-3" aria-hidden="true" />
-                      Xóa tất cả
-                    </button>
+              {/* Nội dung cuộn */}
+              <div className="max-h-[62dvh] space-y-2.5 overflow-y-auto p-3">
+                {/* Sự kiện Giáng Sinh */}
+                {noelEventEnabled && (
+                  <div className="rounded-2xl border border-rose-400/25 bg-gradient-to-br from-rose-500/14 via-white/[0.04] to-amber-400/10 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-rose-500/20 text-rose-300 group-data-[glass-tone=light]/glass:text-rose-600">
+                          <Gift className="size-3.5" aria-hidden="true" />
+                        </span>
+                        <span className="text-xs font-semibold text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                          Sự kiện Giáng Sinh
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 group-data-[glass-tone=dark]/glass:text-emerald-200">
+                        <Sparkles className="size-2.5" aria-hidden="true" />
+                        x2 XP
+                      </span>
+                    </div>
+                    {noelClaimedToday ? (
+                      <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-700 group-data-[glass-tone=dark]/glass:text-emerald-200">
+                        <Check className="size-3.5" aria-hidden="true" />
+                        Đã nhận quà Noel hôm nay
+                      </div>
+                    ) : (
+                      <GlassActionButton
+                        size="sm"
+                        material="tinted"
+                        disabled={claimingNoel}
+                        pendingLabel="Đang mở quà"
+                        successLabel="Đã nhận quà Noel"
+                        errorLabel="Thử mở lại"
+                        resetAfter={0}
+                        onAction={handleClaimNoelGift}
+                        className="w-full bg-rose-500 text-white"
+                      >
+                        Mở hộp quà Noel hôm nay
+                      </GlassActionButton>
+                    )}
                   </div>
-                  <div className="space-y-2">
+                )}
+
+                {/* Lời nhắn ghim */}
+                <div className="rounded-2xl border border-black/8 bg-black/[0.04] p-3 group-data-[glass-tone=dark]/glass:border-white/10 group-data-[glass-tone=dark]/glass:bg-white/[0.04]">
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-black/8 text-neutral-700 group-data-[glass-tone=dark]/glass:bg-white/10 group-data-[glass-tone=dark]/glass:text-white/85">
+                      {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
+                        <Heart className="size-3.5 fill-rose-500 text-rose-500 animate-pulse" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="size-3.5" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-[11px] font-semibold tracking-wide text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/55">
+                        Anh Tùng có đôi lời
+                      </p>
+                      {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
+                        <p className="text-[13px] font-semibold leading-snug text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                          vk ơi anh iu vk nhấttt
+                        </p>
+                      ) : (
+                        <p className="text-[13px] leading-snug text-neutral-700 group-data-[glass-tone=dark]/glass:text-white/85">
+                          Chúc bạn xem phim vui vẻ trên Uynflix!
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Danh sách thông báo cá nhân hoặc trạng thái trống */}
+                {notifications.length > 0 ? (
+                  <div className="space-y-1.5 pt-0.5">
                     {notifications.slice(0, 8).map((notif) => (
                       <div
                         key={notif.id}
-                        className="relative rounded-xl border border-white/10 bg-white/[0.04] p-2.5 pr-8 space-y-1.5 text-xs"
+                        className="group/item relative rounded-2xl border border-black/8 bg-black/[0.03] p-3 pr-9 transition-colors hover:bg-black/[0.06] group-data-[glass-tone=dark]/glass:border-white/10 group-data-[glass-tone=dark]/glass:bg-white/[0.04] group-data-[glass-tone=dark]/glass:hover:bg-white/[0.07]"
                       >
                         <button
                           type="button"
                           aria-label="Xóa thông báo"
                           title="Xóa thông báo"
                           onClick={() => handleDeleteNotification(notif.id)}
-                          className="absolute top-2 right-2 inline-flex size-5 items-center justify-center rounded-md text-zinc-400 hover:bg-white/10 hover:text-rose-300 transition-colors cursor-pointer"
+                          className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition-all hover:bg-black/10 hover:text-rose-500 focus-visible:opacity-100 md:opacity-0 md:group-hover/item:opacity-100 group-data-[glass-tone=dark]/glass:text-white/50 group-data-[glass-tone=dark]/glass:hover:bg-white/12 group-data-[glass-tone=dark]/glass:hover:text-rose-300"
                         >
-                          <X className="size-3" aria-hidden="true" />
+                          <X className="size-3.5" aria-hidden="true" />
                         </button>
                         {notif.titleId && (
-                          <div>
+                          <div className="mb-1.5">
                             <TitleBadge titleId={notif.titleId} size="xs" />
                           </div>
                         )}
-                        <p className="leading-relaxed text-neutral-800 group-data-[glass-tone=dark]/glass:text-zinc-200">
+                        {notif.type === 'admin_broadcast' && (
+                          <span className="mb-1.5 inline-flex items-center rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-700 group-data-[glass-tone=dark]/glass:text-white/85">
+                            Thông báo từ Admin
+                          </span>
+                        )}
+                        <p className="text-[13px] leading-relaxed whitespace-pre-line text-neutral-800 group-data-[glass-tone=dark]/glass:text-white/90">
                           {notif.message}
                         </p>
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-5 text-center">
+                    <span className="mb-2 grid size-9 place-items-center rounded-full bg-black/6 text-neutral-400 group-data-[glass-tone=dark]/glass:bg-white/[0.06] group-data-[glass-tone=dark]/glass:text-white/40">
+                      <Bell className="size-4" aria-hidden="true" />
+                    </span>
+                    <p className="text-xs font-medium text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/50">
+                      Chưa có thông báo mới
+                    </p>
+                  </div>
+                )}
+              </div>
             </GlassDropdownMenuContent>
           </GlassDropdownMenu>
 
@@ -488,7 +576,7 @@ function Header() {
             <GlassDropdownMenu tempo="quick">
               <GlassDropdownMenuTrigger
                 aria-label="Tài khoản"
-                className="relative min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] [&_svg.uyn-frame-svg]:size-[150%]"
+                className="relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] [&_svg.uyn-frame-svg]:size-[150%]"
               >
                 <UserAvatar
                   name={session.user?.name || "U"}
@@ -503,22 +591,63 @@ function Header() {
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
           ) : status !== "loading" && (
-            <GlassButton
-              size="md"
-              material="clear"
-              tint={0.14}
-              className="min-h-11 min-w-11 !px-0 md:min-h-10 md:min-w-0 md:!px-5 [--glass-tint:#ffffff] !text-white"
-              aria-label="Đăng nhập"
-              icon={<User />}
-              onClick={() => router.push('/login')}
-            >
-              <span className="hidden md:inline">Đăng nhập</span>
-            </GlassButton>
+            <GlassDropdownMenu tempo="quick" open={authMenuOpen} onOpenChange={setAuthMenuOpen}>
+              <GlassDropdownMenuTrigger
+                aria-label="Tài khoản — Đăng nhập hoặc Đăng ký"
+                title="Đăng nhập / Đăng ký"
+                className={`relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] !text-white transition-all ${
+                  authMenuOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'
+                }`}
+              >
+                <User
+                  strokeWidth={1.75}
+                  className={`size-[18px] transition-transform duration-200 ${
+                    authMenuOpen ? 'scale-105' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </GlassDropdownMenuTrigger>
+              <GlassDropdownMenuContent align="end" className="w-60 p-2 space-y-1">
+                <Link
+                  href="/login"
+                  onClick={() => setAuthMenuOpen(false)}
+                  className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2.5 text-left transition-colors text-neutral-800 hover:bg-black/6 group-data-[glass-tone=dark]/glass:text-white group-data-[glass-tone=dark]/glass:hover:bg-white/10"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-black/8 text-neutral-800 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-white">
+                    <LogIn className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold leading-tight">Đăng nhập</span>
+                    <span className="mt-0.5 block text-[11px] text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/55">
+                      Tiếp tục xem &amp; đồng bộ lịch sử
+                    </span>
+                  </span>
+                </Link>
+
+                <Link
+                  href="/register"
+                  onClick={() => setAuthMenuOpen(false)}
+                  className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2.5 text-left transition-colors text-neutral-800 hover:bg-black/6 group-data-[glass-tone=dark]/glass:text-white group-data-[glass-tone=dark]/glass:hover:bg-white/10"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-black/8 text-neutral-800 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-white">
+                    <UserPlus className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold leading-tight">Đăng ký</span>
+                    <span className="mt-0.5 block text-[11px] text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/55">
+                      Tạo tài khoản miễn phí
+                    </span>
+                  </span>
+                </Link>
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
           )}
 
+            </div>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   );
 }
 

@@ -25,11 +25,6 @@ function SearchPosterThumb({ src }) {
   );
 }
 
-const SEARCH_GLASS_OPTICS = {
-  tintColor: '#ffffff',
-  dark: { tintColor: '#ffffff', tint: 0.14 },
-};
-
 const QUICK_PAGES = [
   { value: '/danh-sach?type=phim-bo', label: 'Phim Bộ', description: 'Danh mục phim bộ mới nhất', keywords: ['bo', 'series'] },
   { value: '/danh-sach?type=phim-le', label: 'Phim Lẻ', description: 'Danh mục phim lẻ tuyển chọn', keywords: ['le', 'movie'] },
@@ -104,9 +99,6 @@ function SearchBox() {
       label="Tìm kiếm phim"
       placeholder="Tìm phim..."
       layers={layers}
-      tint={0.14}
-      blur={1.5}
-      optics={SEARCH_GLASS_OPTICS}
       className="w-56 xl:w-64 [&_[data-glass-host]]:!text-white"
       onAction={handleAction}
       onSubmit={handleSubmit}

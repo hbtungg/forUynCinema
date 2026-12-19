@@ -40,10 +40,11 @@ export function ThemeButtonGroup({
   disabled,
   loop,
   tempo,
+  webgl = false,
   className = '',
   ...rest
 }) {
-  const glassActive = useGlassActive();
+  const glassActive = useGlassActive() && webgl;
   const { theme } = useTheme();
 
   if (glassActive) {
@@ -69,7 +70,7 @@ export function ThemeButtonGroup({
   const groupStyle =
     theme === 'netflix'
       ? 'bg-[#222222]/95 border border-white/12 text-white'
-      : 'bg-white/10 border border-white/15 text-white backdrop-blur-md';
+      : 'glass-btn-surface text-white';
 
   return (
     <GroupModeContext.Provider value={{ glassActive: false, size }}>

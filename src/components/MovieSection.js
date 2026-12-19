@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard';
+import SectionHeader from './SectionHeader';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ThemeButton as GlassButton,
@@ -60,15 +60,14 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry, vari
   const { canScrollLeft, canScrollRight } = scrollState;
 
   return (
-    <section data-glass-lite="" aria-labelledby={titleId} className="min-w-0 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 id={titleId} className="text-lg font-semibold tracking-tight md:text-2xl">{title}</h2>
-        <div className="flex items-center gap-1">
-          <Link href={viewAllLink} prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-sm text-on-surface-variant hover:text-white">
-            Xem tất cả <ChevronRight aria-hidden="true" size={16} />
-          </Link>
-          {isMd === true && !!movies?.length && (
-            <div className="ml-2 hidden md:flex">
+    <section data-glass-lite="" aria-labelledby={titleId} className="home-section-cv min-w-0 space-y-2.5">
+      <SectionHeader
+        id={titleId}
+        title={title}
+        href={viewAllLink}
+        controls={
+          isMd === true && !!movies?.length ? (
+            <div className="hidden md:flex">
               <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label={'Cuộn danh sách ' + title}>
                 <GlassButtonGroupItem
                   aria-label={'Cuộn trái — ' + title}
@@ -86,9 +85,9 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry, vari
                 </GlassButtonGroupItem>
               </GlassButtonGroup>
             </div>
-          )}
-        </div>
-      </div>
+          ) : null
+        }
+      />
       {movies === null ? (
         <div className="rounded-xl border border-border-subtle bg-surface-container p-4 text-sm">
           <p role="status">Không tải được danh sách phim.</p>

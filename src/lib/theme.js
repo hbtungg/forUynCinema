@@ -9,10 +9,10 @@ export const THEME_LIST = [
     label: 'Liquid Glass',
     shortLabel: 'Glass',
     description: 'Kính lỏng khúc xạ WebGL2, tối giản cao cấp',
-    themeColor: '#050505',
+    themeColor: '#0e0f13',
     preview: {
-      bg: '#050505',
-      surface: '#16161a',
+      bg: '#0e0f13',
+      surface: '#191b22',
       accent: '#ffffff',
       border: 'rgba(255, 255, 255, 0.28)',
     },

@@ -29,8 +29,8 @@ const LazyGlassDropdownMenuSeparator = dynamic(
 
 const MenuModeContext = createContext(false);
 
-export function ThemeDropdownMenu({ children, over, from, tempo, ...options }) {
-  const glassActive = useGlassActive();
+export function ThemeDropdownMenu({ children, over, from, tempo, webgl = true, ...options }) {
+  const glassActive = useGlassActive() && webgl;
   if (glassActive) {
     return (
       <MenuModeContext.Provider value={true}>
@@ -65,7 +65,7 @@ export function ThemeDropdownMenuTrigger({ children, asChild = false, className 
   const triggerStyle =
     theme === 'netflix'
       ? 'border border-white/15 bg-[#222222]/95 text-white hover:bg-[#303030]'
-      : 'border border-white/15 bg-white/10 text-white backdrop-blur-md hover:bg-white/16';
+      : 'glass-btn-surface text-white';
 
   return (
     <MenuTrigger
@@ -79,6 +79,7 @@ export function ThemeDropdownMenuTrigger({ children, asChild = false, className 
 
 export function ThemeDropdownMenuContent({ children, className = '', ...rest }) {
   const glassActive = useContext(MenuModeContext);
+  const { theme } = useTheme();
   if (glassActive) {
     return (
       <LazyGlassDropdownMenuContent className={className} {...rest}>
@@ -86,11 +87,12 @@ export function ThemeDropdownMenuContent({ children, className = '', ...rest }) 
       </LazyGlassDropdownMenuContent>
     );
   }
+  const panelStyle = theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface';
   return (
     <MenuContent
       sideOffset={10}
       data-glass-tone="dark"
-      className={`group/glass cinema-panel z-50 rounded-[var(--theme-radius-card)] p-1.5 text-sm text-[var(--theme-text)] outline-none ${className}`}
+      className={`group/glass glass-menu-motion ${panelStyle} z-50 rounded-[var(--theme-radius-card)] p-1.5 text-sm text-[var(--theme-text)] outline-none ${className}`}
       {...rest}
     >
       {children}

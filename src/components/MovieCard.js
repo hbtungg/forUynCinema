@@ -82,12 +82,12 @@ export default function MovieCard({ movie, variant = 'poster', rank = null }) {
       <Link
         href={'/movie/' + movie.slug}
         prefetch={false}
-        className={`block ${rankOffsetClass} ${isLandscape ? 'rounded-[var(--theme-radius-card)]' : 'rounded-[var(--theme-radius-poster)]'} after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-[var(--theme-focus-ring)]`}
+        className={`block ${rankOffsetClass} ${isLandscape ? 'rounded-[var(--theme-radius-card)]' : 'rounded-[var(--theme-radius-poster)]'} after:absolute after:inset-0 after:z-20 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-[var(--theme-focus-ring)]`}
       >
-        <h3 className={`mt-2 break-words text-sm font-semibold leading-5 ${isLandscape ? 'truncate' : 'min-h-10 line-clamp-2'}`}>
+        <h3 className={`mt-2.5 break-words text-[14px] font-semibold leading-[1.35] text-white/95 transition-colors group-hover:text-white ${isLandscape ? 'truncate' : 'min-h-[2.375rem] line-clamp-2'}`}>
           {movie.name}
         </h3>
-        <div className="mt-1 flex min-h-4 items-center gap-2 text-xs leading-4 text-on-surface-variant">
+        <div className="mt-1 flex min-h-4 items-center gap-2 text-xs leading-4 text-white/60">
           <span className="min-w-0 flex-1 truncate">{originalName}</span>
           {movie.year && <span>{movie.year}</span>}
           {movie.rating && <span className="inline-flex items-center gap-1"><Star size={11} aria-hidden="true" />{movie.rating}</span>}

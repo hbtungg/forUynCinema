@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Info, Pause, Play, Star } from 'lucide-react';
 import { getArtworkProps, getMovieArtwork } from '@/lib/movieArtwork';
 import {
   ThemeButton as GlassButton,
@@ -31,6 +31,36 @@ function cleanHeroDescription(raw) {
     .trim();
 }
 
+function extractGenres(movie) {
+  const list = Array.isArray(movie?.category)
+    ? movie.category
+    : Array.isArray(movie?.category?.['2']?.list)
+      ? movie.category['2'].list
+      : [];
+  const seen = new Set();
+  const genres = [];
+  for (const item of list) {
+    const name = typeof item === 'string' ? item.trim() : String(item?.name || '').trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    genres.push(name);
+    if (genres.length >= 3) break;
+  }
+  return genres;
+}
+
+function extractCountry(movie) {
+  const list = Array.isArray(movie?.country)
+    ? movie.country
+    : Array.isArray(movie?.country?.['4']?.list)
+      ? movie.country['4'].list
+      : Array.isArray(movie?.category?.['4']?.list)
+        ? movie.category['4'].list
+        : [];
+  const first = list[0];
+  return typeof first === 'string' ? first.trim() : String(first?.name || '').trim();
+}
+
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribe(listener) {
   const query = window.matchMedia(motionQuery);
@@ -46,7 +76,7 @@ function refreshGlassChrome() {
   if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) return;
   glassRefreshFrame = requestAnimationFrame(() => {
     glassRefreshFrame = 0;
-    document.querySelectorAll('.app-header [data-glass-host], .app-sidebar [data-glass-host], .cinema-hero [data-glass-host]').forEach((el) => {
+    document.querySelectorAll('.cinema-hero [data-glass-host]').forEach((el) => {
       el.dispatchEvent(new Event('glass-measure'));
     });
   });
@@ -64,19 +94,67 @@ function HeroArtwork({ movie, priority }) {
   return (
     <picture className="absolute inset-0 block h-full w-full">
       {!failed && <source media="(min-width: 768px)" srcSet={desktop.srcSet || desktop.src} sizes={desktop.sizes} />}
-      <img {...(failed ? { src: portrait || landscape } : mobile)} alt=""
-        className="h-full w-full object-cover object-[center_30%]"
-        loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}
+      <img
+        {...(failed ? { src: portrait || landscape } : mobile)}
+        alt=""
+        className="h-full w-full object-cover object-[center_26%]"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         onLoad={() => {
           refreshGlassChrome();
         }}
-        onError={event => { if (failed) event.currentTarget.hidden = true; else setFailed(true); }} />
+        onError={(event) => {
+          if (failed) event.currentTarget.hidden = true;
+          else setFailed(true);
+        }}
+      />
     </picture>
+  );
+}
+
+function SlideThumb({ movie, active, index, isNetflix, onClick }) {
+  const src = getMovieArtwork(movie, true) || getMovieArtwork(movie);
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
+      title={movie.name}
+      onClick={onClick}
+      className={`group/thumb relative h-10 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-lg border transition-all duration-200 ${
+        active
+          ? isNetflix
+            ? 'scale-105 border-[#e50914] opacity-100 ring-1 ring-[#e50914]/60 shadow-lg'
+            : 'scale-105 border-white/85 opacity-100 ring-1 ring-white/40 shadow-lg'
+          : 'border-white/15 opacity-55 hover:border-white/45 hover:opacity-90'
+      }`}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="block h-full w-full bg-surface-container" />
+      )}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 transition-opacity ${
+          active ? 'bg-transparent' : 'bg-black/25 group-hover/thumb:bg-transparent'
+        }`}
+      />
+    </button>
   );
 }
 
 export default function HeroSlider({ movies }) {
   const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
   const reduceMotion = useSyncExternalStore(subscribe, () => window.matchMedia(motionQuery).matches, () => true);
   const slides = movies.slice(0, 5);
   const total = slides.length;
@@ -150,34 +228,105 @@ export default function HeroSlider({ movies }) {
           const isActive = index === safeActive;
           const episode = movie.current_episode || movie.episode_current;
           const language = movie.language || movie.lang;
-          const metaParts = [episode, language, movie.year, movie.quality, movie.time].filter(Boolean);
+          const originalName = (movie.origin_name || movie.original_name || '').trim();
+          const showOriginalName = originalName && originalName.toLowerCase() !== String(movie.name || '').trim().toLowerCase();
+          const genres = extractGenres(movie);
+          const country = extractCountry(movie);
+          const metaItems = [movie.year, episode, language, country].filter(Boolean);
           const description = cleanHeroDescription(movie.description || movie.content);
-          const primaryCtaClass = theme === 'netflix'
-            ? '!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[#e50914] !border-[#e50914] !text-white hover:!bg-[#f40612]'
-            : '!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black';
+
+          const primaryCtaClass = isNetflix
+            ? '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[#e50914] !border-[#e50914] !text-white hover:!bg-[#f40612]'
+            : '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black hover:bg-white/92';
+
           return (
             <div
               key={movie.canonicalKey || movie.slug}
               aria-hidden={!isActive}
               inert={!isActive}
-              className={`cinema-hero-copy absolute inset-0 flex h-full items-end pb-12 md:items-center md:pb-11 ${
+              className={`cinema-hero-copy absolute inset-0 flex h-full items-end pb-12 md:items-center md:pb-14 ${
                 reduceMotion ? '' : 'transition-opacity duration-350 ease-out'
               } ${isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'}`}
             >
               {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
               <div className="cinema-hero-scrim absolute inset-0" aria-hidden="true" />
-              <div className="relative w-full max-w-xl space-y-2 md:space-y-4">
-                <p className="text-xs font-semibold tracking-[.15em] text-on-surface-variant uppercase">Phim nổi bật</p>
-                <h2 className="line-clamp-2 break-words text-2xl font-bold leading-tight tracking-tight sm:text-4xl xl:text-5xl">{movie.name}</h2>
-                {metaParts.length > 0 && (
-                  <p className="text-sm text-white/85">{metaParts.join(' · ')}</p>
+
+              <div className="relative w-full max-w-2xl space-y-2.5 md:space-y-3.5">
+                {/* Eyebrow glass badge + slide index */}
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-md">
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full ${isNetflix ? 'bg-[#e50914]' : 'bg-white'}`}
+                  />
+                  <span>Phim nổi bật</span>
+                  {total > 1 && (
+                    <span className="border-l border-white/20 pl-2 font-mono text-[10px] tracking-normal text-white/65">
+                      {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                    </span>
+                  )}
+                </div>
+
+                {/* Title + Original Name */}
+                <div className="space-y-1">
+                  <h2 className="hero-title-shadow line-clamp-2 break-words text-2xl font-extrabold leading-[1.15] tracking-[-0.02em] text-white sm:text-4xl xl:text-[46px] xl:leading-[1.12]">
+                    {movie.name}
+                  </h2>
+                  {showOriginalName && (
+                    <p className="card-title-shadow truncate text-xs font-medium text-white/70 sm:text-sm md:text-[15px]">
+                      {originalName}
+                    </p>
+                  )}
+                </div>
+
+                {/* Rich metadata badges row */}
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-white/90 sm:text-[13px]">
+                  {movie.quality && (
+                    <span className="rounded-md border border-white/25 bg-white/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                      {movie.quality}
+                    </span>
+                  )}
+                  {movie.rating && (
+                    <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
+                      <Star className="size-3.5 fill-amber-300 text-amber-300" aria-hidden="true" />
+                      {movie.rating}
+                    </span>
+                  )}
+                  {metaItems.length > 0 && (
+                    <span className="card-title-shadow text-white/85">
+                      {metaItems.join(' · ')}
+                    </span>
+                  )}
+                  {movie.time && (
+                    <span className="card-title-shadow hidden sm:inline-flex items-center gap-1 text-white/75">
+                      <Clock className="size-3.5 text-white/60" strokeWidth={1.75} aria-hidden="true" />
+                      {movie.time}
+                    </span>
+                  )}
+                </div>
+
+                {/* Genre pills */}
+                {genres.length > 0 && (
+                  <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+                    {genres.map((genre) => (
+                      <span
+                        key={genre}
+                        className="rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-white/85 backdrop-blur-sm"
+                      >
+                        {genre}
+                      </span>
+                    ))}
+                  </div>
                 )}
+
+                {/* Synopsis */}
                 {description && (
-                  <p className="hidden text-sm leading-relaxed text-on-surface-variant md:line-clamp-2">
+                  <p className="hero-title-shadow line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm md:line-clamp-3 md:text-[14.5px]">
                     {description}
                   </p>
                 )}
-                <div className="flex min-h-11 flex-wrap items-center gap-2.5 pt-1 md:min-h-12 md:gap-3">
+
+                {/* Actions */}
+                <div className="flex min-h-11 flex-wrap items-center gap-2.5 pt-1.5 md:min-h-12 md:gap-3">
                   {isActive && (
                     <>
                       <GlassButton
@@ -185,15 +334,18 @@ export default function HeroSlider({ movies }) {
                         size="lg"
                         material="tinted"
                         className={primaryCtaClass}
-                        icon={<Play />}
+                        icon={<Play className="fill-current" />}
+                        iconPosition="start"
                       >
-                        <Link prefetch={false} href={'/watch/' + movie.slug}>Xem phim</Link>
+                        <Link prefetch={false} href={'/watch/' + movie.slug}>Xem ngay</Link>
                       </GlassButton>
                       <GlassButton
                         asChild
                         size="lg"
                         material="clear"
-                        className="!h-11 !px-4 !text-sm md:!h-12 md:!px-6 md:!text-[15px]"
+                        className="!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !text-white"
+                        icon={<Info strokeWidth={1.75} />}
+                        iconPosition="start"
                       >
                         <Link prefetch={false} href={'/movie/' + movie.slug}>Chi tiết</Link>
                       </GlassButton>
@@ -205,6 +357,7 @@ export default function HeroSlider({ movies }) {
           );
         })}
       </div>
+
       {total > 1 && (
         <>
           {/* Mobile (< 768px): Dải chấm chỉ báo tinh gọn — vùng chạm >= 44px */}
@@ -236,10 +389,11 @@ export default function HeroSlider({ movies }) {
             })}
           </div>
 
-          {/* Tablet / Desktop (>= 768px): Dải chỉ báo tiến độ + Cụm nút điều khiển */}
-          <div className="hero-controls absolute bottom-3.5 z-10 hidden md:flex items-center gap-3">
+          {/* Tablet / Desktop (>= 768px): Thumbnail strip (lg+) + Compact Controls */}
+          <div className="hero-controls absolute bottom-4 z-10 hidden md:flex items-center gap-3">
+            {/* Tablet dots (md..lg) */}
             <div
-              className="flex items-center gap-1 rounded-full bg-black/35 px-2 py-1.5 border border-white/10"
+              className="flex lg:hidden items-center gap-1 rounded-full border border-white/12 bg-black/35 px-2.5 py-1.5 backdrop-blur-md"
               role="tablist"
               aria-label="Chọn phim nổi bật"
             >
@@ -265,18 +419,37 @@ export default function HeroSlider({ movies }) {
                 );
               })}
             </div>
+
+            {/* Desktop thumbnail preview strip (lg+) */}
+            <div
+              className="hidden lg:flex items-center gap-2 rounded-2xl border border-white/14 bg-black/35 p-1.5 backdrop-blur-md"
+              role="tablist"
+              aria-label="Chọn phim nổi bật"
+            >
+              {slides.map((movie, index) => (
+                <SlideThumb
+                  key={movie.canonicalKey || movie.slug}
+                  movie={movie}
+                  index={index}
+                  active={index === safeActive}
+                  isNetflix={isNetflix}
+                  onClick={() => goTo(index)}
+                />
+              ))}
+            </div>
+
             {!reduceMotion && (
               <GlassButton
                 size="md"
                 material="clear"
                 aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
-                icon={paused ? <Play /> : <Pause />}
-                className="!w-auto !px-4"
-                onClick={() => setPaused(value => !value)}
-              >
-                <span>{paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}</span>
-              </GlassButton>
+                title={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
+                icon={paused ? <Play strokeWidth={1.75} className="size-4" /> : <Pause strokeWidth={1.75} className="size-4" />}
+                className="!size-10 !px-0 justify-center !rounded-full !text-white"
+                onClick={() => setPaused((value) => !value)}
+              />
             )}
+
             <GlassButtonGroup
               size="md"
               material="clear"
@@ -286,13 +459,13 @@ export default function HeroSlider({ movies }) {
                 aria-label="Phim trước"
                 onClick={slidePrev}
               >
-                <ChevronLeft />
+                <ChevronLeft strokeWidth={1.75} />
               </GlassButtonGroupItem>
               <GlassButtonGroupItem
                 aria-label="Phim tiếp theo"
                 onClick={slideNext}
               >
-                <ChevronRight />
+                <ChevronRight strokeWidth={1.75} />
               </GlassButtonGroupItem>
             </GlassButtonGroup>
           </div>

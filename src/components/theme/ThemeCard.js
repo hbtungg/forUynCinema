@@ -26,10 +26,11 @@ export function ThemeCard({
   blur,
   live,
   optics,
+  webgl = false,
   className = '',
   ...rest
 }) {
-  const glassActive = useGlassActive();
+  const glassActive = useGlassActive() && webgl;
   const { theme } = useTheme();
 
   if (glassActive) {

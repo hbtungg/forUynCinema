@@ -1,5 +1,5 @@
 import HomePageClient from './HomePageClient';
-import { getMovies, getMovieList, getMoviesByCountry, getMoviesByCategory } from '@/lib/movies';
+import { getMovieDetail, getMovies, getMovieList, getMoviesByCountry, getMoviesByCategory } from '@/lib/movies';
 import { getGroupRecentlyWatched } from '@/lib/groupRecent';
 
 export const revalidate = 1800;
@@ -17,6 +17,36 @@ function takeItems(settled, limit = 12) {
   return result.items.slice(0, limit);
 }
 
+async function enrichHeroSlides(items) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  const heroSlice = items.slice(0, 5);
+  const rest = items.slice(5);
+  const settledDetails = await Promise.allSettled(
+    heroSlice.map((movie) => getMovieDetail(movie.slug, movie.provider || null))
+  );
+  const enrichedHero = heroSlice.map((movie, idx) => {
+    const settled = settledDetails[idx];
+    const detail = settled?.status === 'fulfilled' ? settled.value?.movie : null;
+    if (!detail) return movie;
+    return {
+      ...movie,
+      origin_name: detail.origin_name || movie.origin_name || '',
+      original_name: detail.original_name || movie.original_name || '',
+      description: detail.description || movie.description || '',
+      quality: detail.quality || movie.quality || '',
+      language: detail.language || movie.language || '',
+      time: detail.time || movie.time || '',
+      current_episode: detail.current_episode || movie.current_episode || '',
+      episode_current: detail.episode_current || movie.episode_current || '',
+      category: detail.category || movie.category,
+      country: detail.country || movie.country,
+      year: detail.year || movie.year,
+      rating: detail.rating || movie.rating || null,
+    };
+  });
+  return [...enrichedHero, ...rest];
+}
+
 export default async function HomePage() {
   const [latest, series, single, korea, anime, groupRecent] = await Promise.allSettled([
     getMovies(1),
@@ -27,8 +57,10 @@ export default async function HomePage() {
     getGroupRecentlyWatched(10),
   ]);
 
+  const latestItems = await enrichHeroSlides(takeItems(latest, 17));
+
   const initialLists = {
-    latest: takeItems(latest, 17),
+    latest: latestItems,
     series: takeItems(series, 12),
     single: takeItems(single, 13),
     korea: takeItems(korea, 12),

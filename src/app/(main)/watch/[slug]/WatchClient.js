@@ -14,7 +14,18 @@ import { watchHref } from "@/lib/watchNavigation";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import WatchRightEpList from "@/components/watch/WatchRightEpList";
 import { Loader2, ArrowLeft, Users, SkipForward, X } from "lucide-react";
-import { ThemeButton as GlassButton, toast } from "@/components/theme";
+import {
+  ThemeActionButton as GlassActionButton,
+  ThemeButton as GlassButton,
+  ThemeDialog as GlassDialog,
+  ThemeDialogClose as GlassDialogClose,
+  ThemeDialogContent as GlassDialogContent,
+  ThemeDialogDescription as GlassDialogDescription,
+  ThemeDialogFooter as GlassDialogFooter,
+  ThemeDialogTitle as GlassDialogTitle,
+  ThemeDialogTrigger as GlassDialogTrigger,
+  toast,
+} from "@/components/theme";
 
 const RelatedMovies = dynamic(() => import("@/components/RelatedMovies"), {
   ssr: false,
@@ -541,13 +552,19 @@ export default function WatchClient({ slug, initialDetail = null }) {
     [slug, epName, movieProvider, selectedServer, currentServerName]
   );
 
+  const [partyDialogOpen, setPartyDialogOpen] = useState(false);
+  const createdPartyPathRef = useRef("");
+
   const handleCreateWatchParty = useCallback(async () => {
     if (!session) {
+      setPartyDialogOpen(false);
       toast("Vui lòng đăng nhập để tạo phòng xem chung.");
       router.push(loginHref);
-      return;
+      throw new Error("Unauthenticated");
     }
-    if (!movie || isCreatingParty) return;
+    if (!movie || isCreatingParty) {
+      throw new Error("Busy");
+    }
 
     setIsCreatingParty(true);
     try {
@@ -568,12 +585,13 @@ export default function WatchClient({ slug, initialDetail = null }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.roomCode) {
         toast.error(data.error || "Không thể tạo phòng xem chung.");
-        return;
+        throw new Error(data.error || "Create party failed");
       }
       if (Array.isArray(data.newlyUnlocked) && data.newlyUnlocked.length > 0) {
         window.dispatchEvent(new CustomEvent("uyn:achievement-unlocked", { detail: data.newlyUnlocked }));
       }
       const invitePath = data.invitePath || `/watch-party/${data.roomCode}`;
+      createdPartyPathRef.current = invitePath;
       let copied = false;
       try {
         if (typeof window !== "undefined" && navigator?.clipboard?.writeText) {
@@ -584,9 +602,11 @@ export default function WatchClient({ slug, initialDetail = null }) {
         copied = false;
       }
       toast.success(copied ? `Đã tạo phòng ${data.roomCode} & copy link mời!` : `Đã tạo phòng ${data.roomCode}!`);
-      router.push(invitePath);
-    } catch {
-      toast.error("Lỗi kết nối, không thể tạo phòng xem chung.");
+    } catch (err) {
+      if (err?.message !== "Unauthenticated" && err?.message !== "Busy" && err?.message !== "Create party failed") {
+        toast.error("Lỗi kết nối, không thể tạo phòng xem chung.");
+      }
+      throw err;
     } finally {
       setIsCreatingParty(false);
     }
@@ -684,16 +704,47 @@ export default function WatchClient({ slug, initialDetail = null }) {
           <GlassButton asChild size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />}>
             <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết phim</Link>
           </GlassButton>
-          <GlassButton
-            size="md"
-            material="tinted"
-            disabled={isCreatingParty}
-            onClick={handleCreateWatchParty}
-            className="bg-white/14 text-white border border-white/15"
-            icon={isCreatingParty ? <Loader2 className="animate-spin" /> : <Users />}
-          >
-            {isCreatingParty ? "Đang tạo phòng…" : "Xem chung"}
-          </GlassButton>
+          <GlassDialog open={partyDialogOpen} onOpenChange={setPartyDialogOpen}>
+            <GlassDialogTrigger
+              size="md"
+              material="tinted"
+              icon={<Users strokeWidth={1.75} />}
+              iconPosition="start"
+              className="bg-white/14 text-white border border-white/15"
+            >
+              Xem chung
+            </GlassDialogTrigger>
+            <GlassDialogContent>
+              <GlassDialogTitle>Mở phòng Xem chung?</GlassDialogTitle>
+              <GlassDialogDescription>
+                Tạo phòng xem đồng bộ cho “{movie.name}”{epName ? ` (${epName})` : ""} tại đúng mốc thời gian bạn đang xem và tự động copy link mời gửi bạn bè.
+              </GlassDialogDescription>
+              <GlassDialogFooter>
+                <GlassDialogClose disabled={isCreatingParty}>Hủy</GlassDialogClose>
+                <GlassActionButton
+                  size="lg"
+                  material="tinted"
+                  disabled={isCreatingParty}
+                  pendingLabel="Đang tạo phòng"
+                  successLabel="Đã tạo phòng"
+                  errorLabel="Thử tạo lại"
+                  resetAfter={0}
+                  onAction={handleCreateWatchParty}
+                  sweep={{
+                    change: () => {
+                      setPartyDialogOpen(false);
+                      if (createdPartyPathRef.current) {
+                        router.push(createdPartyPathRef.current);
+                      }
+                    },
+                  }}
+                  className="bg-white text-black"
+                >
+                  Tạo phòng
+                </GlassActionButton>
+              </GlassDialogFooter>
+            </GlassDialogContent>
+          </GlassDialog>
         </div>
         <h1 className="break-words text-xl font-semibold md:text-2xl">{movie.name}</h1>
       </div>

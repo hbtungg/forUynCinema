@@ -17,6 +17,11 @@ export default function AdminDashboard() {
   const [siteThemeMeta, setSiteThemeMeta] = useState({ updatedAt: null, updatedBy: null });
   const [savingTheme, setSavingTheme] = useState(false);
   const [themeFeedback, setThemeFeedback] = useState(null);
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [clearAllOld, setClearAllOld] = useState(true);
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [broadcastFeedback, setBroadcastFeedback] = useState(null);
+  const [notifStats, setNotifStats] = useState({ totalCount: 0, broadcastCount: 0, latestBroadcast: null });
 
   const fetchDashboardData = useCallback(async (signal, { includeSettings = false } = {}) => {
     const timeoutController = new AbortController();
@@ -26,11 +31,14 @@ export default function AdminDashboard() {
       timeoutController.signal
     );
     try {
-      const [usersRes, historyRes, settingsRes] = await Promise.all([
+      const [usersRes, historyRes, settingsRes, notifRes] = await Promise.all([
         fetch('/api/admin/users', { signal: combinedSignal }),
         fetch('/api/admin/history?limit=100', { signal: combinedSignal }),
         includeSettings
           ? fetch('/api/admin/settings', { signal: combinedSignal, cache: 'no-store' })
+          : Promise.resolve(null),
+        includeSettings
+          ? fetch('/api/admin/notifications', { signal: combinedSignal, cache: 'no-store' })
           : Promise.resolve(null),
       ]);
 
@@ -60,6 +68,13 @@ export default function AdminDashboard() {
             updatedAt: settingsData.data.updatedAt || null,
             updatedBy: settingsData.data.updatedBy || null,
           });
+        }
+      }
+
+      if (notifRes?.ok) {
+        const notifData = await notifRes.json();
+        if (notifData?.success && notifData?.data) {
+          setNotifStats(notifData.data);
         }
       }
     } catch (error) {
@@ -164,6 +179,46 @@ export default function AdminDashboard() {
       });
     } finally {
       setSavingTheme(false);
+    }
+  };
+
+  const handleSendBroadcast = async (e) => {
+    e.preventDefault();
+    const trimmed = broadcastMessage.trim();
+    if (!trimmed || sendingBroadcast) return;
+    setSendingBroadcast(true);
+    setBroadcastFeedback(null);
+    try {
+      const res = await fetch('/api/admin/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: trimmed,
+          clearScope: clearAllOld ? 'all' : 'broadcast',
+        }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload?.success) {
+        throw new Error(payload?.error || 'Không thể gửi thông báo.');
+      }
+      const { sentCount, deletedCount, message: sentText, createdAt } = payload.data;
+      setBroadcastMessage('');
+      setNotifStats({
+        totalCount: clearAllOld ? sentCount : Math.max(sentCount, (notifStats.totalCount - deletedCount) + sentCount),
+        broadcastCount: sentCount,
+        latestBroadcast: { message: sentText, createdAt, grantedBy: 'Admin' },
+      });
+      setBroadcastFeedback({
+        type: 'success',
+        message: `Đã xóa ${deletedCount} thông báo cũ trên DB và gửi thông báo mới tới ${sentCount} thành viên.`,
+      });
+    } catch (error) {
+      setBroadcastFeedback({
+        type: 'error',
+        message: error?.message || 'Lỗi khi gửi thông báo toàn hệ thống.',
+      });
+    } finally {
+      setSendingBroadcast(false);
     }
   };
 
@@ -371,6 +426,87 @@ export default function AdminDashboard() {
                 }`}
               >
                 {themeFeedback.message}
+              </p>
+            )}
+          </div>
+
+          {/* GỬI THÔNG BÁO TOÀN HỆ THỐNG (BROADCAST) */}
+          <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/50 p-5 space-y-4 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/[0.04]">
+              <div>
+                <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+                  📢 Gửi thông báo đến mọi người
+                </h3>
+                <p className="text-[10px] text-zinc-500 mt-0.5">
+                  Soạn tin nhắn gửi tới toàn bộ thành viên và tự động dọn sạch thông báo cũ trên DB.
+                </p>
+              </div>
+              <span className="text-[10px] font-mono text-zinc-500">
+                Đang lưu trên DB: <strong className="text-zinc-300">{notifStats.totalCount}</strong> thông báo
+              </span>
+            </div>
+
+            {notifStats.latestBroadcast?.message && (
+              <div className="rounded-xl border border-white/[0.06] bg-[#09090b]/80 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2 text-[10px] text-zinc-500 mb-1">
+                  <span className="uppercase tracking-wider font-semibold text-zinc-400">Thông báo gần nhất</span>
+                  {notifStats.latestBroadcast.createdAt && (
+                    <span className="font-mono">{getRelativeTime(notifStats.latestBroadcast.createdAt)}</span>
+                  )}
+                </div>
+                <p className="text-zinc-200 leading-relaxed whitespace-pre-line">{notifStats.latestBroadcast.message}</p>
+              </div>
+            )}
+
+            <form onSubmit={handleSendBroadcast} className="space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="admin-broadcast-msg" className="text-[11px] font-medium text-zinc-300">
+                    Nội dung thông báo
+                  </label>
+                  <span className={`text-[10px] font-mono ${broadcastMessage.length > 380 ? 'text-amber-400' : 'text-zinc-500'}`}>
+                    {broadcastMessage.length}/400
+                  </span>
+                </div>
+                <textarea
+                  id="admin-broadcast-msg"
+                  rows={3}
+                  maxLength={400}
+                  value={broadcastMessage}
+                  onChange={(e) => setBroadcastMessage(e.target.value)}
+                  placeholder="Nhập tin nhắn gửi đến tất cả thành viên (VD: Đã cập nhật loạt phim mới cuối tuần, chúc mọi người xem phim vui vẻ!)…"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#09090b]/90 px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-white/25 focus:outline-none resize-y"
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={clearAllOld}
+                    onChange={(e) => setClearAllOld(e.target.checked)}
+                    className="size-3.5 rounded accent-white cursor-pointer"
+                  />
+                  <span>Tự động xóa toàn bộ thông báo cũ trên DB trước khi gửi</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={sendingBroadcast || !broadcastMessage.trim()}
+                  className="shrink-0 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black transition-all hover:bg-white/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                >
+                  {sendingBroadcast ? 'Đang gửi…' : `Gửi tới ${totalUsers} thành viên`}
+                </button>
+              </div>
+            </form>
+
+            {broadcastFeedback && (
+              <p
+                className={`text-[11px] font-medium ${
+                  broadcastFeedback.type === 'success' ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {broadcastFeedback.message}
               </p>
             )}
           </div>

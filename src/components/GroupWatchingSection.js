@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Flame } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
+import SectionHeader from './SectionHeader';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ThemeButtonGroup as GlassButtonGroup,
@@ -57,26 +58,24 @@ export default function GroupWatchingSection({ items }) {
 
   return (
     <section data-glass-lite="" aria-labelledby={titleId} className="min-w-0 space-y-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <Flame className="size-4 md:size-5 text-white/75 shrink-0" aria-hidden="true" />
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight md:text-2xl truncate">
-            Xu hướng trên Uynflix
-          </h2>
-        </div>
-        {isMd === true && (
-          <div className="hidden md:flex shrink-0">
-            <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách xu hướng">
-              <GlassButtonGroupItem aria-label="Cuộn trái — Xu hướng trên Uynflix" disabled={!canScrollLeft} onClick={() => scrollRail(-1)}>
-                <ChevronLeft />
-              </GlassButtonGroupItem>
-              <GlassButtonGroupItem aria-label="Cuộn phải — Xu hướng trên Uynflix" disabled={!canScrollRight} onClick={() => scrollRail(1)}>
-                <ChevronRight />
-              </GlassButtonGroupItem>
-            </GlassButtonGroup>
-          </div>
-        )}
-      </div>
+      <SectionHeader
+        id={titleId}
+        title="Xu hướng trên Uynflix"
+        controls={
+          isMd === true ? (
+            <div className="hidden md:flex shrink-0">
+              <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách xu hướng">
+                <GlassButtonGroupItem aria-label="Cuộn trái — Xu hướng trên Uynflix" disabled={!canScrollLeft} onClick={() => scrollRail(-1)}>
+                  <ChevronLeft />
+                </GlassButtonGroupItem>
+                <GlassButtonGroupItem aria-label="Cuộn phải — Xu hướng trên Uynflix" disabled={!canScrollRight} onClick={() => scrollRail(1)}>
+                  <ChevronRight />
+                </GlassButtonGroupItem>
+              </GlassButtonGroup>
+            </div>
+          ) : null
+        }
+      />
 
       <div className="relative">
         <div
@@ -109,8 +108,8 @@ export default function GroupWatchingSection({ items }) {
                   />
 
                   {/* Bottom scrim + anonymous movie info */}
-                  <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 pt-8 continue-card-scrim">
-                    <h3 className="truncate text-sm font-semibold text-white">
+                  <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 pt-10 continue-card-scrim">
+                    <h3 className="card-title-shadow truncate text-sm font-semibold leading-[1.35] text-white">
                       {item.name}
                     </h3>
                     {(item.origin_name || item.year) && (

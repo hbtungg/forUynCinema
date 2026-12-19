@@ -16,7 +16,7 @@ import {
   Tv,
 } from 'lucide-react';
 import MovieSection from '@/components/MovieSection';
-import ContinueWatching from '@/components/ContinueWatching';
+import SectionHeader from '@/components/SectionHeader';
 import GroupWatchingSection from '@/components/GroupWatchingSection';
 import HomeSpotlight from '@/components/HomeSpotlight';
 import HeroSlider from '@/components/HeroSlider';
@@ -37,8 +37,8 @@ const HERO_SLIDE_COUNT = 5;
 
 const ROW_CONFIGS = {
   latest: ['latest', 'Top 10 mới cập nhật', '/danh-sach?type=phim-moi-cap-nhat', () => getMovies(1), 17],
-  series: ['series', 'Phim Bộ mới', '/danh-sach?type=phim-bo', () => getMovieList('phim-bo', 1), 12],
-  single: ['single', 'Phim Lẻ tuyển chọn', '/danh-sach?type=phim-le', () => getMovieList('phim-le', 1), 13],
+  series: ['series', 'Phim bộ mới', '/danh-sach?type=phim-bo', () => getMovieList('phim-bo', 1), 12],
+  single: ['single', 'Phim lẻ tuyển chọn', '/danh-sach?type=phim-le', () => getMovieList('phim-le', 1), 13],
   korea: ['korea', 'Phim Hàn Quốc', '/danh-sach?type=han-quoc', () => getMoviesByCountry('han-quoc', 1), 12],
   anime: ['anime', 'Phim hoạt hình', '/danh-sach?type=hoat-hinh', () => getMoviesByCategory('hoat-hinh', 1), 12],
 };
@@ -160,10 +160,7 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
       )}
 
       <div className="mx-auto mt-5 w-full max-w-[1600px] space-y-6 md:mt-8 md:space-y-10">
-        {/* 1. Phim đang xem (16:9 + tiến độ) */}
-        <ContinueWatching />
-
-        {/* 2. Nhóm mình vừa xem (16:9 + Avatar thành viên) */}
+        {/* 1. Nhóm mình vừa xem (16:9 + Avatar thành viên) */}
         <GroupWatchingSection items={initialGroupRecent} />
 
         {/* 3. Top 10 mới cập nhật (Số thứ tự lớn 1-10 + poster 2:3) */}
@@ -177,22 +174,24 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
         />
 
         {/* 4. Thẻ thể loại có sắc độ & icon */}
-        <section aria-label="Khám phá theo thể loại" className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold tracking-tight md:text-2xl">Khám phá theo gu</h2>
-            {isMd === true && (
-              <div className="hidden md:flex shrink-0">
-                <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách thể loại">
-                  <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
-                    <ChevronLeft />
-                  </GlassButtonGroupItem>
-                  <GlassButtonGroupItem aria-label="Cuộn phải thể loại" onClick={() => scrollGenres(1)}>
-                    <ChevronRight />
-                  </GlassButtonGroupItem>
-                </GlassButtonGroup>
-              </div>
-            )}
-          </div>
+        <section aria-label="Khám phá theo thể loại" className="space-y-2.5">
+          <SectionHeader
+            title="Khám phá theo gu"
+            controls={
+              isMd === true ? (
+                <div className="hidden md:flex shrink-0">
+                  <GlassButtonGroup size="sm" material="tinted" className="bg-white/10 text-white" aria-label="Cuộn danh sách thể loại">
+                    <GlassButtonGroupItem aria-label="Cuộn trái thể loại" onClick={() => scrollGenres(-1)}>
+                      <ChevronLeft />
+                    </GlassButtonGroupItem>
+                    <GlassButtonGroupItem aria-label="Cuộn phải thể loại" onClick={() => scrollGenres(1)}>
+                      <ChevronRight />
+                    </GlassButtonGroupItem>
+                  </GlassButtonGroup>
+                </div>
+              ) : null
+            }
+          />
           <nav ref={genreRailRef} aria-label="Thể loại phim" className="film-genre-rail min-w-0 gap-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {GENRE_CARDS.map(({ label, slug, icon: Icon, tone }) => (
               <Link

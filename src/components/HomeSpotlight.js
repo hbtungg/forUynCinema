@@ -41,7 +41,7 @@ export default function HomeSpotlight({ movie, eyebrow = 'Đề cử đáng xem'
       : '!h-11 !px-5 !text-sm bg-white text-black';
 
   return (
-    <section data-glass-lite="" aria-label={`Đề cử nổi bật: ${movie.name}`}>
+    <section data-glass-lite="" aria-label={`Đề cử nổi bật: ${movie.name}`} className="home-section-cv">
       <div className="relative min-h-[260px] md:min-h-[340px] overflow-hidden rounded-[var(--theme-radius-shell)] border border-[var(--theme-border)] bg-[var(--theme-surface-container)] flex items-end md:items-center">
         <MovieArtwork
           movie={movie}
@@ -52,7 +52,7 @@ export default function HomeSpotlight({ movie, eyebrow = 'Đề cử đáng xem'
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[var(--theme-bg)] via-[var(--theme-bg)]/75 to-transparent md:bg-gradient-to-r md:from-[var(--theme-bg)] md:via-[var(--theme-bg)]/80 md:to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-[var(--theme-bg)] via-[var(--theme-bg)]/82 to-transparent md:bg-gradient-to-r md:from-[var(--theme-bg)] md:via-[var(--theme-bg)]/85 md:to-transparent"
         />
 
         <div className="relative z-10 w-full max-w-xl p-5 md:p-9 space-y-2.5 md:space-y-3.5">
@@ -61,7 +61,7 @@ export default function HomeSpotlight({ movie, eyebrow = 'Đề cử đáng xem'
             <span>{eyebrow}</span>
           </div>
 
-          <h2 className="line-clamp-2 text-2xl font-bold leading-tight tracking-tight text-white md:text-4xl">
+          <h2 className="hero-title-shadow line-clamp-2 text-2xl font-extrabold leading-[1.18] tracking-[-0.015em] text-white md:text-4xl md:leading-[1.16]">
             {movie.name}
           </h2>
 
