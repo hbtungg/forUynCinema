@@ -472,20 +472,17 @@ function Header() {
           {/* Profile User Menu hoặc Nút đăng nhập Liquid Glass */}
           {status !== "loading" && session ? (
             <GlassDropdownMenu tempo="quick">
-              <GlassDropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Tài khoản"
-                  className="relative inline-flex min-h-11 min-w-11 md:min-h-10 md:min-w-10 items-center justify-center rounded-full cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 outline-none"
-                >
-                  <UserAvatar
-                    name={session.user?.name || "U"}
-                    avatarUrl={userAvatar.avatarUrl}
-                    frameId={userAvatar.equippedFrameId}
-                    size="sm"
-                    isAdmin={session.user?.role === 'admin'}
-                  />
-                </button>
+              <GlassDropdownMenuTrigger
+                aria-label="Tài khoản"
+                className="relative min-h-11 min-w-11 w-11 md:min-h-10 md:min-w-10 md:w-10 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] [&_svg.uyn-frame-svg]:size-[150%]"
+              >
+                <UserAvatar
+                  name={session.user?.name || "U"}
+                  avatarUrl={userAvatar.avatarUrl}
+                  frameId={userAvatar.equippedFrameId}
+                  size="sm"
+                  isAdmin={session.user?.role === 'admin'}
+                />
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="end" className="w-64 p-4">
                 <UserMenu />
