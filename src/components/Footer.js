@@ -1,18 +1,10 @@
 'use client';
 
-import { memo, useCallback } from 'react';
+import { Fragment, memo, useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowUp } from 'lucide-react';
 import BrandLogo from './BrandLogo';
-import { ThemeButton as GlassButton } from '@/components/theme';
-
-const EXPLORE_LINKS = [
-  { label: 'Trang chủ', href: '/home' },
-  { label: 'Phim mới cập nhật', href: '/danh-sach?type=phim-moi-cap-nhat' },
-  { label: 'Phim bộ', href: '/danh-sach?type=phim-bo' },
-  { label: 'Phim lẻ', href: '/danh-sach?type=phim-le' },
-  { label: 'Tìm kiếm', href: '/search' },
-];
+import { useTheme } from '@/components/theme';
 
 const INFO_LINKS = [
   { label: 'Giới thiệu', href: '/about' },
@@ -21,90 +13,78 @@ const INFO_LINKS = [
 ];
 
 function Footer() {
+  const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
+
   const scrollToTop = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   return (
     <footer
-      data-glass-lite=""
-      className="w-full pt-8 pb-6 md:pb-8 select-none"
+      className="w-full pt-4 pb-6 md:pb-8 select-none"
       style={{ fontFamily: 'var(--font-main)' }}
     >
-      <div className="w-full rounded-[var(--theme-radius-shell)] border border-white/10 bg-gradient-to-b from-white/[0.045] to-white/[0.015] px-6 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_48px_rgba(0,0,0,0.35)] sm:px-8 sm:py-8 lg:px-10">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.5fr_1fr_1fr] lg:gap-12">
-          {/* Cột 1 — Thương hiệu */}
-          <div className="space-y-3">
+      <div className="mx-auto w-full max-w-[1600px] border-t border-[var(--theme-border)] pt-5">
+        {/* Hàng 1: Thương hiệu + Link thiết yếu + Nút lên đầu trang */}
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/home"
               aria-label="Uynflix — Trang chủ"
-              className="inline-flex items-center transition-opacity hover:opacity-85"
+              className="inline-flex items-center shrink-0 transition-opacity hover:opacity-85"
             >
-              <BrandLogo variant="lockup" size="md" />
+              <BrandLogo variant="lockup" size="sm" />
             </Link>
-            <p className="max-w-sm text-sm leading-relaxed text-white/60">
-              Không gian xem phim trực tuyến tối giản, sắc nét và mượt mà trên mọi thiết bị.
+            <span aria-hidden="true" className="hidden lg:inline text-zinc-600">
+              ·
+            </span>
+            <p className="hidden lg:block truncate text-xs text-zinc-400">
+              Không gian xem phim trực tuyến tối giản, sắc nét trên mọi thiết bị.
             </p>
           </div>
 
-          {/* Cột 2 — Khám phá */}
-          <div className="space-y-3">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">
-              Khám phá
-            </h2>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1">
-              {EXPLORE_LINKS.map(({ label, href }) => (
-                <li key={href}>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <nav aria-label="Thông tin Uynflix" className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+              {INFO_LINKS.map(({ label, href }, idx) => (
+                <Fragment key={href}>
+                  {idx > 0 && (
+                    <span aria-hidden="true" className="text-zinc-600">
+                      ·
+                    </span>
+                  )}
                   <Link
                     href={href}
                     prefetch={false}
-                    className="inline-flex min-h-8 items-center text-sm text-white/70 transition-colors hover:text-white"
+                    className="py-1 font-medium text-zinc-300 transition-colors hover:text-white"
                   >
                     {label}
                   </Link>
-                </li>
+                </Fragment>
               ))}
-            </ul>
-          </div>
+            </nav>
 
-          {/* Cột 3 — Thông tin & Hỗ trợ */}
-          <div className="space-y-3">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">
-              Thông tin
-            </h2>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1">
-              {INFO_LINKS.map(({ label, href }) => (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    prefetch={false}
-                    className="inline-flex min-h-8 items-center text-sm text-white/70 transition-colors hover:text-white"
-                  >
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              aria-label="Cuộn lên đầu trang"
+              className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                isNetflix
+                  ? 'border-[var(--theme-border)] bg-[var(--theme-surface-elevated)] text-zinc-200 hover:border-[var(--theme-border-strong)] hover:text-white'
+                  : 'border-white/15 bg-white/10 text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-white/15 hover:text-white'
+              }`}
+            >
+              <span>Lên đầu trang</span>
+              <ArrowUp className="size-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
-        {/* Thanh bản quyền & nút cuộn lên đầu trang */}
-        <div className="mt-7 flex flex-col gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-white/45">
-            &copy; {new Date().getFullYear()} Uynflix · Phát triển bởi{' '}
-            <span className="font-medium text-white/70">hb.tungg</span>
-          </p>
-
-          <GlassButton
-            size="sm"
-            material="tinted"
-            icon={<ArrowUp />}
-            onClick={scrollToTop}
-            className="self-start bg-white/10 text-white sm:self-auto"
-          >
-            Lên đầu trang
-          </GlassButton>
-        </div>
+        {/* Hàng 2: Bản quyền */}
+        <p className="mt-3 text-xs text-zinc-400">
+          &copy; {new Date().getFullYear()} Uynflix · Phát triển bởi{' '}
+          <span className="font-medium text-zinc-300">hb.tungg</span>
+        </p>
       </div>
     </footer>
   );
