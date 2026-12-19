@@ -27,6 +27,14 @@ import {
 const NOTIF_CACHE_TTL_MS = 10 * 60 * 1000;
 const NOTIF_CACHE_KEY_PREFIX = 'uyn_notifications_cache:';
 
+function getVietnamDateKey() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+  } catch {
+    return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+}
+
 const HEADER_GLASS_OPTICS = {
   borderAlpha: 0.26,
   borderWidth: 0.95,
@@ -62,6 +70,7 @@ function Header() {
   const [userAvatar, setUserAvatar] = useState({ avatarUrl: null, equippedFrameId: null });
   const announcedNotifIdsRef = useRef(new Set());
   const notifInFlightRef = useRef(false);
+  const skipSelfProfileRefreshRef = useRef(false);
 
   const sessionEmail = session?.user?.email?.trim().toLowerCase() || '';
   const notifCacheKey = sessionEmail ? `${NOTIF_CACHE_KEY_PREFIX}${sessionEmail}` : '';
@@ -109,18 +118,30 @@ function Header() {
           })),
         })
       );
-      window.dispatchEvent(new Event('uyn:profile-updated'));
+      skipSelfProfileRefreshRef.current = true;
+      try {
+        window.dispatchEvent(new Event('uyn:profile-updated'));
+      } finally {
+        skipSelfProfileRefreshRef.current = false;
+      }
     }
   }, []);
 
   const fetchNotifications = useCallback(async (signal, { force = false } = {}) => {
     if (status !== 'authenticated' || notifInFlightRef.current) return;
+    const todayKey = getVietnamDateKey();
     if (!force && notifCacheKey) {
       try {
         const raw = window.sessionStorage.getItem(notifCacheKey);
         if (raw) {
           const cached = JSON.parse(raw);
-          if (cached && typeof cached.ts === 'number' && Date.now() - cached.ts < NOTIF_CACHE_TTL_MS && cached.data) {
+          if (
+            cached &&
+            cached.dateKey === todayKey &&
+            typeof cached.ts === 'number' &&
+            Date.now() - cached.ts < NOTIF_CACHE_TTL_MS &&
+            cached.data
+          ) {
             applyNotificationsPayload(cached.data);
             return;
           }
@@ -138,9 +159,13 @@ function Header() {
       if (signal?.aborted) return;
       if (notifCacheKey) {
         try {
-          window.sessionStorage.setItem(notifCacheKey, JSON.stringify({ ts: Date.now(), data }));
+          window.sessionStorage.setItem(
+            notifCacheKey,
+            JSON.stringify({ ts: Date.now(), dateKey: getVietnamDateKey(), data })
+          );
         } catch {}
       }
+      notifInFlightRef.current = false;
       applyNotificationsPayload(data);
     } catch {
       // Ignore transient network / abort errors
@@ -160,6 +185,7 @@ function Header() {
     const controller = new AbortController();
     void fetchNotifications(controller.signal);
     const handleProfileUpdated = () => {
+      if (skipSelfProfileRefreshRef.current) return;
       invalidateNotifCache();
       void fetchNotifications(controller.signal, { force: true });
     };
@@ -326,9 +352,13 @@ function Header() {
           <GlassDropdownMenu
             tempo="quick"
             onOpenChange={(open) => {
-              if (open) {
+              if (!open) return;
+              if (unreadCount > 0) {
+                void handleMarkNotificationsRead().finally(() => {
+                  void fetchNotifications(undefined, { force: true });
+                });
+              } else {
                 void fetchNotifications(undefined, { force: true });
-                handleMarkNotificationsRead();
               }
             }}
           >

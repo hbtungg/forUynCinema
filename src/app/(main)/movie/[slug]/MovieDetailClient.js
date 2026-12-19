@@ -440,7 +440,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
 
       {movie?.slug && (
         <div className="mx-auto max-w-[1600px] px-4 sm:px-6 md:px-8 mt-6">
-          <MovieCommunity movieSlug={movie.slug} />
+          <MovieCommunity key={movie.slug} movieSlug={movie.slug} />
         </div>
       )}
 

@@ -132,23 +132,23 @@ test('blocks rapid 2-second loop farming (no +20s free bonus)', async () => {
   });
 
   const t0 = new Date('2026-12-16T12:00:00.000Z').getTime();
-  // First sync: capped to FIRST_SYNC_MAX_DELTA_SEC (45s) even if client claims 120s
+  // First sync: capped to FIRST_SYNC_MAX_DELTA_SEC (105s) even if client claims 180s
   await recordWatchProgress(db, {
     userEmail: 'tester@example.com',
-    watchedDeltaSeconds: 120,
+    watchedDeltaSeconds: 180,
     canonicalKey: 'real-movie-2026',
     episode: '1',
-    positionSeconds: 120,
+    positionSeconds: 180,
     durationSeconds: 2400,
     now: new Date(t0),
   });
-  assert.equal(db.userDoc.gamification.totalWatchSeconds, 45);
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 105);
 
   // Send 15 rapid requests every 2 seconds (30s total wall-clock elapsed)
   for (let i = 1; i <= 15; i += 1) {
     await recordWatchProgress(db, {
       userEmail: 'tester@example.com',
-      watchedDeltaSeconds: 120,
+      watchedDeltaSeconds: 180,
       canonicalKey: 'real-movie-2026',
       episode: '1',
       positionSeconds: 600,
@@ -157,10 +157,10 @@ test('blocks rapid 2-second loop farming (no +20s free bonus)', async () => {
     });
   }
 
-  // Over 30s real time after initial 45s, total should never exceed 45 + ~31s (previously would be 45 + 15*22 = 375s!)
+  // Over 30s real time after initial 105s, total should never exceed 105 + ~35s
   assert.ok(
-    db.userDoc.gamification.totalWatchSeconds <= 80,
-    `Expected <= 80s, got ${db.userDoc.gamification.totalWatchSeconds}s`
+    db.userDoc.gamification.totalWatchSeconds <= 140,
+    `Expected <= 140s, got ${db.userDoc.gamification.totalWatchSeconds}s`
   );
 });
 
@@ -177,10 +177,10 @@ test('blocks parallel race-condition farming via optimistic lastWatchSyncAt lock
     Array.from({ length: 10 }, () =>
       recordWatchProgress(db, {
         userEmail: 'racer@example.com',
-        watchedDeltaSeconds: 120,
+        watchedDeltaSeconds: 180,
         canonicalKey: 'movie-race',
         episode: '1',
-        positionSeconds: 120,
+        positionSeconds: 180,
         durationSeconds: 2400,
         now,
       })
@@ -190,12 +190,46 @@ test('blocks parallel race-condition farming via optimistic lastWatchSyncAt lock
   // Exactly 1 request wins; 9 are race-skipped
   assert.equal(results.filter((r) => !r.raceSkipped).length, 1);
   assert.equal(results.filter((r) => r.raceSkipped).length, 9);
-  assert.equal(db.userDoc.gamification.totalWatchSeconds, 45);
-  assert.equal(db.userDoc.gamification.dailyWatchSeconds, 45);
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 105);
+  assert.equal(db.userDoc.gamification.dailyWatchSeconds, 105);
 
   for (const bucket of db.buckets.values()) {
-    assert.equal(bucket.watchSeconds, 45);
+    assert.equal(bucket.watchSeconds, 105);
   }
+});
+
+test('credits full 90-second watch intervals on first sync and after <= 2-minute pause', async () => {
+  const db = createMockDb({
+    email: 'normal90s@example.com',
+    name: 'NormalViewer',
+    role: 'user',
+    gamification: {},
+  });
+
+  const t0 = new Date('2026-12-16T12:00:00.000Z').getTime();
+  // First 90s interval of a new session
+  await recordWatchProgress(db, {
+    userEmail: 'normal90s@example.com',
+    watchedDeltaSeconds: 90,
+    canonicalKey: 'feature-film-2026',
+    episode: '1',
+    positionSeconds: 90,
+    durationSeconds: 3600,
+    now: new Date(t0),
+  });
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 90);
+
+  // User watches 80s, pauses for 110s, watches 10s -> syncs 90s at t0 + 200s (< 300s idle reset)
+  await recordWatchProgress(db, {
+    userEmail: 'normal90s@example.com',
+    watchedDeltaSeconds: 90,
+    canonicalKey: 'feature-film-2026',
+    episode: '1',
+    positionSeconds: 180,
+    durationSeconds: 3600,
+    now: new Date(t0 + 200 * 1000),
+  });
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 180);
 });
 
 test('blocks fake auto-quest episode completions without server-verified watch time', async () => {

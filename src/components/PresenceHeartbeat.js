@@ -25,7 +25,7 @@ export default function PresenceHeartbeat() {
 
     const streakStorageKey = `${STREAK_DATE_STORAGE_PREFIX}${userEmail.trim().toLowerCase()}`;
     let inFlight = false;
-    let lastVisibilitySentAt = 0;
+    let lastOnlineSentAt = 0;
 
     const hasRecordedStreakToday = () => {
       try {
@@ -55,6 +55,9 @@ export default function PresenceHeartbeat() {
       }
 
       if (nextStatus === "online" && inFlight) return;
+      if (nextStatus === "online") {
+        lastOnlineSentAt = Date.now();
+      }
       inFlight = true;
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => controller.abort(), 6000);
@@ -98,23 +101,24 @@ export default function PresenceHeartbeat() {
       }
     }, HEARTBEAT_INTERVAL);
 
-    // Cooldown 60s cho visibilitychange để tránh spam request khi chuyển tab liên tục
+    // Chỉ làm mới online khi quay lại tab sau >= 60s; chỉ báo offline khi thực sự đóng/rời trang (pagehide/unmount)
     const handleVisibilityChange = () => {
-      const now = Date.now();
-      if (now - lastVisibilitySentAt < VISIBILITY_COOLDOWN_MS) return;
-      lastVisibilitySentAt = now;
-      if (document.visibilityState === "visible") {
-        updatePresence("online");
-      } else {
-        updatePresence("offline", true); // Dùng Beacon khóa chết luồng đóng tab ngầm
-      }
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastOnlineSentAt < VISIBILITY_COOLDOWN_MS) return;
+      updatePresence("online");
+    };
+
+    const handlePageHide = () => {
+      updatePresence("offline", true);
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       window.clearInterval(heartbeatId);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
       updatePresence("offline", true);
     };
   }, [status, userEmail]);

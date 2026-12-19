@@ -19,7 +19,8 @@ import {
 
 const MAX_WATCH_DELTA_PER_CALL = 150; // cap at 2.5 min per sync (client syncs every 90s)
 const MIN_WATCH_SYNC_INTERVAL_SEC = 10; // minimum server-side interval between credited syncs
-const FIRST_SYNC_MAX_DELTA_SEC = 45; // cap first sync after idle >= 3 min
+const FIRST_SYNC_MAX_DELTA_SEC = 105; // cap first sync after idle >= 5 min (matches 90s client interval + jitter)
+const IDLE_SYNC_RESET_SEC = 300; // reset to first-sync cap after >= 5 min idle
 const MAX_DAILY_WATCH_SECONDS = 14 * 3600; // cap at 14h/day
 const MAX_DAILY_COMPLETIONS = 25; // cap completed episodes/day to prevent farming
 const COMPLETION_RATIO = 0.85;
@@ -289,7 +290,7 @@ export async function recordWatchProgress(db, {
   const elapsedSec = lastSyncMs > 0 ? Math.max(0, (now.getTime() - lastSyncMs) / 1000) : Infinity;
 
   let elapsedCap = 0;
-  if (elapsedSec >= 180) {
+  if (elapsedSec >= IDLE_SYNC_RESET_SEC) {
     elapsedCap = FIRST_SYNC_MAX_DELTA_SEC;
   } else if (elapsedSec >= MIN_WATCH_SYNC_INTERVAL_SEC) {
     // Strictly bound to real server elapsed time (allow <= 5% jitter, max +2s)

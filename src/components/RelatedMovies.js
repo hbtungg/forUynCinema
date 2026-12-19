@@ -93,6 +93,7 @@ function RelatedMovies({ initialMovies, allCategories, currentId = '', isSidebar
           <Link 
             key={item.id || item.slug} 
             href={item.customHref}
+            prefetch={false}
             className="flex items-center gap-3 p-1.5 w-full rounded-xl hover:bg-white/[0.03] transition-all duration-300 border border-transparent hover:border-white/[0.02] group"
           >
             <div className="w-11 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-zinc-900 border border-white/[0.04] relative">

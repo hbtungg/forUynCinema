@@ -16,7 +16,16 @@ import WatchRightEpList from "@/components/watch/WatchRightEpList";
 import { Loader2, ArrowLeft, Users, SkipForward, X } from "lucide-react";
 import { ThemeButton as GlassButton, toast } from "@/components/theme";
 
-const RelatedMovies = dynamic(() => import("@/components/RelatedMovies"), { ssr: false });
+const RelatedMovies = dynamic(() => import("@/components/RelatedMovies"), {
+  ssr: false,
+  loading: () => (
+    <div className="space-y-3 px-1.5 py-1" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="flex items-center gap-3 w-full h-14 bg-zinc-900/30 rounded-xl animate-pulse border border-white/5" />
+      ))}
+    </div>
+  ),
+});
 const MovieCommunity = dynamic(() => import("@/components/MovieCommunity"), { ssr: false });
 
 const AUTO_NEXT_STORAGE_KEY = "uynflix:autoNextEpisode";
@@ -746,7 +755,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
             <p className="mt-2 text-on-surface-variant">Nếu video không tải, kiểm tra kết nối rồi thử lại. Anh có thể chọn máy chủ khác trong Tập phim. Nếu máy chủ mới thiếu tập đang xem, danh sách sẽ mở tập đầu tiên của máy chủ đó.</p>
           </details>
 
-          {movie?.slug && <MovieCommunity movieSlug={movie.slug} />}
+          {movie?.slug && <MovieCommunity key={movie.slug} movieSlug={movie.slug} />}
         </div>
 
         {/* KHỐI PHẢI: ASIDE PANEL MATTE DARK (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}
