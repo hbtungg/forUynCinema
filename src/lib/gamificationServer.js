@@ -30,7 +30,12 @@ const COMPLETION_RATIO = 0.85;
 const MIN_COMPLETION_DURATION_SEC = 180;
 const MIN_EPISODE_WATCH_FOR_COMPLETION_MIN = 120; // minimum 2 min real watch time even for short episodes
 const MIN_EPISODE_WATCH_FOR_COMPLETION_CAP = 300; // require up to 5 min real watch time before completion
-const MAX_RECENT_EPISODE_WATCH_TRACKED = 5;
+const MAX_RECENT_EPISODE_WATCH_TRACKED = 30;
+const MAX_VALID_DURATION_SECONDS = 6 * 3600; // prevent fake huge durationSeconds from bypassing per-episode cap
+const MAX_EPISODE_WATCH_RATIO = 1.5; // cap credited watch time per episode at 1.5x its duration
+const MIN_EPISODE_WATCH_CAP_SEC = 600; // allow at least 10 min per episode for short clips
+const FALLBACK_EPISODE_WATCH_CAP_SEC = 3 * 3600; // cap at 3h per episode if duration is unknown
+const MAX_STATIC_POSITION_SYNCS = 1; // block watch-time credit when positionSeconds is frozen/stalled across syncs
 const XP_PER_MINUTE = 1;
 const XP_PER_COMPLETION = 25;
 const XP_PER_STREAK_DAY = 15;
@@ -90,7 +95,16 @@ function normalizeGamification(raw) {
     recentEpisodeWatch: Array.isArray(raw.recentEpisodeWatch)
       ? raw.recentEpisodeWatch
           .filter((item) => item && typeof item.key === 'string' && Number.isFinite(Number(item.seconds)))
-          .map((item) => ({ key: item.key.slice(0, 220), seconds: Math.max(0, Math.floor(Number(item.seconds))) }))
+          .map((item) => ({
+            key: item.key.slice(0, 220),
+            seconds: Math.max(0, Math.floor(Number(item.seconds))),
+            ...(Number.isFinite(Number(item.lastPos))
+              ? { lastPos: Math.max(0, Math.floor(Number(item.lastPos))) }
+              : {}),
+            ...(Number.isFinite(Number(item.staticHits))
+              ? { staticHits: Math.max(0, Math.floor(Number(item.staticHits))) }
+              : {}),
+          }))
           .slice(-MAX_RECENT_EPISODE_WATCH_TRACKED)
       : [],
     achievements: Array.isArray(raw.achievements) ? raw.achievements : [],
@@ -282,12 +296,18 @@ export async function recordWatchProgress(db, {
     ? Math.min(Math.floor(rawDelta), MAX_WATCH_DELTA_PER_CALL)
     : 0;
 
+  const safeDurationSeconds = Number.isFinite(durationSeconds) && durationSeconds >= 0
+    ? Math.min(durationSeconds, MAX_VALID_DURATION_SECONDS)
+    : 0;
+  const safePositionSeconds = Number.isFinite(positionSeconds) && positionSeconds >= 0
+    ? Math.min(positionSeconds, safeDurationSeconds > 0 ? safeDurationSeconds : MAX_VALID_DURATION_SECONDS)
+    : null;
+
   const isCompletedNow =
     Boolean(canonicalKey) &&
-    Number.isFinite(durationSeconds) &&
-    durationSeconds >= MIN_COMPLETION_DURATION_SEC &&
-    Number.isFinite(positionSeconds) &&
-    positionSeconds / durationSeconds >= COMPLETION_RATIO;
+    safeDurationSeconds >= MIN_COMPLETION_DURATION_SEC &&
+    safePositionSeconds !== null &&
+    safePositionSeconds / safeDurationSeconds >= COMPLETION_RATIO;
 
   if (clampedDelta <= 0 && !isCompletedNow) {
     return { newlyUnlocked: [], xpGained: 0 };
@@ -340,31 +360,74 @@ export async function recordWatchProgress(db, {
     elapsedCap = 0;
   }
 
-  const acceptedDelta = Math.min(clampedDelta, remainingDailyBudget, elapsedCap);
+  const rawAcceptedDelta = Math.min(clampedDelta, remainingDailyBudget, elapsedCap);
   const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
 
   // Track server-verified watch seconds per active episode to prevent fake/scrubbed completions
+  // and block passive scripts farming static/stalled positions or >1.5x an episode's duration
   const epKey = canonicalKey
     ? `${canonicalKey}#${String(episode || '1').slice(0, 40)}`.slice(0, 220)
     : '';
+  const curPos = safePositionSeconds !== null ? Math.floor(safePositionSeconds) : null;
+  const episodeWatchCap = safeDurationSeconds >= 60
+    ? Math.max(MIN_EPISODE_WATCH_CAP_SEC, Math.floor(safeDurationSeconds * MAX_EPISODE_WATCH_RATIO))
+    : FALLBACK_EPISODE_WATCH_CAP_SEC;
+
+  let acceptedDelta = rawAcceptedDelta;
   let epWatchedSeconds = 0;
+  let staticPositionBlocked = false;
+
   if (epKey) {
     const existingIdx = g.recentEpisodeWatch.findIndex((entry) => entry.key === epKey);
-    const prevEpSec = existingIdx >= 0 ? g.recentEpisodeWatch[existingIdx].seconds : 0;
+    const existingEntry = existingIdx >= 0 ? g.recentEpisodeWatch[existingIdx] : null;
+    const prevEpSec = existingEntry ? existingEntry.seconds : 0;
+    const prevPos = existingEntry && Number.isFinite(existingEntry.lastPos) ? existingEntry.lastPos : null;
+    const prevStaticHits = existingEntry && Number.isFinite(existingEntry.staticHits) ? existingEntry.staticHits : 0;
+
+    let nextStaticHits = prevStaticHits;
+    if (rawAcceptedDelta > 0) {
+      if (curPos === null || curPos <= 0) {
+        // Missing or zero playback position cannot accrue watch time
+        acceptedDelta = 0;
+        staticPositionBlocked = true;
+      } else if (prevPos !== null) {
+        const minExpectedMovement = rawAcceptedDelta >= 30
+          ? Math.min(10, Math.floor(rawAcceptedDelta * 0.25))
+          : 2;
+        if (Math.abs(curPos - prevPos) < minExpectedMovement) {
+          nextStaticHits = prevStaticHits + 1;
+        } else {
+          nextStaticHits = 0;
+        }
+      }
+    }
+
+    if (!staticPositionBlocked && nextStaticHits > MAX_STATIC_POSITION_SYNCS) {
+      acceptedDelta = 0;
+      staticPositionBlocked = true;
+    } else if (!staticPositionBlocked) {
+      const remainingEpisodeBudget = Math.max(0, episodeWatchCap - prevEpSec);
+      acceptedDelta = Math.min(rawAcceptedDelta, remainingEpisodeBudget);
+    }
+
     epWatchedSeconds = prevEpSec + acceptedDelta;
     if (acceptedDelta > 0) {
       if (existingIdx >= 0) g.recentEpisodeWatch.splice(existingIdx, 1);
-      g.recentEpisodeWatch.push({ key: epKey, seconds: epWatchedSeconds });
+      g.recentEpisodeWatch.push({
+        key: epKey,
+        seconds: epWatchedSeconds,
+        ...(curPos !== null ? { lastPos: curPos, staticHits: nextStaticHits } : {}),
+      });
       if (g.recentEpisodeWatch.length > MAX_RECENT_EPISODE_WATCH_TRACKED) {
         g.recentEpisodeWatch = g.recentEpisodeWatch.slice(-MAX_RECENT_EPISODE_WATCH_TRACKED);
       }
     }
   }
 
-  const minWatchForCompletion = Number.isFinite(durationSeconds) && durationSeconds > 0
+  const minWatchForCompletion = safeDurationSeconds > 0
     ? Math.min(
         MIN_EPISODE_WATCH_FOR_COMPLETION_CAP,
-        Math.max(MIN_EPISODE_WATCH_FOR_COMPLETION_MIN, Math.floor(durationSeconds * 0.4))
+        Math.max(MIN_EPISODE_WATCH_FOR_COMPLETION_MIN, Math.floor(safeDurationSeconds * 0.4))
       )
     : MIN_EPISODE_WATCH_FOR_COMPLETION_CAP;
   const canCompleteNow =
@@ -373,9 +436,14 @@ export async function recordWatchProgress(db, {
     epWatchedSeconds >= minWatchForCompletion &&
     g.dailyCompletionsCount < MAX_DAILY_COMPLETIONS;
 
-  // Fast-path skip: if throttled (< MIN_WATCH_SYNC_INTERVAL_SEC) and not eligible to complete, avoid DB writes
+  // Fast-path skip: if throttled (< MIN_WATCH_SYNC_INTERVAL_SEC), static-position blocked, or episode-capped and not eligible to complete, avoid DB writes
   if (acceptedDelta <= 0 && !canCompleteNow) {
-    return { newlyUnlocked: [], xpGained: 0, throttled: elapsedSec < MIN_WATCH_SYNC_INTERVAL_SEC };
+    return {
+      newlyUnlocked: [],
+      xpGained: 0,
+      throttled: elapsedSec < MIN_WATCH_SYNC_INTERVAL_SEC,
+      ...(staticPositionBlocked ? { staticPositionBlocked: true } : {}),
+    };
   }
 
   let xpGained = 0;

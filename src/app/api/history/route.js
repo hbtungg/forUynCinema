@@ -15,6 +15,7 @@ const HISTORY_DELETE_WINDOW_MS = 60 * 1000;
 const HISTORY_GET_RATE_LIMIT = 40;
 const HISTORY_GET_WINDOW_MS = 60 * 1000;
 const MAX_HISTORY_PER_USER = 100;
+const MAX_VALID_DURATION_SECONDS = 6 * 3600; // cap realistic single-episode/movie duration at 6h
 
 function cleanString(value, maxLen = 300) {
   if (typeof value !== "string") return "";
@@ -61,11 +62,16 @@ function sanitizeMoviePayload(raw) {
   const serverIndex = cleanNonNegativeNumber(raw.serverIndex);
   if (serverIndex !== undefined) sanitized.serverIndex = Math.floor(serverIndex);
 
-  const positionSeconds = cleanNonNegativeNumber(raw.positionSeconds);
-  if (positionSeconds !== undefined) sanitized.positionSeconds = positionSeconds;
-
   const durationSeconds = cleanNonNegativeNumber(raw.durationSeconds);
-  if (durationSeconds !== undefined) sanitized.durationSeconds = durationSeconds;
+  const clampedDuration =
+    durationSeconds !== undefined ? Math.min(durationSeconds, MAX_VALID_DURATION_SECONDS) : undefined;
+  if (clampedDuration !== undefined) sanitized.durationSeconds = clampedDuration;
+
+  const positionSeconds = cleanNonNegativeNumber(raw.positionSeconds);
+  if (positionSeconds !== undefined) {
+    const maxPos = clampedDuration && clampedDuration > 0 ? clampedDuration : MAX_VALID_DURATION_SECONDS;
+    sanitized.positionSeconds = Math.min(positionSeconds, maxPos);
+  }
 
   return sanitized;
 }
@@ -144,7 +150,16 @@ export async function POST(req) {
         await historyCol.deleteMany({ _id: { $in: overflowDocs.map((d) => d._id) } });
       }
     }
-    const watchedDeltaSeconds = cleanNonNegativeNumber(body?.watchedDeltaSeconds) || 0;
+    const rawWatchedDelta = cleanNonNegativeNumber(body?.watchedDeltaSeconds) || 0;
+    // Both WatchClient and WatchPartyClient always send episodeIndex, serverIndex, time, and positive positionSeconds.
+    // Forged/stripped script payloads missing player telemetry cannot farm watch time or XP.
+    const hasValidPlayerTelemetry =
+      sanitizedMovie.episodeIndex !== undefined &&
+      sanitizedMovie.serverIndex !== undefined &&
+      Boolean(sanitizedMovie.time) &&
+      Number.isFinite(sanitizedMovie.positionSeconds) &&
+      sanitizedMovie.positionSeconds > 0;
+    const watchedDeltaSeconds = hasValidPlayerTelemetry ? rawWatchedDelta : 0;
     let gamification = null;
     try {
       gamification = await recordWatchProgress(db, {

@@ -295,3 +295,119 @@ test('allows legitimate episode completion after server-verified watch time', as
   assert.equal(db.userDoc.gamification.completedMoviesCount, 1);
   assert.equal(db.userDoc.gamification.totalWatchSeconds, 120);
 });
+
+test('blocks passive script sending hardcoded static positionSeconds repeatedly', async () => {
+  const db = createMockDb({
+    email: 'scripter@example.com',
+    name: 'Scripter',
+    role: 'user',
+    gamification: {},
+  });
+
+  const t0 = new Date('2026-12-20T00:00:00.000Z').getTime();
+  // Send 10 periodic requests every 120s with identical positionSeconds=180
+  for (let i = 0; i < 10; i += 1) {
+    await recordWatchProgress(db, {
+      userEmail: 'scripter@example.com',
+      watchedDeltaSeconds: 120,
+      canonicalKey: 'bucky-larson-born-to-be-a-star-2011',
+      episode: '1',
+      positionSeconds: 180,
+      durationSeconds: 2700,
+      now: new Date(t0 + i * 120000),
+    });
+  }
+
+  // Only initial sync (120s) + 1 grace static sync (120s) = 240s max; remaining 8 syncs rejected
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 240);
+});
+
+test('caps credited watch time per episode at 1.5x episode duration', async () => {
+  const db = createMockDb({
+    email: 'loopviewer@example.com',
+    name: 'LoopViewer',
+    role: 'user',
+    gamification: {},
+  });
+
+  const t0 = new Date('2026-12-20T00:00:00.000Z').getTime();
+  const duration = 1200; // 20-minute episode -> 1.5x cap = 1800s (30 min)
+  // Simulate 25 syncs of 120s each (3000s total) with advancing/wrapping positionSeconds
+  for (let i = 0; i < 25; i += 1) {
+    await recordWatchProgress(db, {
+      userEmail: 'loopviewer@example.com',
+      watchedDeltaSeconds: 120,
+      canonicalKey: 'when-i-fly-towards-you-2023',
+      episode: 'Tập 01',
+      positionSeconds: ((i + 1) * 120) % duration,
+      durationSeconds: duration,
+      now: new Date(t0 + i * 120000),
+    });
+  }
+
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 1800);
+});
+
+test('blocks missing/null positionSeconds and tiny 2s fake-jitter scripts', async () => {
+  const db = createMockDb({
+    email: 'jitter@example.com',
+    name: 'Jitter',
+    role: 'user',
+    gamification: {},
+  });
+
+  const t0 = new Date('2026-12-20T00:00:00.000Z').getTime();
+  // Missing/null positionSeconds -> 0 credited
+  await recordWatchProgress(db, {
+    userEmail: 'jitter@example.com',
+    watchedDeltaSeconds: 120,
+    canonicalKey: 'fake-null-pos',
+    episode: 'Tập 01',
+    positionSeconds: null,
+    durationSeconds: 2400,
+    now: new Date(t0),
+  });
+  assert.equal(db.userDoc.gamification.totalWatchSeconds || 0, 0);
+
+  // Tiny 2-second nudges every 120s (180 -> 182 -> 184 -> 186...)
+  for (let i = 0; i < 6; i += 1) {
+    await recordWatchProgress(db, {
+      userEmail: 'jitter@example.com',
+      watchedDeltaSeconds: 120,
+      canonicalKey: 'fake-jitter-movie',
+      episode: 'Tập 01',
+      positionSeconds: 180 + i * 2,
+      durationSeconds: 2400,
+      now: new Date(t0 + (i + 1) * 120000),
+    });
+  }
+
+  // Only initial sync (120s) + 1 grace sync (120s) = 240s
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 240);
+});
+
+test('clamps fake huge durationSeconds to 6h max (prevents per-episode cap bypass)', async () => {
+  const db = createMockDb({
+    email: 'hugedur@example.com',
+    name: 'HugeDur',
+    role: 'user',
+    gamification: {},
+  });
+
+  const t0 = new Date('2026-12-20T00:00:00.000Z').getTime();
+  // Attacker claims durationSeconds = 9999999 (2777 hours) -> clamped to 6h -> 1.5x cap = 9h = 32400s
+  // Simulate 200 syncs of 180s (36000s total)
+  for (let i = 0; i < 200; i += 1) {
+    await recordWatchProgress(db, {
+      userEmail: 'hugedur@example.com',
+      watchedDeltaSeconds: 180,
+      canonicalKey: 'fake-huge-duration',
+      episode: 'Tập 01',
+      positionSeconds: ((i + 1) * 180) % 21000 + 60,
+      durationSeconds: 9999999,
+      now: new Date(t0 + i * 180000),
+    });
+  }
+
+  assert.equal(db.userDoc.gamification.totalWatchSeconds, 32400);
+});
