@@ -7,6 +7,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { getMovieDetail, getRelatedMovies, primeMovieDetailCache } from "@/lib/movies";
 import WatchPlayer from "@/components/watch/WatchPlayer";
+import { StillWatchingOverlay, useStillWatchingGuard } from "@/components/watch/StillWatchingGuard";
 import WatchMetadata from "@/components/watch/WatchMetadata";
 import WatchTabs from "@/components/watch/WatchTabs";
 import { authHref } from "@/lib/authNavigation";
@@ -156,6 +157,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const [activeChunk, setActiveChunk] = useState(0);
 
   const playerRef = useRef(null);
+  const videoElRef = useRef(null);
   const historyTimerRef = useRef(null);
   const playbackRef = useRef({});
   const lastProgressPosRef = useRef(null);
@@ -171,6 +173,29 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const [nextCountdownState, setNextCountdownState] = useState(null);
   const [playerMode, setPlayerMode] = useState("hls");
 
+  const handleVideoElement = useCallback((el) => {
+    videoElRef.current = el;
+  }, []);
+
+  const pauseVideoForAfk = useCallback(() => {
+    videoElRef.current?.pause?.();
+  }, []);
+
+  const {
+    promptState: afkPromptState,
+    isPromptOpen: isAfkPromptOpen,
+    resetActivity: resetAfkActivity,
+    shouldPauseAccrual,
+    recordActivePlayback,
+    checkBeforeAutoNext,
+    noteAutoAdvance,
+    confirmStillWatching,
+    dismissPrompt: dismissAfkPrompt,
+  } = useStillWatchingGuard({
+    enabled: true,
+    onPausePlayback: pauseVideoForAfk,
+  });
+
   const handleProgress = useCallback((progress) => {
     const pos = Number(progress?.positionSeconds);
     const nowMs = Date.now();
@@ -180,9 +205,11 @@ export default function WatchClient({ slug, initialDetail = null }) {
       if (!progress?.isPaused && prev !== null && prevWallMs !== null) {
         const diff = pos - prev;
         const wallElapsedSec = Math.max(0, (nowMs - prevWallMs) / 1000);
-        if (diff > 0 && diff <= 6 && wallElapsedSec > 0) {
+        if (diff > 0 && diff <= 6 && wallElapsedSec > 0 && !shouldPauseAccrual()) {
           // Bound accumulated watch time to wall-clock elapsed time (prevents +5s scrub / 2x-16x speed inflation)
-          watchedAccumulatorRef.current += Math.min(diff, wallElapsedSec * 1.15);
+          const credited = Math.min(diff, wallElapsedSec * 1.15);
+          watchedAccumulatorRef.current += credited;
+          recordActivePlayback(credited);
         }
       }
       lastProgressPosRef.current = pos;
@@ -192,7 +219,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
       positionSeconds: progress?.positionSeconds,
       durationSeconds: progress?.durationSeconds,
     };
-  }, []);
+  }, [shouldPauseAccrual, recordActivePlayback]);
 
   const currentEpisodes = useMemo(() => servers[selectedServer]?.items || [], [servers, selectedServer]);
   const episodeChunks = useMemo(() => chunkEpisodes(currentEpisodes, 20), [currentEpisodes]);
@@ -450,6 +477,10 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   const handleEpisodeChange = useCallback((index, epName, options = {}) => {
     if (index === selectedEpisode) return;
+    if (!options.isAutoNext) {
+      resetAfkActivity();
+      dismissAfkPrompt();
+    }
     setNextCountdownState(null);
     setShouldAutoPlay(Boolean(options.autoPlay));
     setSelectedEpisode(index);
@@ -459,7 +490,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     if (options.scroll !== false) {
       playerRef.current?.scrollIntoView({ block: "start" });
     }
-  }, [selectedEpisode, router, slug, movie?.provider, selectedServer, servers]);
+  }, [selectedEpisode, router, slug, movie?.provider, selectedServer, servers, resetAfkActivity, dismissAfkPrompt]);
 
   const handleToggleAutoNext = useCallback(() => {
     const next = !autoNext;
@@ -471,19 +502,40 @@ export default function WatchClient({ slug, initialDetail = null }) {
     toast(next ? "Đã bật tự động chuyển tập" : "Đã tắt tự động chuyển tập");
   }, [autoNext]);
 
-  const handleAdvanceToNextEpisode = useCallback(() => {
+  const handleAdvanceToNextEpisode = useCallback((isAuto = false) => {
     if (!nextEpisode) {
       setNextCountdownState(null);
       return;
     }
+    if (isAuto) {
+      noteAutoAdvance();
+    }
     const nextIndex = selectedEpisode + 1;
-    handleEpisodeChange(nextIndex, nextEpisode.name, { autoPlay: true, scroll: false });
-  }, [nextEpisode, selectedEpisode, handleEpisodeChange]);
+    handleEpisodeChange(nextIndex, nextEpisode.name, { autoPlay: true, scroll: false, isAutoNext: Boolean(isAuto) });
+  }, [nextEpisode, selectedEpisode, handleEpisodeChange, noteAutoAdvance]);
 
   const handleVideoEnded = useCallback(() => {
     if (!autoNext || !nextEpisode) return;
+    if (checkBeforeAutoNext(formatEpisodeLabel(nextEpisode.name))) {
+      setNextCountdownState(null);
+      return;
+    }
     setNextCountdownState({ key: currentEpKey, seconds: AUTO_NEXT_COUNTDOWN_SECONDS });
-  }, [autoNext, nextEpisode, currentEpKey]);
+  }, [autoNext, nextEpisode, currentEpKey, checkBeforeAutoNext]);
+
+  const handleStillWatchingContinue = useCallback(() => {
+    const mode = confirmStillWatching();
+    if (mode === "episode-end" && nextEpisode) {
+      handleAdvanceToNextEpisode(false);
+    } else {
+      videoElRef.current?.play?.().catch(() => {});
+    }
+  }, [confirmStillWatching, nextEpisode, handleAdvanceToNextEpisode]);
+
+  const handleStillWatchingDismiss = useCallback(() => {
+    dismissAfkPrompt();
+    videoElRef.current?.pause?.();
+  }, [dismissAfkPrompt]);
 
   const handlePlayStateChange = useCallback((state) => {
     if (state?.reason === "play" || state?.reason === "seek") {
@@ -499,7 +551,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     if (nextCountdown === null) return;
     const timer = setTimeout(() => {
       if (nextCountdown <= 1) {
-        handleAdvanceToNextEpisode();
+        handleAdvanceToNextEpisode(true);
       } else {
         setNextCountdownState((prev) =>
           prev && prev.key === currentEpKey ? { ...prev, seconds: prev.seconds - 1 } : null
@@ -662,7 +714,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
         <div className="mt-3 flex items-center gap-2">
           <button
             type="button"
-            onClick={handleAdvanceToNextEpisode}
+            onClick={() => handleAdvanceToNextEpisode(false)}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
           >
             <SkipForward className="size-3.5" />
@@ -678,6 +730,15 @@ export default function WatchClient({ slug, initialDetail = null }) {
         </div>
       </div>
     </div>
+  ) : null;
+
+  const stillWatchingOverlay = isAfkPromptOpen ? (
+    <StillWatchingOverlay
+      promptState={afkPromptState}
+      movieName={movie.name}
+      onContinue={handleStillWatchingContinue}
+      onDismiss={handleStillWatchingDismiss}
+    />
   ) : null;
 
   const handleShareClick = async () => {
@@ -786,9 +847,10 @@ export default function WatchClient({ slug, initialDetail = null }) {
               onProgress={handleProgress}
               onEnded={handleVideoEnded}
               autoPlay={shouldAutoPlay}
+              onVideoElement={handleVideoElement}
               onPlayStateChange={handlePlayStateChange}
               onModeChange={setPlayerMode}
-              overlay={autoNextOverlay}
+              overlay={stillWatchingOverlay || autoNextOverlay}
               resumeSeconds={resumeSeconds}
             />
           </div>

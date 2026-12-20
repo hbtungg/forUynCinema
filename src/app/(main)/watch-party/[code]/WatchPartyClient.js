@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import WatchPlayer from '@/components/watch/WatchPlayer';
+import { StillWatchingOverlay, useStillWatchingGuard } from '@/components/watch/StillWatchingGuard';
 import WatchTabs from '@/components/watch/WatchTabs';
 import WatchMetadata from '@/components/watch/WatchMetadata';
 import DanmakuOverlay, {
@@ -574,6 +575,27 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const accountEmail = session?.user?.email || '';
   const loginHref = useMemo(() => authHref('/login', `/watch-party/${encodeURIComponent(roomCode)}`), [roomCode]);
 
+  const pausePartyForAfk = useCallback(() => {
+    if (isHostRef.current) {
+      videoElRef.current?.pause?.();
+    }
+  }, []);
+
+  const {
+    promptState: afkPromptState,
+    isPromptOpen: isAfkPromptOpen,
+    resetActivity: resetAfkActivity,
+    shouldPauseAccrual,
+    recordActivePlayback,
+    checkBeforeAutoNext,
+    noteAutoAdvance,
+    confirmStillWatching,
+    dismissPrompt: dismissAfkPrompt,
+  } = useStillWatchingGuard({
+    enabled: roomStatus === 'active',
+    onPausePlayback: pausePartyForAfk,
+  });
+
   // Persist watch history & accumulate XP/achievements for all logged-in users in the room
   useEffect(() => {
     if (!accountEmail || roomStatus !== 'active' || !movie || !currentEp) return undefined;
@@ -610,15 +632,18 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       if (document.visibilityState !== 'visible') return;
       const track = wpHistoryRef.current;
       const nowMs = Date.now();
+      const pauseAccrual = shouldPauseAccrual();
       if (playerMode === 'hls') {
         const video = videoElRef.current;
         if (video && !video.paused && !video.ended && Number.isFinite(video.currentTime)) {
           const pos = video.currentTime;
-          if (track.lastPos !== null && track.lastWallMs !== null) {
+          if (!pauseAccrual && track.lastPos !== null && track.lastWallMs !== null) {
             const diff = pos - track.lastPos;
             const wallElapsedSec = Math.max(0, (nowMs - track.lastWallMs) / 1000);
             if (diff > 0 && diff <= 5 && wallElapsedSec > 0) {
-              track.accSec += Math.min(diff, wallElapsedSec * 1.15);
+              const credited = Math.min(diff, wallElapsedSec * 1.15);
+              track.accSec += credited;
+              recordActivePlayback(credited);
             }
           }
           track.lastPos = pos;
@@ -628,8 +653,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
           track.lastWallMs = nowMs;
         }
       } else if (roomPlaybackRef.current?.isPlaying) {
-        const wallElapsedSec = track.lastWallMs !== null ? Math.max(0, (nowMs - track.lastWallMs) / 1000) : 1;
-        track.accSec += Math.min(1, wallElapsedSec);
+        if (!pauseAccrual) {
+          const wallElapsedSec = track.lastWallMs !== null ? Math.max(0, (nowMs - track.lastWallMs) / 1000) : 1;
+          const credited = Math.min(1, wallElapsedSec);
+          track.accSec += credited;
+          recordActivePlayback(credited);
+        }
         track.lastWallMs = nowMs;
       } else {
         track.lastWallMs = nowMs;
@@ -738,7 +767,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       window.removeEventListener('pagehide', flushProgress);
       flushProgress();
     };
-  }, [accountEmail, roomStatus, movie, currentEp, servers, selectedServer, selectedEpisode, playerMode, room?.movieSlug, room?.movieName, room?.serverName, room?.episodeSlug]);
+  }, [accountEmail, roomStatus, movie, currentEp, servers, selectedServer, selectedEpisode, playerMode, room?.movieSlug, room?.movieName, room?.serverName, room?.episodeSlug, shouldPauseAccrual, recordActivePlayback]);
 
   const enqueueDanmaku = useCallback((incomingMessages) => {
     if (!danmakuEnabledRef.current || !incomingMessages.length) return;
@@ -1415,6 +1444,10 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   // Host episode & server handlers
   const handleEpisodeChange = useCallback((index, nextEpName, options = {}) => {
     if (!isHost || index === selectedEpisode) return;
+    if (!options.isAutoNext) {
+      resetAfkActivity();
+      dismissAfkPrompt();
+    }
     const autoPlayNext = Boolean(options.autoPlay);
     setNextCountdownState(null);
     setShouldAutoPlay(autoPlayNext);
@@ -1426,7 +1459,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       currentTime: 0,
       isPlaying: autoPlayNext,
     }, true);
-  }, [isHost, selectedEpisode, scheduleHostPatch, currentEpisodes, servers, selectedServer]);
+  }, [isHost, selectedEpisode, scheduleHostPatch, currentEpisodes, servers, selectedServer, resetAfkActivity, dismissAfkPrompt]);
 
   const handleToggleAutoNext = useCallback(() => {
     const next = !autoNext;
@@ -1438,19 +1471,42 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     toast(next ? 'Đã bật tự động chuyển tập cho phòng xem chung' : 'Đã tắt tự động chuyển tập');
   }, [autoNext]);
 
-  const handleAdvanceToNextEpisode = useCallback(() => {
+  const handleAdvanceToNextEpisode = useCallback((isAuto = false) => {
     if (!isHost || !nextEpisode) {
       setNextCountdownState(null);
       return;
     }
+    if (isAuto) {
+      noteAutoAdvance();
+    }
     const nextIndex = selectedEpisode + 1;
-    handleEpisodeChange(nextIndex, nextEpisode.name, { autoPlay: true });
-  }, [isHost, nextEpisode, selectedEpisode, handleEpisodeChange]);
+    handleEpisodeChange(nextIndex, nextEpisode.name, { autoPlay: true, isAutoNext: Boolean(isAuto) });
+  }, [isHost, nextEpisode, selectedEpisode, handleEpisodeChange, noteAutoAdvance]);
 
   const handleVideoEnded = useCallback(() => {
     if (!isHost || roomStatus !== 'active' || !autoNext || !nextEpisode) return;
+    if (checkBeforeAutoNext(formatEpisodeLabel(nextEpisode.name))) {
+      setNextCountdownState(null);
+      return;
+    }
     setNextCountdownState({ key: currentEpKey, seconds: AUTO_NEXT_COUNTDOWN_SECONDS });
-  }, [isHost, roomStatus, autoNext, nextEpisode, currentEpKey]);
+  }, [isHost, roomStatus, autoNext, nextEpisode, currentEpKey, checkBeforeAutoNext]);
+
+  const handleStillWatchingContinue = useCallback(() => {
+    const mode = confirmStillWatching();
+    if (mode === 'episode-end' && isHost && nextEpisode) {
+      handleAdvanceToNextEpisode(false);
+    } else if (isHost) {
+      videoElRef.current?.play?.().catch(() => {});
+    }
+  }, [confirmStillWatching, isHost, nextEpisode, handleAdvanceToNextEpisode]);
+
+  const handleStillWatchingDismiss = useCallback(() => {
+    dismissAfkPrompt();
+    if (isHost) {
+      videoElRef.current?.pause?.();
+    }
+  }, [dismissAfkPrompt, isHost]);
 
   const handleCancelAutoNext = useCallback(() => {
     setNextCountdownState(null);
@@ -1460,7 +1516,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     if (nextCountdown === null) return;
     const timer = setTimeout(() => {
       if (nextCountdown <= 1) {
-        handleAdvanceToNextEpisode();
+        handleAdvanceToNextEpisode(true);
       } else {
         setNextCountdownState((prev) =>
           prev && prev.key === currentEpKey ? { ...prev, seconds: prev.seconds - 1 } : null
@@ -1960,7 +2016,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleAdvanceToNextEpisode}
+                onClick={() => handleAdvanceToNextEpisode(false)}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
               >
                 <SkipForward className="size-3.5" />
@@ -1976,6 +2032,15 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
             </div>
           </div>
         </div>
+      )}
+
+      {isAfkPromptOpen && (
+        <StillWatchingOverlay
+          promptState={afkPromptState}
+          movieName={movie?.name || room?.movieName || ''}
+          onContinue={handleStillWatchingContinue}
+          onDismiss={handleStillWatchingDismiss}
+        />
       )}
 
       {!isHost && needsUnmuteSync && playerMode === 'hls' && (
