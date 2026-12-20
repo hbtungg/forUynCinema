@@ -1,8 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { Clock, Crown, Flame, Medal, Sparkles, TrendingUp, Trophy, User } from 'lucide-react';
+import {
+  Clock,
+  Crown,
+  Film,
+  Flame,
+  Hourglass,
+  Medal,
+  Search,
+  Sparkles,
+  TrendingUp,
+  Trophy,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
@@ -15,11 +29,77 @@ const PERIODS = [
   { id: 'month', label: 'Tháng này' },
   { id: 'all', label: 'Mọi thời đại' },
 ];
+const VALID_PERIODS = new Set(PERIODS.map((p) => p.id));
 
 const METRICS = [
   { id: 'watchSeconds', label: 'Top Cày Phim', icon: Clock },
   { id: 'xp', label: 'Top XP & Level', icon: Sparkles },
 ];
+const VALID_METRICS = new Set(METRICS.map((m) => m.id));
+
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+let cachedMinuteNow = 0;
+function subscribeMinuteClock(callback) {
+  if (typeof window === 'undefined') return () => {};
+  cachedMinuteNow = Math.floor(Date.now() / 60000) * 60000;
+  const id = window.setInterval(() => {
+    cachedMinuteNow = Math.floor(Date.now() / 60000) * 60000;
+    callback();
+  }, 60000);
+  return () => window.clearInterval(id);
+}
+function getMinuteClockSnapshot() {
+  if (!cachedMinuteNow) cachedMinuteNow = Math.floor(Date.now() / 60000) * 60000;
+  return cachedMinuteNow;
+}
+
+function readFiltersFromUrl() {
+  if (typeof window === 'undefined') return { period: 'week', metric: 'watchSeconds' };
+  const params = new URLSearchParams(window.location.search);
+  const p = params.get('period');
+  const m = params.get('metric');
+  return {
+    period: p && VALID_PERIODS.has(p) ? p : 'week',
+    metric: m && VALID_METRICS.has(m) ? m : 'watchSeconds',
+  };
+}
+
+function normalizeSearchText(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function getSeasonCountdownLabel(period, nowMs) {
+  if (period === 'all' || !nowMs) return '';
+  const vnNow = new Date(nowMs + VN_OFFSET_MS);
+  const year = vnNow.getUTCFullYear();
+  const month = vnNow.getUTCMonth();
+  const date = vnNow.getUTCDate();
+
+  let targetVnMs;
+  if (period === 'week') {
+    const dayOfWeek = vnNow.getUTCDay(); // 0=Sun..6=Sat
+    const daysUntilNextMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+    targetVnMs = Date.UTC(year, month, date + daysUntilNextMonday, 0, 0, 0);
+  } else {
+    targetVnMs = Date.UTC(year, month + 1, 1, 0, 0, 0);
+  }
+
+  const diffMs = Math.max(0, targetVnMs - vnNow.getTime());
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const mins = totalMinutes % 60;
+  const suffix = period === 'week' ? 'chốt Top Tuần' : 'chốt Top Tháng';
+
+  if (days > 0) return `Còn ${days} ngày ${hours}g ${suffix}`;
+  if (hours > 0) return `Còn ${hours}g ${mins}p ${suffix}`;
+  return `Còn ${Math.max(1, mins)} phút ${suffix}`;
+}
 
 function formatMetricValue(entry, metric) {
   if (!entry) return '0';
@@ -34,18 +114,58 @@ function getMetricRaw(entry, metric) {
 }
 
 export default function LeaderboardPage() {
-  const { theme, noelEventEnabled } = useTheme();
-  const isNetflix = theme === 'netflix';
+  const { noelEventEnabled } = useTheme();
   const [period, setPeriod] = useState('week');
   const [metric, setMetric] = useState('watchSeconds');
+  const [searchQuery, setSearchQuery] = useState('');
+  const nowMs = useSyncExternalStore(subscribeMinuteClock, getMinuteClockSnapshot, () => 0);
   const [data, setData] = useState(null);
   const [loadedKey, setLoadedKey] = useState('');
   const [profileTarget, setProfileTarget] = useState(null);
   const requestKey = `${period}:${metric}`;
   const loading = loadedKey !== requestKey;
 
+  const updateUrlFilters = useCallback((nextPeriod, nextMetric) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (nextPeriod === 'week') url.searchParams.delete('period');
+    else url.searchParams.set('period', nextPeriod);
+    if (nextMetric === 'watchSeconds') url.searchParams.delete('metric');
+    else url.searchParams.set('metric', nextMetric);
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, []);
+
+  const handlePeriodChange = useCallback(
+    (nextPeriod) => {
+      if (!VALID_PERIODS.has(nextPeriod)) return;
+      setPeriod(nextPeriod);
+      updateUrlFilters(nextPeriod, metric);
+    },
+    [metric, updateUrlFilters]
+  );
+
+  const handleMetricChange = useCallback(
+    (nextMetric) => {
+      if (!VALID_METRICS.has(nextMetric)) return;
+      setMetric(nextMetric);
+      updateUrlFilters(period, nextMetric);
+    },
+    [period, updateUrlFilters]
+  );
+
   useEffect(() => {
     document.title = 'Bảng Xếp Hạng - Uynflix';
+    const syncFromUrl = () => {
+      const next = readFiltersFromUrl();
+      setPeriod(next.period);
+      setMetric(next.metric);
+    };
+    const rafId = window.requestAnimationFrame(syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
   }, []);
 
   useEffect(() => {
@@ -64,12 +184,33 @@ export default function LeaderboardPage() {
     };
   }, [period, metric]);
 
-  const entries = data?.entries || [];
+  const entries = useMemo(() => data?.entries || [], [data]);
   const top3 = entries.slice(0, 3);
   const rest = entries.slice(3);
   const myStanding = data?.myStanding || null;
   const leaderScore = Math.max(1, getMetricRaw(entries[0], metric));
   const rankUpHint = computeRankUpHint({ myStanding, entries, metric });
+  const countdownLabel = getSeasonCountdownLabel(period, nowMs);
+
+  const communityStats = useMemo(() => {
+    let totalWatchSeconds = 0;
+    let totalCompleted = 0;
+    for (const item of entries) {
+      totalWatchSeconds += Number(item.watchSeconds) || 0;
+      totalCompleted += Number(item.completedCount) || 0;
+    }
+    return {
+      membersCount: entries.length,
+      totalWatchSeconds,
+      totalCompleted,
+    };
+  }, [entries]);
+
+  const normalizedQuery = normalizeSearchText(searchQuery);
+  const filteredEntries = useMemo(() => {
+    if (!normalizedQuery) return [];
+    return entries.filter((item) => normalizeSearchText(item.name).includes(normalizedQuery));
+  }, [entries, normalizedQuery]);
 
   // Arrange Olympic podium order on desktop: #2 (left), #1 (center elevated), #3 (right)
   const podiumOrder =
@@ -103,8 +244,14 @@ export default function LeaderboardPage() {
                 Bảng Xếp Hạng
               </h1>
               {noelEventEnabled && (
-                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500 dark:text-emerald-300">
                   🎄 Đang x2 XP Noel
+                </span>
+              )}
+              {countdownLabel && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/12 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                  <Hourglass className="size-3 shrink-0" aria-hidden="true" />
+                  {countdownLabel}
                 </span>
               )}
             </div>
@@ -121,13 +268,11 @@ export default function LeaderboardPage() {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setPeriod(p.id)}
+                  onClick={() => handlePeriodChange(p.id)}
                   className={`rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
                     period === p.id
-                      ? isNetflix
-                        ? 'bg-white/14 text-white border-white/20 shadow-sm'
-                        : 'bg-white/15 text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
-                      : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/[0.05]'
+                      ? 'bg-[var(--theme-surface-hover)] text-[var(--theme-text)] border-[var(--theme-border-strong)] shadow-sm'
+                      : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)]/50'
                   }`}
                 >
                   {p.label}
@@ -142,11 +287,11 @@ export default function LeaderboardPage() {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => setMetric(m.id)}
+                    onClick={() => handleMetricChange(m.id)}
                     className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
                       metric === m.id
                         ? 'bg-amber-400 text-black border-amber-300/60 shadow-[0_0_16px_rgba(250,204,21,0.24)]'
-                        : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/[0.05]'
+                        : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)]/50'
                     }`}
                   >
                     <Icon className="size-3.5" />
@@ -158,6 +303,80 @@ export default function LeaderboardPage() {
           </div>
         </div>
       </section>
+
+      {/* COMMUNITY PULSE + SEARCH BAR */}
+      {!loading && entries.length > 0 && (
+        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-3 items-center">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-xl border border-[var(--theme-border)] cinema-panel px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/12 text-cyan-500 dark:text-cyan-300">
+                <Users className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] truncate">
+                  Ghi danh
+                </p>
+                <p className="font-mono text-sm font-extrabold text-[var(--theme-text)] tabular-nums truncate">
+                  {communityStats.membersCount} người
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[var(--theme-border)] cinema-panel px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-500 dark:text-amber-300">
+                <Clock className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] truncate">
+                  Tổng giờ cả rạp
+                </p>
+                <p className="font-mono text-sm font-extrabold text-[var(--theme-text)] tabular-nums truncate">
+                  {formatWatchDuration(communityStats.totalWatchSeconds)}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[var(--theme-border)] cinema-panel px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-fuchsia-500/12 text-fuchsia-500 dark:text-fuchsia-300">
+                <Film className="size-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] truncate">
+                  Hoàn thành
+                </p>
+                <p className="font-mono text-sm font-extrabold text-[var(--theme-text)] tabular-nums truncate">
+                  {communityStats.totalCompleted.toLocaleString('vi-VN')} {period === 'all' ? 'phim' : 'tập'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--theme-text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm thành viên trên bảng…"
+              aria-label="Tìm thành viên trên bảng xếp hạng"
+              className="h-11 w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/65 pl-9 pr-9 text-xs text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] focus:border-[var(--theme-accent)] focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Xóa từ khóa tìm kiếm"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-[var(--theme-text-muted)] hover:bg-[var(--theme-surface-hover)] hover:text-[var(--theme-text)] cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* MAIN 2-COLUMN BALANCED GRID */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
@@ -183,6 +402,94 @@ export default function LeaderboardPage() {
                 Hãy xem phim ngay để trở thành người đầu tiên chiếm ngôi Top 1.
               </p>
             </div>
+          ) : normalizedQuery ? (
+            <section className="rounded-[var(--theme-radius-card)] cinema-panel">
+              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/35 rounded-t-[calc(var(--theme-radius-card)-1px)]">
+                <span className="text-xs font-semibold text-[var(--theme-text)]">
+                  Kết quả tìm kiếm cho “{searchQuery.trim()}” ({filteredEntries.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-xs font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 cursor-pointer"
+                >
+                  Xem lại toàn bộ
+                </button>
+              </div>
+              {filteredEntries.length === 0 ? (
+                <div className="p-10 text-center text-xs text-[var(--theme-text-muted)]">
+                  Không tìm thấy thành viên nào khớp với “{searchQuery.trim()}” trong bảng này.
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--theme-border)]/70">
+                  {filteredEntries.map((entry) => {
+                    const pct = Math.max(6, Math.min(100, Math.round((getMetricRaw(entry, metric) / leaderScore) * 100)));
+                    return (
+                      <div
+                        key={`search-${entry.rank}-${entry.name}`}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setProfileTarget({ name: entry.name })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setProfileTarget({ name: entry.name });
+                          }
+                        }}
+                        className={`flex items-center justify-between sm:grid sm:grid-cols-[44px_minmax(0,1fr)_84px_136px] gap-3 px-4 py-3.5 text-sm transition-colors cursor-pointer last:rounded-b-[calc(var(--theme-radius-card)-1px)] ${
+                          entry.isMe ? 'bg-amber-400/[0.09]' : 'hover:bg-[var(--theme-surface-elevated)]/45'
+                        }`}
+                      >
+                        <span className="w-8 sm:w-auto shrink-0 text-center font-mono text-xs font-black text-amber-500 dark:text-amber-300">
+                          #{entry.rank}
+                        </span>
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <UserAvatar
+                            name={entry.name}
+                            avatarUrl={entry.avatarUrl || null}
+                            frameId={entry.equippedFrameId || null}
+                            size="sm"
+                            isAdmin={entry.isAdmin}
+                          />
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-text)] min-w-0 max-w-full">
+                                <UserDisplayName
+                                  name={entry.name}
+                                  colorId={entry.equippedNameColorId || null}
+                                  className="truncate"
+                                />
+                                {entry.isMe && <span className="shrink-0 text-xs text-amber-500 dark:text-amber-300">(Bạn)</span>}
+                              </span>
+                              {entry.equippedTitleId && (
+                                <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
+                              )}
+                            </div>
+                            <div className="hidden sm:block h-1.5 w-full max-w-[480px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-amber-400/85 to-pink-400/85"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <div className="hidden sm:flex justify-center">
+                          <span className="rounded bg-[var(--theme-surface-elevated)]/80 border border-[var(--theme-border)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--theme-text-muted)]">
+                            Lv.{entry.level}
+                          </span>
+                        </div>
+                        <div className="shrink-0 text-right font-mono">
+                          <p className="text-xs sm:text-sm font-bold text-[var(--theme-text)] tabular-nums">
+                            {formatMetricValue(entry, metric)}
+                          </p>
+                          <p className="sm:hidden text-[10px] text-[var(--theme-text-muted)]">Lv.{entry.level}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           ) : (
             <>
               {/* TOP 3 OLYMPIC PODIUM */}
@@ -259,17 +566,17 @@ export default function LeaderboardPage() {
                       </div>
 
                       {/* PRIMARY METRIC FOCAL BLOCK */}
-                      <div className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2">
+                      <div className="w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-container)]/70 px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
                           {metric === 'xp' ? 'Điểm XP' : 'Thời lượng xem'}
                         </p>
                         <p
                           className={`mt-0.5 font-mono font-black tracking-tight tabular-nums ${
                             isFirst
-                              ? 'text-xl sm:text-2xl text-amber-300'
+                              ? 'text-xl sm:text-2xl text-amber-500 dark:text-amber-300'
                               : isSecond
-                                ? 'text-lg sm:text-xl text-white'
-                                : 'text-base sm:text-lg text-white'
+                                ? 'text-lg sm:text-xl text-[var(--theme-text)]'
+                                : 'text-base sm:text-lg text-[var(--theme-text)]'
                           }`}
                         >
                           {formatMetricValue(entry, metric)}
@@ -475,7 +782,7 @@ export default function LeaderboardPage() {
                 icon={<User className="size-3.5" />}
                 iconPosition="start"
               >
-                <Link href="/account">Hồ sơ &amp; Khung của tôi</Link>
+                <Link href="/account?tab=cosmetics">Hồ sơ &amp; Khung của tôi</Link>
               </GlassButton>
             </section>
           ) : (
@@ -492,7 +799,7 @@ export default function LeaderboardPage() {
                 icon={<User className="size-3.5" />}
                 iconPosition="start"
               >
-                <Link href="/account">Hồ sơ &amp; Khung của tôi</Link>
+                <Link href="/account?tab=cosmetics">Hồ sơ &amp; Khung của tôi</Link>
               </GlassButton>
             </section>
           )}

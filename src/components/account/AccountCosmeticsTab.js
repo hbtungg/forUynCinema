@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Eye, Frame, LayoutTemplate, Lock, Palette, Quote, RotateCcw, Sparkles } from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
@@ -39,6 +39,7 @@ export default function AccountCosmeticsTab({
   profileBio = '',
   savingKey,
   onUpdateSettings,
+  onPreviewChange,
 }) {
   const [filter, setFilter] = useState('all');
   const [previewColorId, setPreviewColorId] = useState(undefined);
@@ -241,6 +242,21 @@ export default function AccountCosmeticsTab({
     setPreviewFrameId(undefined);
     setPreviewCardThemeId(undefined);
   };
+
+  useEffect(() => {
+    onPreviewChange?.({
+      nameColorId: previewColorId,
+      titleId: previewTitleId,
+      frameId: previewFrameId,
+      cardThemeId: previewCardThemeId,
+    });
+  }, [previewColorId, previewTitleId, previewFrameId, previewCardThemeId, onPreviewChange]);
+
+  useEffect(() => {
+    return () => {
+      onPreviewChange?.(null);
+    };
+  }, [onPreviewChange]);
 
   return (
     <div className="space-y-6">

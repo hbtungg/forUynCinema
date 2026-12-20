@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   Loader2,
   LogOut,
+  Quote,
   RefreshCw,
   Settings,
   Sparkles,
@@ -40,7 +41,7 @@ import AccountCosmeticsTab from '@/components/account/AccountCosmeticsTab';
 import AccountAchievementsTab from '@/components/account/AccountAchievementsTab';
 import AccountSettingsTab from '@/components/account/AccountSettingsTab';
 import BlogPageClient from '@/components/blog/BlogPageClient';
-import { ACHIEVEMENTS, formatWatchDuration } from '@/lib/gamification';
+import { ACHIEVEMENTS, formatWatchDuration, getProfileCardThemeById } from '@/lib/gamification';
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const ALLOWED_AVATAR_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -68,6 +69,7 @@ export default function AccountPage() {
   const [savingKey, setSavingKey] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [livePreview, setLivePreview] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -365,179 +367,233 @@ export default function AccountPage() {
   const unlockedNameColorIds = Array.isArray(profile?.unlockedNameColorIds) ? profile.unlockedNameColorIds : [];
   const unlockedCardThemeIds = Array.isArray(profile?.unlockedCardThemeIds) ? profile.unlockedCardThemeIds : [];
 
+  // Mirror live preview from Cosmetics tab directly onto the sticky Profile Sidebar Card!
+  const sidebarTitleId = activeTab === 'cosmetics' && livePreview?.titleId !== undefined ? livePreview.titleId : equippedTitleId;
+  const sidebarFrameId = activeTab === 'cosmetics' && livePreview?.frameId !== undefined ? livePreview.frameId : equippedFrameId;
+  const sidebarNameColorId =
+    activeTab === 'cosmetics' && livePreview?.nameColorId !== undefined ? livePreview.nameColorId : equippedNameColorId;
+  const sidebarCardThemeId =
+    activeTab === 'cosmetics' && livePreview?.cardThemeId !== undefined ? livePreview.cardThemeId : equippedCardThemeId;
+  const sidebarCardTheme = getProfileCardThemeById(sidebarCardThemeId);
+  const isSidebarCustomCard = Boolean(sidebarCardThemeId && sidebarCardThemeId !== 'card_midnight');
+
   return (
     <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12">
       <div className="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
-        {/* LEFT COLUMN: STICKY PROFILE SIDEBAR CARD */}
+        {/* LEFT COLUMN: STICKY PROFILE SIDEBAR CARD (Synced with Equipped / Previewed Card Theme) */}
         <aside className="xl:sticky xl:top-[calc(var(--header-clearance)+20px)] space-y-5">
-          <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 xl:flex-col xl:items-center xl:text-center">
-              <div className="flex items-center gap-4 min-w-0 xl:flex-col xl:gap-3">
-                <div className="relative shrink-0 group">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={handleAvatarSelected}
-                    className="hidden"
-                    aria-label="Chọn ảnh đại diện mới"
-                  />
-                  <button
-                    type="button"
-                    disabled={uploadingAvatar}
-                    onClick={() => fileInputRef.current?.click()}
-                    aria-label="Đổi ảnh đại diện"
-                    title="Đổi ảnh đại diện"
-                    className="relative block rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
-                  >
-                    <UserAvatar
-                      name={displayName}
-                      avatarUrl={avatarUrl}
-                      frameId={equippedFrameId}
-                      size="xl"
-                      isAdmin={isAdmin}
+          <section
+            className={`relative overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all duration-300 ${sidebarCardTheme.cardClass}`}
+          >
+            {/* Ambient corner glows */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute -right-12 -top-12 size-44 rounded-full blur-3xl ${sidebarCardTheme.glowPrimary}`}
+            />
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute -bottom-16 -left-12 size-44 rounded-full blur-3xl ${sidebarCardTheme.glowSecondary}`}
+            />
+
+            {/* Personalized Card Banner */}
+            <div className={`relative h-20 w-full overflow-hidden ${sidebarCardTheme.bannerClass}`}>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(255,255,255,0.22),transparent_55%),radial-gradient(circle_at_85%_75%,rgba(0,0,0,0.35),transparent_55%)]"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/55 to-transparent"
+              />
+              {isSidebarCustomCard && (
+                <span className="absolute right-3 top-2.5 z-10 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white/85 backdrop-blur-md">
+                  {sidebarCardTheme.label}
+                </span>
+              )}
+            </div>
+
+            <div className="relative z-10 px-5 pb-5 sm:px-6 sm:pb-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 xl:flex-col xl:items-center xl:text-center -mt-10">
+                <div className="flex items-end gap-4 min-w-0 xl:flex-col xl:items-center xl:gap-3">
+                  <div className={`relative shrink-0 group rounded-full p-1 bg-[#101018] ring-2 ${sidebarCardTheme.ringClass} shadow-xl`}>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleAvatarSelected}
+                      className="hidden"
+                      aria-label="Chọn ảnh đại diện mới"
                     />
-                    <span className="absolute inset-0 z-20 flex items-center justify-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
-                      {uploadingAvatar ? (
-                        <Loader2 className="size-5 animate-spin text-white" />
-                      ) : (
-                        <Camera className="size-5 text-white" />
-                      )}
-                    </span>
-                    {/* Always-visible compact camera pill for touch/mobile */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-0.5 -right-0.5 z-30 flex size-7 items-center justify-center rounded-full border border-[var(--theme-border-strong)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] shadow-sm"
+                    <button
+                      type="button"
+                      disabled={uploadingAvatar}
+                      onClick={() => fileInputRef.current?.click()}
+                      aria-label="Đổi ảnh đại diện"
+                      title="Đổi ảnh đại diện"
+                      className="relative block rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
                     >
-                      {uploadingAvatar ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Camera className="size-3.5" />
-                      )}
+                      <UserAvatar
+                        name={displayName}
+                        avatarUrl={avatarUrl}
+                        frameId={sidebarFrameId}
+                        size="xl"
+                        isAdmin={isAdmin}
+                      />
+                      <span className="absolute inset-0 z-20 flex items-center justify-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
+                        {uploadingAvatar ? (
+                          <Loader2 className="size-5 animate-spin text-white" />
+                        ) : (
+                          <Camera className="size-5 text-white" />
+                        )}
+                      </span>
+                      {/* Always-visible compact camera pill for touch/mobile */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-0.5 -right-0.5 z-30 flex size-7 items-center justify-center rounded-full border border-white/25 bg-[#181824] text-white shadow-sm"
+                      >
+                        {uploadingAvatar ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Camera className="size-3.5" />
+                        )}
+                      </span>
+                    </button>
+                    <span className="absolute -bottom-0.5 -right-0.5 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black shadow">
+                      Lv.{levelInfo.level}
                     </span>
-                  </button>
-                  <span className="absolute -bottom-1 -right-1 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black shadow">
-                    Lv.{levelInfo.level}
+                  </div>
+
+                  <div className="min-w-0 space-y-1 xl:w-full pt-10 sm:pt-0">
+                    <div className="flex flex-wrap items-center gap-2 xl:justify-center">
+                      <h1 className="text-xl sm:text-2xl font-bold text-white min-w-0 max-w-full">
+                        <UserDisplayName
+                          name={displayName}
+                          colorId={sidebarNameColorId}
+                          className="truncate"
+                        />
+                      </h1>
+                      {sidebarTitleId && <TitleBadge titleId={sidebarTitleId} size="sm" />}
+                    </div>
+                    <p className="text-xs text-white/65 truncate">
+                      <span className={`font-semibold ${sidebarCardTheme.accentTextClass}`}>{levelInfo.rankName}</span> •{' '}
+                      {session.user?.email}
+                    </p>
+                    {(uploadingAvatar || avatarUrl) && (
+                      <div className="flex flex-wrap items-center gap-3 pt-0.5 xl:justify-center">
+                        {uploadingAvatar && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/70">
+                            <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                            Đang tải ảnh…
+                          </span>
+                        )}
+                        {avatarUrl && !uploadingAvatar && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteOpen(true)}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="size-3" aria-hidden="true" />
+                            Gỡ ảnh
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Primary Navigation Actions (inline on <xl, compact 2-column grid on xl) */}
+                <div className="flex flex-wrap items-center gap-2 xl:grid xl:grid-cols-2 xl:w-full">
+                  <ThemeButton
+                    asChild
+                    size="sm"
+                    material="tinted"
+                    className="bg-white/10 text-white border border-white/15 hover:bg-white/15 xl:w-full justify-center"
+                    icon={<History className="size-4 text-cyan-300" />}
+                  >
+                    <Link href="/history">Lịch sử</Link>
+                  </ThemeButton>
+                  <ThemeButton
+                    asChild
+                    size="sm"
+                    material="tinted"
+                    className="bg-amber-400/20 text-amber-200 border border-amber-400/35 hover:bg-amber-400/30 xl:w-full justify-center"
+                    icon={<Trophy className="size-4" />}
+                  >
+                    <Link href="/leaderboard">Bảng xếp hạng</Link>
+                  </ThemeButton>
+                </div>
+              </div>
+
+              {/* Bio quote if set */}
+              {profileBio && (
+                <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs text-white/85 ${sidebarCardTheme.statClass}`}>
+                  <Quote className={`size-3.5 mt-0.5 shrink-0 opacity-75 ${sidebarCardTheme.accentTextClass}`} aria-hidden="true" />
+                  <p className="leading-relaxed break-words">{profileBio}</p>
+                </div>
+              )}
+
+              {/* XP PROGRESS BAR */}
+              <div className={`rounded-xl border p-3.5 space-y-2 ${sidebarCardTheme.statClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                  <span className="font-semibold text-white">
+                    Cấp {levelInfo.level} — <span className={sidebarCardTheme.accentTextClass}>{levelInfo.rankName}</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-white/70">
+                    {levelInfo.xp.toLocaleString('vi-VN')} XP
                   </span>
                 </div>
-
-                <div className="min-w-0 space-y-1 xl:w-full">
-                  <div className="flex flex-wrap items-center gap-2 xl:justify-center">
-                    <h1 className="text-xl sm:text-2xl font-bold text-[var(--theme-text)] min-w-0 max-w-full">
-                      <UserDisplayName
-                        name={displayName}
-                        colorId={equippedNameColorId}
-                        className="truncate"
-                      />
-                    </h1>
-                    {equippedTitleId && <TitleBadge titleId={equippedTitleId} size="sm" />}
-                  </div>
-                  <p className="text-xs text-[var(--theme-text-muted)] truncate">
-                    {levelInfo.rankName} • {session.user?.email}
-                  </p>
-                  {(uploadingAvatar || avatarUrl) && (
-                    <div className="flex flex-wrap items-center gap-3 pt-0.5 xl:justify-center">
-                      {uploadingAvatar && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--theme-text-muted)]">
-                          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                          Đang tải ảnh…
-                        </span>
-                      )}
-                      {avatarUrl && !uploadingAvatar && (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteOpen(true)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="size-3" aria-hidden="true" />
-                          Gỡ ảnh
-                        </button>
-                      )}
-                    </div>
-                  )}
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-300 transition-all duration-500"
+                    style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
+                  />
                 </div>
+                <p className="text-[11px] font-mono text-white/65 text-right">
+                  Còn {levelInfo.xpNeededForNext.toLocaleString('vi-VN')} XP lên Lv.{levelInfo.level + 1}
+                </p>
               </div>
 
-              {/* Primary Navigation Actions (inline on <xl, compact 2-column grid on xl) */}
-              <div className="flex flex-wrap items-center gap-2 xl:grid xl:grid-cols-2 xl:w-full">
-                <ThemeButton
-                  asChild
-                  size="sm"
-                  material="tinted"
-                  className="bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] xl:w-full justify-center"
-                  icon={<History className="size-4 text-cyan-300" />}
-                >
-                  <Link href="/history">Lịch sử</Link>
-                </ThemeButton>
-                <ThemeButton
-                  asChild
-                  size="sm"
-                  material="tinted"
-                  className="bg-amber-400/20 text-amber-500 dark:text-amber-200 border border-amber-400/35 xl:w-full justify-center"
-                  icon={<Trophy className="size-4" />}
-                >
-                  <Link href="/leaderboard">Bảng xếp hạng</Link>
-                </ThemeButton>
-              </div>
-            </div>
-
-            {/* XP PROGRESS BAR */}
-            <div className="rounded-xl bg-[var(--theme-surface-elevated)]/55 border border-[var(--theme-border)] p-3.5 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-                <span className="font-semibold text-[var(--theme-text)]">
-                  Cấp {levelInfo.level} — <span className="text-amber-500 dark:text-amber-300">{levelInfo.rankName}</span>
-                </span>
-                <span className="font-mono text-[11px] text-[var(--theme-text-muted)]">
-                  {levelInfo.xp.toLocaleString('vi-VN')} XP
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-300 transition-all duration-500"
-                  style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
+              {/* 4 OVERALL STAT CARDS (2x2 on mobile & xl sidebar, 4-across on tablet/laptop) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2.5">
+                <StatCard
+                  icon={<Clock className="size-4 text-cyan-400" />}
+                  label="Tổng thời lượng"
+                  value={formatWatchDuration(stats.totalWatchSeconds)}
+                  cardClass={sidebarCardTheme.statClass}
+                />
+                <StatCard
+                  icon={<Film className="size-4 text-fuchsia-400" />}
+                  label="Phim hoàn thành"
+                  value={`${stats.completedMoviesCount} bộ`}
+                  cardClass={sidebarCardTheme.statClass}
+                />
+                <StatCard
+                  icon={<Flame className="size-4 text-orange-400" />}
+                  label="Chuỗi ngày"
+                  value={`${stats.currentStreak} ngày`}
+                  sub={`Kỷ lục: ${stats.longestStreak} ngày`}
+                  cardClass={sidebarCardTheme.statClass}
+                />
+                <StatCard
+                  icon={<Trophy className="size-4 text-amber-400" />}
+                  label="Thành tựu"
+                  value={`${stats.unlockedCount}/${stats.totalAchievements || totalAchievementsFallback}`}
+                  cardClass={sidebarCardTheme.statClass}
                 />
               </div>
-              <p className="text-[11px] font-mono text-[var(--theme-text-muted)] text-right">
-                Còn {levelInfo.xpNeededForNext.toLocaleString('vi-VN')} XP lên Lv.{levelInfo.level + 1}
-              </p>
-            </div>
 
-            {/* 4 OVERALL STAT CARDS (2x2 on mobile & xl sidebar, 4-across on tablet/laptop) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2.5">
-              <StatCard
-                icon={<Clock className="size-4 text-cyan-400" />}
-                label="Tổng thời lượng"
-                value={formatWatchDuration(stats.totalWatchSeconds)}
-              />
-              <StatCard
-                icon={<Film className="size-4 text-fuchsia-400" />}
-                label="Phim hoàn thành"
-                value={`${stats.completedMoviesCount} bộ`}
-              />
-              <StatCard
-                icon={<Flame className="size-4 text-orange-400" />}
-                label="Chuỗi ngày"
-                value={`${stats.currentStreak} ngày`}
-                sub={`Kỷ lục: ${stats.longestStreak} ngày`}
-              />
-              <StatCard
-                icon={<Trophy className="size-4 text-amber-400" />}
-                label="Thành tựu"
-                value={`${stats.unlockedCount}/${stats.totalAchievements || totalAchievementsFallback}`}
-              />
-            </div>
-
-            {/* SIGN OUT (placed cleanly at card footer to prevent accidental taps) */}
-            <div className="pt-4 border-t border-[var(--theme-border)]">
-              <ThemeButton
-                size="sm"
-                material="tinted"
-                className="w-full justify-center bg-[var(--theme-surface-elevated)]/70 text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)]"
-                icon={<LogOut className="size-4" />}
-                onClick={() => signOut({ callbackUrl: '/home' })}
-              >
-                Đăng xuất
-              </ThemeButton>
+              {/* SIGN OUT (placed cleanly at card footer to prevent accidental taps) */}
+              <div className="pt-4 border-t border-white/10">
+                <ThemeButton
+                  size="sm"
+                  material="tinted"
+                  className="w-full justify-center bg-white/[0.06] text-white/75 hover:text-white border border-white/15 hover:bg-white/10"
+                  icon={<LogOut className="size-4" />}
+                  onClick={() => signOut({ callbackUrl: '/home' })}
+                >
+                  Đăng xuất
+                </ThemeButton>
+              </div>
             </div>
           </section>
         </aside>
@@ -590,6 +646,7 @@ export default function AccountPage() {
               profileBio={profileBio}
               savingKey={savingKey}
               onUpdateSettings={updateSettings}
+              onPreviewChange={setLivePreview}
             />
           )}
 
@@ -652,15 +709,15 @@ export default function AccountPage() {
   );
 }
 
-function StatCard({ icon, label, value, sub }) {
+function StatCard({ icon, label, value, sub, cardClass = 'border-white/10 bg-white/[0.04]' }) {
   return (
-    <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3 space-y-1">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--theme-text-muted)]">
+    <div className={`rounded-xl border p-3 space-y-1 ${cardClass}`}>
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/65">
         {icon}
         <span className="truncate">{label}</span>
       </div>
-      <p className="text-base font-bold text-[var(--theme-text)] tabular-nums">{value}</p>
-      {sub && <p className="text-[11px] text-[var(--theme-text-muted)] truncate">{sub}</p>}
+      <p className="text-base font-bold text-white tabular-nums">{value}</p>
+      {sub && <p className="text-[11px] text-white/60 truncate">{sub}</p>}
     </div>
   );
 }
