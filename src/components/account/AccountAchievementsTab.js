@@ -11,7 +11,19 @@ const CATEGORY_TABS = [
   { id: 'party', label: 'Watch Party' },
 ];
 
-export default function AccountAchievementsTab({ achievements = [] }) {
+function formatUnlockDate(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('vi-VN');
+}
+
+export default function AccountAchievementsTab({
+  achievements = [],
+  equippedTitleId = null,
+  savingKey = '',
+  onEquipTitle,
+}) {
   const [category, setCategory] = useState('all');
 
   const totalCount = achievements.length;
@@ -120,6 +132,37 @@ export default function AccountAchievementsTab({ achievements = [] }) {
                   style={{ width: `${ach.progressPct}%` }}
                 />
               </div>
+
+              {ach.unlocked && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-500/20">
+                  <span className="text-[11px] text-[var(--theme-text-muted)]">
+                    {ach.unlockedAt ? `Đạt ngày ${formatUnlockDate(ach.unlockedAt)}` : 'Đã mở khóa'}
+                  </span>
+                  {ach.titleId && onEquipTitle && (
+                    <button
+                      type="button"
+                      disabled={
+                        equippedTitleId === ach.titleId ||
+                        savingKey === `ach-title:${ach.titleId}`
+                      }
+                      onClick={() =>
+                        onEquipTitle(ach.titleId, ach.title?.label || ach.name)
+                      }
+                      className={`rounded-[var(--theme-radius-btn)] px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        equippedTitleId === ach.titleId
+                          ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 cursor-default'
+                          : 'bg-[var(--theme-surface-hover)] text-[var(--theme-text)] hover:bg-[var(--theme-accent)] hover:text-[var(--theme-on-accent)] cursor-pointer disabled:opacity-50'
+                      }`}
+                    >
+                      {equippedTitleId === ach.titleId
+                        ? '✓ Đang đeo'
+                        : savingKey === `ach-title:${ach.titleId}`
+                          ? 'Đang lưu…'
+                          : 'Đeo danh hiệu'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>

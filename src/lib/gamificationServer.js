@@ -6,6 +6,7 @@ import {
   LEADERBOARD_BUCKETS_COLLECTION,
   LEADERBOARD_BUCKET_TTL_SECONDS,
   TITLES,
+  buildUnlockedCardThemeIds,
   buildUnlockedFrameIds,
   buildUnlockedNameColorIds,
   buildUnlockedTitleIds,
@@ -80,6 +81,8 @@ function createDefaultGamification() {
     equippedTitleId: null,
     equippedFrameId: null,
     equippedNameColorId: null,
+    equippedCardThemeId: null,
+    profileBio: '',
     hideFromLeaderboard: false,
   };
 }
@@ -850,6 +853,10 @@ export async function getUserGamificationProfile(db, userEmail) {
     level: levelInfo.level,
     isAdmin,
   });
+  const unlockedCardThemeIds = buildUnlockedCardThemeIds(unlockedAchievementIds, {
+    level: levelInfo.level,
+    isAdmin,
+  });
 
   let equippedTitleId = g.equippedTitleId || null;
   if (!equippedTitleId && isAdmin) {
@@ -867,6 +874,11 @@ export async function getUserGamificationProfile(db, userEmail) {
   let equippedNameColorId = g.equippedNameColorId || null;
   if (equippedNameColorId && !unlockedNameColorIds.includes(equippedNameColorId)) {
     equippedNameColorId = null;
+  }
+
+  let equippedCardThemeId = g.equippedCardThemeId || null;
+  if (equippedCardThemeId && !unlockedCardThemeIds.includes(equippedCardThemeId)) {
+    equippedCardThemeId = null;
   }
 
   const achievements = ACHIEVEMENTS.map((ach) => {
@@ -949,6 +961,9 @@ export async function getUserGamificationProfile(db, userEmail) {
     unlockedFrameIds,
     equippedNameColorId,
     unlockedNameColorIds,
+    equippedCardThemeId,
+    unlockedCardThemeIds,
+    profileBio: typeof g.profileBio === 'string' ? g.profileBio : '',
     monthlyRecap,
     hideFromLeaderboard: Boolean(g.hideFromLeaderboard),
     achievements,
@@ -958,7 +973,14 @@ export async function getUserGamificationProfile(db, userEmail) {
 export async function updateUserGamificationSettings(
   db,
   userEmail,
-  { equippedTitleId, equippedFrameId, equippedNameColorId, hideFromLeaderboard }
+  {
+    equippedTitleId,
+    equippedFrameId,
+    equippedNameColorId,
+    equippedCardThemeId,
+    profileBio,
+    hideFromLeaderboard,
+  }
 ) {
   const email = String(userEmail || '').trim().toLowerCase();
   const [userDoc, weeklyKingEmails] = await Promise.all([
@@ -987,6 +1009,10 @@ export async function updateUserGamificationSettings(
     grantedFrameIds: g.grantedFrameIds,
   });
   const unlockedNameColorIds = buildUnlockedNameColorIds(unlockedAchievementIds, {
+    level: levelInfo.level,
+    isAdmin,
+  });
+  const unlockedCardThemeIds = buildUnlockedCardThemeIds(unlockedAchievementIds, {
     level: levelInfo.level,
     isAdmin,
   });
@@ -1030,6 +1056,27 @@ export async function updateUserGamificationSettings(
     }
   }
 
+  if (equippedCardThemeId !== undefined) {
+    if (equippedCardThemeId === null || equippedCardThemeId === '') {
+      setUser['gamification.equippedCardThemeId'] = null;
+    } else if (typeof equippedCardThemeId === 'string' && unlockedCardThemeIds.includes(equippedCardThemeId)) {
+      setUser['gamification.equippedCardThemeId'] = equippedCardThemeId;
+    } else {
+      return { error: 'Bạn chưa mở khóa giao diện thẻ hồ sơ này', status: 400 };
+    }
+  }
+
+  if (profileBio !== undefined) {
+    if (profileBio === null) {
+      setUser['gamification.profileBio'] = '';
+    } else if (typeof profileBio === 'string') {
+      const cleanedBio = profileBio.replace(/\s+/g, ' ').trim().slice(0, 120);
+      setUser['gamification.profileBio'] = cleanedBio;
+    } else {
+      return { error: 'Giới thiệu cá nhân không hợp lệ', status: 400 };
+    }
+  }
+
   if (typeof hideFromLeaderboard === 'boolean') {
     setUser['gamification.hideFromLeaderboard'] = hideFromLeaderboard;
     setBucket.hideFromLeaderboard = hideFromLeaderboard;
@@ -1038,15 +1085,15 @@ export async function updateUserGamificationSettings(
   if (Object.keys(setUser).length > 0) {
     await db.collection('users').updateOne({ email }, { $set: setUser });
 
-    const now = new Date();
-    const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
-    await db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
-      { userEmail: email, periodKey: { $in: periods } },
-      { $set: setBucket }
-    );
-
-    // Clear leaderboard cache so title / privacy changes show up promptly
-    clearLeaderboardCaches();
+    if (Object.keys(setBucket).length > 0) {
+      const now = new Date();
+      const periods = [getVietnamWeekKey(now), getVietnamMonthKey(now)];
+      await db.collection(LEADERBOARD_BUCKETS_COLLECTION).updateMany(
+        { userEmail: email, periodKey: { $in: periods } },
+        { $set: setBucket }
+      );
+      clearLeaderboardCaches();
+    }
   }
 
   return { ok: true };

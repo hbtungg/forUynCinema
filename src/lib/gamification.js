@@ -539,6 +539,157 @@ export function buildUnlockedNameColorIds(
   return Array.from(set);
 }
 
+export const PROFILE_CARD_THEMES = {
+  card_midnight: {
+    id: 'card_midnight',
+    label: 'Rạp Đêm Cổ Điển',
+    rarity: 'common',
+    unlockLevel: 1,
+    description: 'Phong cách rạp chiếu tối giản sang trọng — mở sẵn cho mọi thành viên từ Cấp 1.',
+    cardClass: 'border-white/15 bg-gradient-to-b from-[#171526] via-[#101018] to-[#0b0d14] shadow-[0_24px_64px_rgba(0,0,0,0.65)]',
+    bannerClass: 'bg-gradient-to-r from-indigo-950 via-slate-900 to-zinc-900',
+    glowPrimary: 'bg-indigo-500/25',
+    glowSecondary: 'bg-cyan-400/15',
+    ringClass: 'ring-white/15',
+    accentTextClass: 'text-cyan-300',
+    statClass: 'border-white/10 bg-white/[0.04]',
+    ctaClass: 'border-sky-400/35 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25',
+  },
+  card_cyber_neon: {
+    id: 'card_cyber_neon',
+    label: 'Cyberpunk Neon',
+    rarity: 'rare',
+    unlockLevel: 2,
+    description: 'Viền phát sáng Neon tím-cyan đậm chất Sci-Fi — mở khóa khi đạt Cấp 2.',
+    cardClass: 'border-cyan-400/45 bg-gradient-to-b from-[#131029] via-[#0c1222] to-[#090d18] shadow-[0_0_40px_rgba(34,211,238,0.22),0_24px_60px_rgba(0,0,0,0.7)]',
+    bannerClass: 'bg-gradient-to-r from-fuchsia-600/80 via-indigo-700/85 to-cyan-500/80',
+    glowPrimary: 'bg-cyan-400/30',
+    glowSecondary: 'bg-fuchsia-500/25',
+    ringClass: 'ring-cyan-400/50',
+    accentTextClass: 'text-cyan-300',
+    statClass: 'border-cyan-400/20 bg-cyan-950/25',
+    ctaClass: 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25',
+  },
+  card_sakura_mist: {
+    id: 'card_sakura_mist',
+    label: 'Sương Hoa Anh Đào',
+    rarity: 'rare',
+    unlockAchievementId: 'first_watch',
+    description: 'Khung hồng anh đào dịu nhẹ chuẩn Anime — mở khóa khi đạt thành tựu Mở Màn.',
+    cardClass: 'border-pink-400/45 bg-gradient-to-b from-[#241222] via-[#17101c] to-[#110c16] shadow-[0_0_38px_rgba(244,114,182,0.22),0_24px_60px_rgba(0,0,0,0.7)]',
+    bannerClass: 'bg-gradient-to-r from-rose-500/80 via-pink-500/75 to-fuchsia-600/80',
+    glowPrimary: 'bg-pink-400/30',
+    glowSecondary: 'bg-rose-400/20',
+    ringClass: 'ring-pink-400/50',
+    accentTextClass: 'text-pink-300',
+    statClass: 'border-pink-400/20 bg-pink-950/25',
+    ctaClass: 'border-pink-400/45 bg-pink-500/15 text-pink-200 hover:bg-pink-500/25',
+  },
+  card_sunset_cinema: {
+    id: 'card_sunset_cinema',
+    label: 'Hoàng Hôn Điện Ảnh',
+    rarity: 'rare',
+    unlockLevel: 4,
+    description: 'Ánh chiều tà cam-tím rực rỡ như poster phim kinh điển — mở khóa khi đạt Cấp 4.',
+    cardClass: 'border-amber-400/45 bg-gradient-to-b from-[#25161a] via-[#18111b] to-[#110d15] shadow-[0_0_38px_rgba(251,146,60,0.22),0_24px_60px_rgba(0,0,0,0.7)]',
+    bannerClass: 'bg-gradient-to-r from-amber-500/85 via-rose-500/80 to-purple-700/85',
+    glowPrimary: 'bg-amber-400/25',
+    glowSecondary: 'bg-rose-500/25',
+    ringClass: 'ring-amber-400/50',
+    accentTextClass: 'text-amber-300',
+    statClass: 'border-amber-400/20 bg-amber-950/20',
+    ctaClass: 'border-amber-400/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25',
+  },
+  card_emerald_aurora: {
+    id: 'card_emerald_aurora',
+    label: 'Cực Quang Ngọc Lục',
+    rarity: 'epic',
+    unlockAchievementId: 'streak_3',
+    description: 'Dải cực quang xanh ngọc huyền ảo — mở khóa khi đạt thành tựu Giữ Lửa 3 Ngày.',
+    cardClass: 'border-emerald-400/50 bg-gradient-to-b from-[#0d2220] via-[#0c181a] to-[#081014] shadow-[0_0_42px_rgba(52,211,153,0.24),0_24px_60px_rgba(0,0,0,0.7)]',
+    bannerClass: 'bg-gradient-to-r from-emerald-500/85 via-teal-500/80 to-cyan-600/85',
+    glowPrimary: 'bg-emerald-400/30',
+    glowSecondary: 'bg-teal-400/25',
+    ringClass: 'ring-emerald-400/55',
+    accentTextClass: 'text-emerald-300',
+    statClass: 'border-emerald-400/20 bg-emerald-950/25',
+    ctaClass: 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25',
+  },
+  card_crimson_ember: {
+    id: 'card_crimson_ember',
+    label: 'Hỏa Diệm Marathon',
+    rarity: 'epic',
+    unlockAchievementId: 'marathon_3h',
+    description: 'Khung lửa đỏ rực dành cho chiến thần cày phim — mở khóa khi đạt Marathon 3 giờ/ngày.',
+    cardClass: 'border-orange-500/55 bg-gradient-to-b from-[#281111] via-[#1a0d10] to-[#12090c] shadow-[0_0_44px_rgba(249,115,22,0.26),0_24px_60px_rgba(0,0,0,0.72)]',
+    bannerClass: 'bg-gradient-to-r from-red-600/90 via-orange-500/85 to-amber-500/85',
+    glowPrimary: 'bg-orange-500/30',
+    glowSecondary: 'bg-red-500/25',
+    ringClass: 'ring-orange-400/60',
+    accentTextClass: 'text-orange-300',
+    statClass: 'border-orange-400/20 bg-orange-950/25',
+    ctaClass: 'border-orange-400/45 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25',
+  },
+  card_cosmic_gold: {
+    id: 'card_cosmic_gold',
+    label: 'Hoàng Kim Vũ Trụ',
+    rarity: 'legendary',
+    unlockLevel: 8,
+    description: 'Viền vàng hoàng kim phát sáng giữa dải ngân hà — mở khóa khi đạt Cấp 8.',
+    cardClass: 'border-yellow-400/60 bg-gradient-to-b from-[#231c0e] via-[#151218] to-[#0d0c12] shadow-[0_0_48px_rgba(250,204,21,0.28),0_24px_64px_rgba(0,0,0,0.75)]',
+    bannerClass: 'bg-gradient-to-r from-amber-400/90 via-yellow-500/85 to-purple-700/90',
+    glowPrimary: 'bg-yellow-400/30',
+    glowSecondary: 'bg-purple-500/25',
+    ringClass: 'ring-yellow-400/65',
+    accentTextClass: 'text-yellow-300',
+    statClass: 'border-yellow-400/25 bg-yellow-950/20',
+    ctaClass: 'border-yellow-400/50 bg-yellow-500/15 text-yellow-200 hover:bg-yellow-500/25',
+  },
+  card_admin_sovereign: {
+    id: 'card_admin_sovereign',
+    label: 'Hắc Kim Khai Nguyên',
+    rarity: 'mythic',
+    special: 'admin',
+    description: 'Khung & nền thẻ Hắc Kim độc quyền của Quản trị viên Uynflix.',
+    cardClass: 'border-amber-300/65 bg-gradient-to-b from-[#1e180b] via-[#111014] to-[#09090c] shadow-[0_0_52px_rgba(251,191,36,0.32),0_24px_64px_rgba(0,0,0,0.8)]',
+    bannerClass: 'bg-gradient-to-r from-zinc-900 via-amber-500/85 to-zinc-900',
+    glowPrimary: 'bg-amber-400/35',
+    glowSecondary: 'bg-yellow-300/20',
+    ringClass: 'ring-amber-300/70',
+    accentTextClass: 'text-amber-300',
+    statClass: 'border-amber-300/25 bg-amber-950/25',
+    ctaClass: 'border-amber-300/50 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30',
+  },
+};
+
+export function getProfileCardThemeById(themeId) {
+  if (!themeId || typeof themeId !== 'string') return PROFILE_CARD_THEMES.card_midnight;
+  return PROFILE_CARD_THEMES[themeId] || PROFILE_CARD_THEMES.card_midnight;
+}
+
+export function buildUnlockedCardThemeIds(
+  unlockedAchievementIds = [],
+  { level = 1, isAdmin = false } = {}
+) {
+  if (isAdmin) {
+    return Object.keys(PROFILE_CARD_THEMES);
+  }
+  const achSet = new Set(unlockedAchievementIds || []);
+  const set = new Set();
+
+  for (const item of Object.values(PROFILE_CARD_THEMES)) {
+    if (item.special === 'admin') continue;
+    if (typeof item.unlockLevel === 'number' && level >= item.unlockLevel) {
+      set.add(item.id);
+    }
+    if (item.unlockAchievementId && achSet.has(item.unlockAchievementId)) {
+      set.add(item.id);
+    }
+  }
+
+  return Array.from(set);
+}
+
 export const ACHIEVEMENTS = [
   {
     id: 'first_watch',

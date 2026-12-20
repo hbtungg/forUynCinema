@@ -64,6 +64,8 @@ export async function PATCH(req) {
       equippedTitleId: body?.equippedTitleId,
       equippedFrameId: body?.equippedFrameId,
       equippedNameColorId: body?.equippedNameColorId,
+      equippedCardThemeId: body?.equippedCardThemeId,
+      profileBio: body?.profileBio,
       hideFromLeaderboard: body?.hideFromLeaderboard,
     });
 

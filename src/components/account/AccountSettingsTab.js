@@ -1,18 +1,62 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, Eye, EyeOff, KeyRound, Loader2, Palette, RotateCcw, Shield, User } from 'lucide-react';
+import { useState, useSyncExternalStore } from 'react';
+import { CalendarDays, Check, Eye, EyeOff, KeyRound, Loader2, Palette, RotateCcw, Shield, User } from 'lucide-react';
 import { ThemeButton, ThemeInput, toast, useTheme } from '@/components/theme';
+
+const AUTO_NEXT_STORAGE_KEY = 'uynflix:autoNextEpisode';
+const AUTO_NEXT_CHANGE_EVENT = 'uyn:auto-next-change';
+
+function subscribeAutoNext(callback) {
+  if (typeof window === 'undefined') return () => {};
+  const onStorage = (event) => {
+    if (!event.key || event.key === AUTO_NEXT_STORAGE_KEY) callback();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(AUTO_NEXT_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(AUTO_NEXT_CHANGE_EVENT, callback);
+  };
+}
+
+function getAutoNextSnapshot() {
+  if (typeof window === 'undefined') return true;
+  try {
+    const saved = window.localStorage.getItem(AUTO_NEXT_STORAGE_KEY);
+    return saved === null ? true : saved !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function formatJoinDate(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('vi-VN');
+}
 
 export default function AccountSettingsTab({
   initialName = '',
   email = '',
+  createdAt = null,
   hideFromLeaderboard = false,
   savingPrivacy = false,
   onTogglePrivacy,
   onNameUpdated,
 }) {
   const { theme, defaultTheme, isCustomTheme, themes, setTheme, resetTheme } = useTheme();
+  const autoNext = useSyncExternalStore(subscribeAutoNext, getAutoNextSnapshot, () => true);
+
+  const handleToggleAutoNext = () => {
+    const next = !autoNext;
+    try {
+      window.localStorage.setItem(AUTO_NEXT_STORAGE_KEY, next ? '1' : '0');
+    } catch {}
+    window.dispatchEvent(new Event(AUTO_NEXT_CHANGE_EVENT));
+    toast(next ? 'Đã bật tự động chuyển tập tiếp theo' : 'Đã tắt tự động chuyển tập tiếp theo');
+  };
 
   // Display name state (null draft falls back to latest initialName without effect sync)
   const [draftName, setDraftName] = useState(null);
@@ -148,6 +192,13 @@ export default function AccountSettingsTab({
             />
           </div>
 
+          {createdAt && formatJoinDate(createdAt) && (
+            <p className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-muted)]">
+              <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+              Tham gia Uynflix từ ngày {formatJoinDate(createdAt)}
+            </p>
+          )}
+
           <div className="mt-auto pt-2">
             <ThemeButton
               type="submit"
@@ -249,15 +300,15 @@ export default function AccountSettingsTab({
         </form>
       </section>
 
-      {/* 3. QUYỀN RIÊNG TƯ */}
+      {/* 3. QUYỀN RIÊNG TƯ & PHÁT PHIM */}
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
             <Shield className="size-4 text-emerald-400" aria-hidden="true" />
-            Quyền riêng tư
+            Quyền riêng tư &amp; Trải nghiệm xem
           </h2>
           <p className="text-xs text-[var(--theme-text-muted)]">
-            Kiểm soát mức độ hiển thị hoạt động của bạn với cộng đồng.
+            Kiểm soát hiển thị hoạt động cộng đồng và thói quen phát phim trên thiết bị này.
           </p>
         </div>
 
@@ -284,6 +335,33 @@ export default function AccountSettingsTab({
             <span
               className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
                 hideFromLeaderboard ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3.5">
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold text-[var(--theme-text)]">
+              Tự động chuyển tập tiếp theo
+            </p>
+            <p className="text-[11px] text-[var(--theme-text-muted)]">
+              Tự đếm ngược và phát tập kế tiếp khi xem hết tập hiện tại (đồng bộ với trình phát).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleAutoNext}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+              autoNext ? 'bg-emerald-500' : 'bg-[var(--theme-progress-track)]'
+            }`}
+            role="switch"
+            aria-checked={autoNext}
+            aria-label="Tự động chuyển tập tiếp theo"
+          >
+            <span
+              className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
+                autoNext ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
           </button>

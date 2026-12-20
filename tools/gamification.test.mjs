@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import {
   ACHIEVEMENTS,
   NAME_COLORS,
+  PROFILE_CARD_THEMES,
   TITLES,
+  buildUnlockedCardThemeIds,
   buildUnlockedNameColorIds,
   buildUnlockedTitleIds,
   computeLevelInfo,
   computeRankUpHint,
   formatWatchDuration,
   getNameColorById,
+  getProfileCardThemeById,
   getVietnamDateKey,
   getVietnamHour,
   getVietnamMonthKey,
@@ -161,5 +164,29 @@ assert.equal(
   computeRankUpHint({ myStanding: { rank: 60, watchSeconds: 100, xp: 10 }, entries: sampleEntries, metric: 'xp' }),
   null
 );
+
+// 9. Profile card themes unlock progression & fallback
+assert.equal(getProfileCardThemeById(null).id, 'card_midnight');
+assert.equal(getProfileCardThemeById('non_existent').id, 'card_midnight');
+assert.equal(getProfileCardThemeById('card_cyber_neon').id, 'card_cyber_neon');
+
+const lv1Cards = buildUnlockedCardThemeIds([], { level: 1, isAdmin: false });
+assert.deepEqual(lv1Cards, ['card_midnight']);
+
+const progressedCards = buildUnlockedCardThemeIds(['first_watch', 'streak_3', 'marathon_3h'], {
+  level: 4,
+  isAdmin: false,
+});
+assert.ok(progressedCards.includes('card_midnight'));
+assert.ok(progressedCards.includes('card_cyber_neon'));
+assert.ok(progressedCards.includes('card_sakura_mist'));
+assert.ok(progressedCards.includes('card_sunset_cinema'));
+assert.ok(progressedCards.includes('card_emerald_aurora'));
+assert.ok(progressedCards.includes('card_crimson_ember'));
+assert.ok(!progressedCards.includes('card_cosmic_gold'));
+assert.ok(!progressedCards.includes('card_admin_sovereign'));
+
+const adminCards = buildUnlockedCardThemeIds([], { level: 1, isAdmin: true });
+assert.equal(adminCards.length, Object.keys(PROFILE_CARD_THEMES).length);
 
 console.log('gamification.test.mjs passed!');

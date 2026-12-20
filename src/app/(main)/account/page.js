@@ -51,6 +51,13 @@ const ACCOUNT_TABS = [
   { value: 'achievements', label: 'Thành tựu', icon: <Crown className="size-3.5" aria-hidden="true" /> },
   { value: 'settings', label: 'Cài đặt', icon: <Settings className="size-3.5" aria-hidden="true" /> },
 ];
+const VALID_ACCOUNT_TABS = new Set(ACCOUNT_TABS.map((t) => t.value));
+
+function readTabFromUrl() {
+  if (typeof window === 'undefined') return 'overview';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  return param && VALID_ACCOUNT_TABS.has(param) ? param : 'overview';
+}
 
 export default function AccountPage() {
   const { data: session, status, update: updateSession } = useSession();
@@ -65,6 +72,24 @@ export default function AccountPage() {
 
   useEffect(() => {
     document.title = 'Hồ sơ & Thành tựu - Uynflix';
+    const syncFromUrl = () => setActiveTab(readTabFromUrl());
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
+  const handleTabChange = useCallback((nextTab) => {
+    if (!VALID_ACCOUNT_TABS.has(nextTab)) return;
+    setActiveTab(nextTab);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextTab === 'overview') {
+        url.searchParams.delete('tab');
+      } else {
+        url.searchParams.set('tab', nextTab);
+      }
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
   }, []);
 
   const loadProfile = useCallback(async (signal) => {
@@ -333,9 +358,12 @@ export default function AccountPage() {
   const avatarUrl = profile?.user?.avatarUrl || null;
   const equippedFrameId = profile?.equippedFrameId || null;
   const equippedNameColorId = profile?.equippedNameColorId || null;
+  const equippedCardThemeId = profile?.equippedCardThemeId || null;
+  const profileBio = profile?.profileBio || '';
   const unlockedTitleIds = Array.isArray(profile?.unlockedTitleIds) ? profile.unlockedTitleIds : [];
   const unlockedFrameIds = Array.isArray(profile?.unlockedFrameIds) ? profile.unlockedFrameIds : [];
   const unlockedNameColorIds = Array.isArray(profile?.unlockedNameColorIds) ? profile.unlockedNameColorIds : [];
+  const unlockedCardThemeIds = Array.isArray(profile?.unlockedCardThemeIds) ? profile.unlockedCardThemeIds : [];
 
   return (
     <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12">
@@ -404,13 +432,13 @@ export default function AccountPage() {
                     </h1>
                     {equippedTitleId && <TitleBadge titleId={equippedTitleId} size="sm" />}
                   </div>
-                  <p className="text-xs text-zinc-300 truncate">
+                  <p className="text-xs text-[var(--theme-text-muted)] truncate">
                     {levelInfo.rankName} • {session.user?.email}
                   </p>
                   {(uploadingAvatar || avatarUrl) && (
                     <div className="flex flex-wrap items-center gap-3 pt-0.5 xl:justify-center">
                       {uploadingAvatar && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--theme-text-muted)]">
                           <Loader2 className="size-3 animate-spin" aria-hidden="true" />
                           Đang tải ảnh…
                         </span>
@@ -459,7 +487,7 @@ export default function AccountPage() {
                 <span className="font-semibold text-[var(--theme-text)]">
                   Cấp {levelInfo.level} — <span className="text-amber-500 dark:text-amber-300">{levelInfo.rankName}</span>
                 </span>
-                <span className="font-mono text-[11px] text-zinc-300">
+                <span className="font-mono text-[11px] text-[var(--theme-text-muted)]">
                   {levelInfo.xp.toLocaleString('vi-VN')} XP
                 </span>
               </div>
@@ -469,7 +497,7 @@ export default function AccountPage() {
                   style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
                 />
               </div>
-              <p className="text-[11px] font-mono text-zinc-300 text-right">
+              <p className="text-[11px] font-mono text-[var(--theme-text-muted)] text-right">
                 Còn {levelInfo.xpNeededForNext.toLocaleString('vi-VN')} XP lên Lv.{levelInfo.level + 1}
               </p>
             </div>
@@ -504,7 +532,7 @@ export default function AccountPage() {
               <ThemeButton
                 size="sm"
                 material="tinted"
-                className="w-full justify-center bg-[var(--theme-surface-elevated)]/70 text-zinc-300 hover:text-white border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)]"
+                className="w-full justify-center bg-[var(--theme-surface-elevated)]/70 text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)]"
                 icon={<LogOut className="size-4" />}
                 onClick={() => signOut({ callbackUrl: '/home' })}
               >
@@ -522,7 +550,7 @@ export default function AccountPage() {
               aria-label="Mục hồ sơ tài khoản"
               options={ACCOUNT_TABS}
               value={activeTab}
-              onValueChange={setActiveTab}
+              onValueChange={handleTabChange}
               size="md"
             />
           </div>
@@ -557,19 +585,34 @@ export default function AccountPage() {
               unlockedFrameIds={unlockedFrameIds}
               equippedNameColorId={equippedNameColorId}
               unlockedNameColorIds={unlockedNameColorIds}
+              equippedCardThemeId={equippedCardThemeId}
+              unlockedCardThemeIds={unlockedCardThemeIds}
+              profileBio={profileBio}
               savingKey={savingKey}
               onUpdateSettings={updateSettings}
             />
           )}
 
           {activeTab === 'achievements' && (
-            <AccountAchievementsTab achievements={profile?.achievements || []} />
+            <AccountAchievementsTab
+              achievements={profile?.achievements || []}
+              equippedTitleId={equippedTitleId}
+              savingKey={savingKey}
+              onEquipTitle={(titleId, label) =>
+                updateSettings(
+                  { equippedTitleId: titleId },
+                  `ach-title:${titleId}`,
+                  `Đã đeo danh hiệu "${label}"!`
+                )
+              }
+            />
           )}
 
           {activeTab === 'settings' && (
             <AccountSettingsTab
               initialName={displayName}
               email={session.user?.email || ''}
+              createdAt={profile?.user?.createdAt || null}
               hideFromLeaderboard={Boolean(profile?.hideFromLeaderboard)}
               savingPrivacy={savingKey === 'privacy'}
               onTogglePrivacy={() =>
@@ -612,12 +655,12 @@ export default function AccountPage() {
 function StatCard({ icon, label, value, sub }) {
   return (
     <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3 space-y-1">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--theme-text-muted)]">
         {icon}
         <span className="truncate">{label}</span>
       </div>
       <p className="text-base font-bold text-[var(--theme-text)] tabular-nums">{value}</p>
-      {sub && <p className="text-[11px] text-zinc-300/90 truncate">{sub}</p>}
+      {sub && <p className="text-[11px] text-[var(--theme-text-muted)] truncate">{sub}</p>}
     </div>
   );
 }

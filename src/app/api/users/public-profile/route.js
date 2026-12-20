@@ -3,7 +3,16 @@ import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { isBootstrapAdminEmail } from '@/lib/auth';
 import { checkMemoryRateLimit, getClientIp } from '@/lib/rateLimit';
-import { ACHIEVEMENTS, computeLevelInfo, getVietnamDateKey, getVietnamYesterdayKey } from '@/lib/gamification';
+import {
+  ACHIEVEMENTS,
+  RARITY_META,
+  TITLES,
+  buildUnlockedCardThemeIds,
+  buildUnlockedTitleIds,
+  computeLevelInfo,
+  getVietnamDateKey,
+  getVietnamYesterdayKey,
+} from '@/lib/gamification';
 
 export const maxDuration = 10;
 
@@ -66,7 +75,7 @@ export async function GET(request) {
         { userEmail: email },
         {
           sort: { updatedAt: -1 },
-          projection: { 'movie.name': 1, 'movie.slug': 1, 'movie.episode': 1 },
+          projection: { 'movie.name': 1, 'movie.slug': 1, 'movie.episode': 1, 'movie.thumb_url': 1, 'movie.poster_url': 1 },
         }
       );
       if (latest?.movie?.name && latest?.movie?.slug) {
@@ -74,11 +83,31 @@ export async function GET(request) {
           name: latest.movie.name,
           slug: latest.movie.slug,
           episode: latest.movie.episode || null,
+          thumbUrl: latest.movie.thumb_url || latest.movie.poster_url || null,
         };
       }
     }
 
     const isHidden = Boolean(g.hideFromLeaderboard);
+    const unlockedAchievementIds = Array.isArray(g.achievements) ? g.achievements.map((a) => a.id) : [];
+    const unlockedCardThemeIds = buildUnlockedCardThemeIds(unlockedAchievementIds, {
+      level: levelInfo.level,
+      isAdmin,
+    });
+    const equippedCardThemeId =
+      g.equippedCardThemeId && unlockedCardThemeIds.includes(g.equippedCardThemeId)
+        ? g.equippedCardThemeId
+        : null;
+    const equippedTitleId = g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null);
+    const unlockedTitleIds = buildUnlockedTitleIds(unlockedAchievementIds, {
+      isAdmin,
+      isWeeklyKing: equippedTitleId === 'weekly_king',
+      grantedTitleIds: Array.isArray(g.grantedTitleIds) ? g.grantedTitleIds : [],
+    });
+    const showcaseTitleIds = unlockedTitleIds
+      .filter((tid) => tid !== equippedTitleId && TITLES[tid])
+      .sort((a, b) => (RARITY_META[TITLES[b]?.rarity]?.order || 0) - (RARITY_META[TITLES[a]?.rarity]?.order || 0))
+      .slice(0, 4);
 
     return NextResponse.json(
       {
@@ -87,9 +116,12 @@ export async function GET(request) {
           name: userDoc.name || 'Thành viên',
           avatarUrl: userDoc.avatarUrl || null,
           isAdmin,
-          equippedTitleId: g.equippedTitleId || (isAdmin ? 'admin_sovereign' : null),
+          equippedTitleId,
           equippedFrameId: g.equippedFrameId || null,
           equippedNameColorId: g.equippedNameColorId || null,
+          equippedCardThemeId,
+          profileBio: typeof g.profileBio === 'string' ? g.profileBio : '',
+          showcaseTitleIds: isHidden ? [] : showcaseTitleIds,
           levelInfo: isHidden
             ? {
                 level: 0,
