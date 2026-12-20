@@ -36,6 +36,7 @@ import {
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
+import ProfileCardFrameOverlay from '@/components/ProfileCardFrameOverlay';
 import CinemaPassportCard from '@/components/CinemaPassportCard';
 import AccountCosmeticsTab from '@/components/account/AccountCosmeticsTab';
 import AccountAchievementsTab from '@/components/account/AccountAchievementsTab';
@@ -382,9 +383,11 @@ export default function AccountPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
         {/* LEFT COLUMN: STICKY PROFILE SIDEBAR CARD (Synced with Equipped / Previewed Card Theme) */}
         <aside className="xl:sticky xl:top-[calc(var(--header-clearance)+20px)] space-y-5">
-          <section
-            className={`relative overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all duration-300 ${sidebarCardTheme.cardClass}`}
-          >
+          <div className="relative">
+            <ProfileCardFrameOverlay cardThemeId={sidebarCardTheme.id} />
+            <section
+              className={`relative overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all duration-300 ${sidebarCardTheme.cardClass}`}
+            >
             {/* Ambient corner glows */}
             <div
               aria-hidden="true"
@@ -595,7 +598,8 @@ export default function AccountPage() {
                 </ThemeButton>
               </div>
             </div>
-          </section>
+            </section>
+          </div>
         </aside>
 
         {/* RIGHT COLUMN: TABS & WORKSPACE PANELS */}

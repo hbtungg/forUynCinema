@@ -5,6 +5,7 @@ import { Eye, Frame, LayoutTemplate, Lock, Palette, Quote, RotateCcw, Sparkles }
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
+import ProfileCardFrameOverlay from '@/components/ProfileCardFrameOverlay';
 import {
   AVATAR_FRAMES,
   NAME_COLORS,
@@ -261,9 +262,11 @@ export default function AccountCosmeticsTab({
   return (
     <div className="space-y-6">
       {/* COMBINED LIVE PREVIEW CARD (Mirrors the Leaderboard / Community Profile Popup) */}
-      <section
-        className={`relative overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all ${activePreviewCardTheme.cardClass}`}
-      >
+      <div className="relative">
+        <ProfileCardFrameOverlay cardThemeId={activePreviewCardTheme.id} />
+        <section
+          className={`relative overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all ${activePreviewCardTheme.cardClass}`}
+        >
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute -right-14 -top-14 size-44 rounded-full blur-3xl ${activePreviewCardTheme.glowPrimary}`}
@@ -360,7 +363,8 @@ export default function AccountCosmeticsTab({
             </div>
           )}
         </div>
-      </section>
+        </section>
+      </div>
 
       {/* BIO / QUOTE EDITOR FOR PROFILE CARD */}
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-5">
@@ -473,12 +477,15 @@ export default function AccountCosmeticsTab({
                 }`}
               >
                 <div className="space-y-2.5">
-                  {/* Mini card preview swatch */}
-                  <div className={`relative h-14 w-full overflow-hidden rounded-lg border ${card.cardClass}`}>
-                    <div className={`h-7 w-full ${card.bannerClass}`} />
-                    <div className="flex items-center gap-2 px-2.5 -mt-2.5">
-                      <span className={`size-5 rounded-full bg-zinc-900 ring-2 ${card.ringClass}`} />
-                      <span className="h-2 w-16 rounded-full bg-white/25 mt-2" />
+                  {/* Mini card preview swatch with sculpted corners */}
+                  <div className="relative">
+                    <ProfileCardFrameOverlay cardThemeId={card.id} compact />
+                    <div className={`relative h-14 w-full overflow-hidden rounded-lg border ${card.cardClass}`}>
+                      <div className={`h-7 w-full ${card.bannerClass}`} />
+                      <div className="flex items-center gap-2 px-2.5 -mt-2.5">
+                        <span className={`size-5 rounded-full bg-zinc-900 ring-2 ${card.ringClass}`} />
+                        <span className="h-2 w-16 rounded-full bg-white/25 mt-2" />
+                      </div>
                     </div>
                   </div>
 

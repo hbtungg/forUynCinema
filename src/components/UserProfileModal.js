@@ -18,6 +18,7 @@ import {
 import UserAvatar from '@/components/UserAvatar';
 import TitleBadge from '@/components/TitleBadge';
 import UserDisplayName from '@/components/UserDisplayName';
+import ProfileCardFrameOverlay from '@/components/ProfileCardFrameOverlay';
 import { formatWatchDuration, getProfileCardThemeById } from '@/lib/gamification';
 
 function formatJoinedDate(iso) {
@@ -87,9 +88,11 @@ export default function UserProfileModal({ target, onClose }) {
       }}
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150"
     >
-      <div
-        className={`relative w-full max-w-md overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all ${cardTheme.cardClass}`}
-      >
+      <div className="relative w-full max-w-md">
+        <ProfileCardFrameOverlay cardThemeId={cardTheme.id} />
+        <div
+          className={`relative w-full overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all ${cardTheme.cardClass}`}
+        >
         {/* Ambient corner glows */}
         <div
           aria-hidden="true"
@@ -305,6 +308,7 @@ export default function UserProfileModal({ target, onClose }) {
             </div>
           </div>
         ) : null}
+        </div>
       </div>
     </div>
   );

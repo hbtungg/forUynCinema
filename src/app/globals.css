@@ -1578,6 +1578,57 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   isolation: isolate;
 }
 
+/* Crisp 2px animated gradient frame border (sits cleanly over both banner and body) */
+.uyn-card-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background-size: 260% 260%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 25;
+  animation: uynCardAuroraFlow 6s linear infinite;
+}
+
+.uyn-card-frame-cyber::before {
+  background-image: linear-gradient(125deg, #22d3ee, #818cf8, #e879f9, #22d3ee);
+}
+
+.uyn-card-frame-sakura::before {
+  background-image: linear-gradient(125deg, #fbcfe8, #f472b6, #fb7185, #e879f9, #fbcfe8);
+}
+
+.uyn-card-frame-sunset::before {
+  background-image: linear-gradient(125deg, #fbbf24, #fb7185, #c084fc, #f97316, #fbbf24);
+}
+
+.uyn-card-frame-aurora::before {
+  background-image: linear-gradient(125deg, #6ee7b7, #14b8a6, #22d3ee, #34d399, #6ee7b7);
+}
+
+.uyn-card-frame-ember::before {
+  padding: 2.5px;
+  background-image: linear-gradient(125deg, #fde047, #f97316, #ef4444, #fb923c, #fde047);
+  animation-duration: 4.5s;
+}
+
+.uyn-card-frame-cosmic::before {
+  padding: 2.5px;
+  background-image: linear-gradient(125deg, #fef08a, #f59e0b, #a855f7, #facc15, #fef08a);
+  animation-duration: 5s;
+}
+
+.uyn-card-frame-sovereign::before {
+  padding: 2.5px;
+  background-image: linear-gradient(125deg, #fef3c7, #f59e0b, #27272a, #fbbf24, #fde68a, #b45309, #fef3c7);
+  animation-duration: 4.5s;
+}
+
 .uyn-card-banner-cyber {
   background-image:
     linear-gradient(rgba(34, 211, 238, 0.2) 1px, transparent 1px),
@@ -1672,6 +1723,7 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .uyn-card-frame::before,
   .uyn-card-banner-cyber,
   .uyn-card-banner-sakura,
   .uyn-card-banner-sunset,
