@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
-import { requireAdmin } from '@/lib/adminApi';
+import { recordAdminAuditLog, requireAdmin } from '@/lib/adminApi';
 import { grantOrRevokeLimitedTitle } from '@/lib/gamificationServer';
 
 export const maxDuration = 10;
@@ -43,6 +43,15 @@ export async function POST(request) {
     if (result?.error) {
       return NextResponse.json({ error: result.error }, { status: result.status || 400 });
     }
+
+    await recordAdminAuditLog(db, {
+      actorEmail: adminEmail,
+      action: `admin.user.title_${action}`,
+      targetId: userId,
+      targetEmail: targetUser.email,
+      metadata: { titleId, autoEquip: Boolean(autoEquip) },
+      req: request,
+    });
 
     return NextResponse.json(
       {

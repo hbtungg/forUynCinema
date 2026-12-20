@@ -16,7 +16,8 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function POST(req) {
   try {
     const origin = req.headers.get("origin");
-    if (!origin || origin !== new URL(req.url).origin) {
+    const secFetchSite = req.headers.get("sec-fetch-site");
+    if (!origin || origin !== new URL(req.url).origin || secFetchSite === "cross-site") {
       return NextResponse.json({ error: "Origin không hợp lệ" }, { status: 403 });
     }
 
@@ -93,6 +94,14 @@ export async function POST(req) {
 
     if (password.length < 6 || password.length > 128) {
       return NextResponse.json({ error: "Mật khẩu phải từ 6 đến 128 ký tự" }, { status: 400 });
+    }
+
+    const reservedAdminEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    if (reservedAdminEmail && email === reservedAdminEmail) {
+      return NextResponse.json(
+        { error: "Không thể đăng ký với địa chỉ email này." },
+        { status: 403, headers: NO_STORE }
+      );
     }
 
     // Chặn tạo hàng loạt tài khoản rác vượt quá quy mô rạp

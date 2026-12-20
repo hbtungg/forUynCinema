@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth"; // Import trực tiếp từ file cấu hình dùng chung vừa tạo
 import { getDb } from "@/lib/mongodb";
-import { checkDbRateLimit, getClientIp } from "@/lib/rateLimit";
+import { checkDbRateLimit, checkMemoryRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const maxDuration = 10;
 
@@ -10,6 +10,8 @@ const LOGIN_RATE_LIMIT = 10;
 const LOGIN_RATE_WINDOW_MS = 10 * 60 * 1000;
 const LOGIN_EMAIL_RATE_LIMIT = 8;
 const LOGIN_EMAIL_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_DISTRIBUTED_ACCT_LIMIT = 30;
+const LOGIN_DISTRIBUTED_ACCT_WINDOW_MS = 15 * 60 * 1000;
 
 const handler = NextAuth(authOptions);
 
@@ -35,9 +37,10 @@ async function extractLoginEmail(req) {
 export async function POST(req, context) {
   const pathname = new URL(req.url).pathname.replace(/\/+$/, "");
   if (pathname.endsWith("/callback/credentials")) {
+    const clientIp = getClientIp(req);
+    const loginEmail = await extractLoginEmail(req);
     try {
-      const [db, loginEmail] = await Promise.all([getDb(), extractLoginEmail(req)]);
-      const clientIp = getClientIp(req);
+      const db = await getDb();
       const checks = [
         checkDbRateLimit(db, {
           key: `login:${clientIp}`,
@@ -51,6 +54,11 @@ export async function POST(req, context) {
             key: `login:pair:${clientIp}:${loginEmail}`,
             limit: LOGIN_EMAIL_RATE_LIMIT,
             windowMs: LOGIN_EMAIL_WINDOW_MS,
+          }),
+          checkDbRateLimit(db, {
+            key: `login:acct:${loginEmail}`,
+            limit: LOGIN_DISTRIBUTED_ACCT_LIMIT,
+            windowMs: LOGIN_DISTRIBUTED_ACCT_WINDOW_MS,
           })
         );
       }
@@ -69,7 +77,36 @@ export async function POST(req, context) {
         );
       }
     } catch {
-      // Fail open on transient DB errors so login remains available
+      // Fallback to in-memory rate limit on transient DB errors instead of failing completely open
+      const fallbackChecks = [
+        checkMemoryRateLimit({
+          key: `login:${clientIp}`,
+          limit: LOGIN_RATE_LIMIT,
+          windowMs: LOGIN_RATE_WINDOW_MS,
+        }),
+      ];
+      if (loginEmail) {
+        fallbackChecks.push(
+          checkMemoryRateLimit({
+            key: `login:pair:${clientIp}:${loginEmail}`,
+            limit: LOGIN_EMAIL_RATE_LIMIT,
+            windowMs: LOGIN_EMAIL_WINDOW_MS,
+          })
+        );
+      }
+      const blocked = fallbackChecks.find((r) => !r.allowed);
+      if (blocked) {
+        return NextResponse.json(
+          { error: "Quá nhiều lần đăng nhập thất bại, vui lòng thử lại sau." },
+          {
+            status: 429,
+            headers: {
+              "Cache-Control": "no-store",
+              "Retry-After": String(blocked.retryAfterSec),
+            },
+          }
+        );
+      }
     }
   }
   return handler(req, context);

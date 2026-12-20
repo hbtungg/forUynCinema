@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
-import { requireAdmin } from '@/lib/adminApi';
+import { recordAdminAuditLog, requireAdmin } from '@/lib/adminApi';
 import { apiError } from '@/lib/userApi';
 
 export const maxDuration = 10;
@@ -97,7 +97,7 @@ export async function GET(request) {
 // ── 2. XÓA MỘT DÒNG HOẶC DỌN SẠCH NHẬT KÝ XEM PHIM (DELETE) ──
 export async function DELETE(request) {
   try {
-    await requireAdmin(request);
+    const { email: adminEmail } = await requireAdmin(request);
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
@@ -106,7 +106,19 @@ export async function DELETE(request) {
     const db = await getDb();
 
     if (clearAll) {
-      await db.collection(COLLECTION_NAME).deleteMany({});
+      if (request.headers.get('x-confirm-action') !== 'CLEAR_ALL_HISTORY') {
+        return NextResponse.json(
+          { error: 'Thiếu header xác nhận cho thao tác dọn sạch toàn bộ nhật ký' },
+          { status: 400 }
+        );
+      }
+      const delRes = await db.collection(COLLECTION_NAME).deleteMany({});
+      await recordAdminAuditLog(db, {
+        actorEmail: adminEmail,
+        action: 'admin.history.clear_all',
+        metadata: { deletedCount: delRes?.deletedCount || 0 },
+        req: request,
+      });
       return NextResponse.json({ success: true, message: 'Đã dọn sạch toàn bộ nhật ký rạp phim' });
     }
 
@@ -118,6 +130,13 @@ export async function DELETE(request) {
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: 'Không tìm thấy dòng nhật ký này' }, { status: 404 });
     }
+
+    await recordAdminAuditLog(db, {
+      actorEmail: adminEmail,
+      action: 'admin.history.delete',
+      targetId: id,
+      req: request,
+    });
 
     return NextResponse.json({ success: true, message: 'Đã xóa dòng nhật ký thành công' });
   } catch (error) {

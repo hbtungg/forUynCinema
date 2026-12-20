@@ -8,7 +8,8 @@ export async function requireUserSession(req) {
   });
   if (req.method !== 'GET') {
     const origin = req.headers.get('origin');
-    if (!origin || origin !== new URL(req.url).origin) throw new Response(JSON.stringify({ error: 'Origin không hợp lệ' }), {
+    const secFetchSite = req.headers.get('sec-fetch-site');
+    if (!origin || origin !== new URL(req.url).origin || secFetchSite === 'cross-site') throw new Response(JSON.stringify({ error: 'Origin không hợp lệ' }), {
       status: 403, headers: { 'Content-Type': 'application/json' },
     });
   }

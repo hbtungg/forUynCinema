@@ -61,6 +61,8 @@ export async function ensureIndexes(db) {
       db.collection('blog_entry_likes').createIndex({ entryId: 1 }, { name: 'blog_entry_likes_entry_idx' }),
       db.collection('blog_entry_comments').createIndex({ entryId: 1, createdAt: -1 }, { name: 'blog_entry_comments_entry_createdAt_desc' }),
       db.collection('blog_entry_comments').createIndex({ userEmail: 1, createdAt: -1 }, { name: 'blog_entry_comments_user_createdAt_desc' }),
+      db.collection('admin_audit_logs').createIndex({ createdAt: -1 }, { name: 'admin_audit_logs_createdAt_desc' }),
+      db.collection('admin_audit_logs').createIndex({ actorEmail: 1, createdAt: -1 }, { name: 'admin_audit_logs_actor_createdAt_desc' }),
     ]);
   };
 

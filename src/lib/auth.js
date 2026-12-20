@@ -2,8 +2,13 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { getDb } from "@/lib/mongodb";
 import bcrypt from "bcryptjs";
 
-const SESSION_SYNC_INTERVAL_MS = 60 * 60 * 1000;
+const SESSION_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
+if (IS_PRODUCTION && (!process.env.NEXTAUTH_SECRET || process.env.NEXTAUTH_SECRET.length < 32)) {
+  console.error("[auth] WARNING: NEXTAUTH_SECRET is missing or shorter than 32 characters in production.");
+}
 
 export function getAdminEmail() {
   return (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
@@ -80,7 +85,8 @@ export const authOptions = {
       }
 
       const now = Date.now();
-      if (forceDbSync || !token.checkedAt || now - token.checkedAt >= SESSION_SYNC_INTERVAL_MS) {
+      const isAdminToken = token.role === "admin" || isBootstrapAdminEmail(token.email);
+      if (forceDbSync || isAdminToken || !token.checkedAt || now - token.checkedAt >= SESSION_SYNC_INTERVAL_MS) {
         try {
           const db = await getDb();
           const dbUser = await db.collection("users").findOne(
@@ -125,11 +131,23 @@ export const authOptions = {
         }
         session.user.role = token.role || "user";
       }
+      session.tokenIat = typeof token.iat === "number" ? token.iat : 0;
       return session;
     },
   },
 
   session: { strategy: "jwt", maxAge: SESSION_MAX_AGE_SECONDS },
+  cookies: {
+    sessionToken: {
+      name: IS_PRODUCTION ? "__Secure-next-auth.session-token" : "next-auth.session-token",
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: IS_PRODUCTION,
+      },
+    },
+  },
   secret: process.env.NEXTAUTH_SECRET,
   pages: { signIn: "/login" },
 };

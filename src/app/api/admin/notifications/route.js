@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
-import { requireAdmin } from '@/lib/adminApi';
+import { recordAdminAuditLog, requireAdmin } from '@/lib/adminApi';
 import { checkMemoryRateLimit } from '@/lib/rateLimit';
 
 export const maxDuration = 15;
@@ -119,6 +119,13 @@ export async function POST(request) {
       const insertResult = await col.insertMany(docs, { ordered: false });
       sentCount = insertResult?.insertedCount ?? docs.length;
     }
+
+    await recordAdminAuditLog(db, {
+      actorEmail: adminEmail,
+      action: 'admin.notifications.broadcast',
+      metadata: { sentCount, deletedCount, clearScope, messageLength: message.length },
+      req: request,
+    });
 
     return NextResponse.json(
       {

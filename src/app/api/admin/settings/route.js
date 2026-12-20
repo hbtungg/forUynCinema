@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/adminApi';
+import { getDb } from '@/lib/mongodb';
+import { recordAdminAuditLog, requireAdmin } from '@/lib/adminApi';
 import { readSiteSettingsFromDb, updateSiteSettings } from '@/lib/siteSettings';
 import { isValidTheme, THEME_IDS } from '@/lib/theme';
 
@@ -63,6 +64,17 @@ export async function PATCH(request) {
     }
 
     const data = await updateSiteSettings({ defaultTheme, noelEventEnabled, registrationEnabled }, email);
+    const db = await getDb().catch(() => null);
+    await recordAdminAuditLog(db, {
+      actorEmail: email,
+      action: 'admin.settings.update',
+      metadata: {
+        ...(defaultTheme !== undefined ? { defaultTheme } : {}),
+        ...(noelEventEnabled !== undefined ? { noelEventEnabled } : {}),
+        ...(registrationEnabled !== undefined ? { registrationEnabled } : {}),
+      },
+      req: request,
+    });
     return NextResponse.json(
       { success: true, data },
       { headers: { 'Cache-Control': 'no-store' } }

@@ -101,7 +101,8 @@ globalThis.__secAdminDb = async () => ({
 const adminApiSource = (await readFile(new URL('../src/lib/adminApi.js', import.meta.url), 'utf8'))
   .replace("import { getServerSession } from 'next-auth';", 'const getServerSession = globalThis.__secAdminSession;')
   .replace("import { authOptions, isBootstrapAdminEmail } from '@/lib/auth';", 'const authOptions = {}; const isBootstrapAdminEmail = () => false;')
-  .replace("import { getDb } from '@/lib/mongodb';", 'const getDb = globalThis.__secAdminDb;');
+  .replace("import { getDb } from '@/lib/mongodb';", 'const getDb = globalThis.__secAdminDb;')
+  .replace("import { checkMemoryRateLimit, getClientIp } from '@/lib/rateLimit';", 'const checkMemoryRateLimit = () => ({ allowed: true, retryAfterSec: 1 }); const getClientIp = () => "127.0.0.1";');
 
 const { isAdminSession, requireAdmin } = await import(
   'data:text/javascript;base64,' + Buffer.from(adminApiSource).toString('base64')
@@ -114,6 +115,43 @@ test('isAdminSession and requireAdmin reject banned admin accounts', async () =>
   assert.equal(await isAdminSession(mockAdminSession), false);
   await assert.rejects(
     requireAdmin(new Request('https://uynflix.vercel.app/api/admin/users')),
+    (err) => err instanceof Response && err.status === 403
+  );
+});
+
+test('isAdminSession rejects admin token issued before passwordUpdatedAt', async () => {
+  const now = Date.now();
+  mockAdminSession = {
+    user: { email: 'admin@example.com', role: 'admin' },
+    tokenIat: Math.floor((now - 60_000) / 1000),
+  };
+  mockAdminDbUser = {
+    email: 'admin@example.com',
+    role: 'admin',
+    banned: false,
+    passwordUpdatedAt: new Date(now - 5_000),
+  };
+
+  assert.equal(await isAdminSession(mockAdminSession), false);
+});
+
+test('requireAdmin rejects cross-site Sec-Fetch-Site on write requests', async () => {
+  mockAdminSession = {
+    user: { email: 'admin@example.com', role: 'admin' },
+    tokenIat: Math.floor(Date.now() / 1000),
+  };
+  mockAdminDbUser = { email: 'admin@example.com', role: 'admin', banned: false };
+
+  const req = new Request('https://uynflix.vercel.app/api/admin/users', {
+    method: 'POST',
+    headers: {
+      origin: 'https://uynflix.vercel.app',
+      'sec-fetch-site': 'cross-site',
+    },
+  });
+
+  await assert.rejects(
+    requireAdmin(req),
     (err) => err instanceof Response && err.status === 403
   );
 });

@@ -4,17 +4,53 @@ const memoryBuckets = new Map();
 export function getClientIp(req) {
   if (!req?.headers?.get) return 'unknown';
   const isVercel = process.env.VERCEL === '1';
-  const candidates = isVercel
-    ? [
-        req.headers.get('x-vercel-forwarded-for'),
-        req.headers.get('x-real-ip'),
-      ]
-    : [
-        req.headers.get('x-vercel-forwarded-for'),
-        req.headers.get('x-forwarded-for'),
-        req.headers.get('x-real-ip'),
-        req.headers.get('cf-connecting-ip'),
-      ];
+  const isProduction = process.env.NODE_ENV === 'production';
+  const trustProxy = process.env.TRUST_PROXY === '1';
+
+  if (isVercel) {
+    const candidates = [
+      req.headers.get('x-vercel-forwarded-for'),
+      req.headers.get('x-real-ip'),
+    ];
+    for (const raw of candidates) {
+      if (typeof raw !== 'string' || !raw.trim()) continue;
+      const first = raw.split(',')[0].trim();
+      if (first && first.length <= 64) return first;
+    }
+    return 'unknown';
+  }
+
+  if (isProduction) {
+    if (trustProxy) {
+      const cfIp = req.headers.get('cf-connecting-ip');
+      if (typeof cfIp === 'string' && cfIp.trim() && cfIp.trim().length <= 64) {
+        return cfIp.trim();
+      }
+      const realIp = req.headers.get('x-real-ip');
+      if (typeof realIp === 'string' && realIp.trim() && realIp.trim().length <= 64) {
+        return realIp.trim();
+      }
+      const xff = req.headers.get('x-forwarded-for');
+      if (typeof xff === 'string' && xff.trim()) {
+        const hops = xff.split(',').map((s) => s.trim()).filter(Boolean);
+        const rightmost = hops[hops.length - 1];
+        if (rightmost && rightmost.length <= 64) return rightmost;
+      }
+    } else {
+      const realIp = req.headers.get('x-real-ip');
+      if (typeof realIp === 'string' && realIp.trim() && realIp.trim().length <= 64) {
+        return realIp.trim();
+      }
+    }
+    return 'unknown';
+  }
+
+  const candidates = [
+    req.headers.get('x-vercel-forwarded-for'),
+    req.headers.get('x-forwarded-for'),
+    req.headers.get('x-real-ip'),
+    req.headers.get('cf-connecting-ip'),
+  ];
 
   for (const raw of candidates) {
     if (typeof raw !== 'string' || !raw.trim()) continue;

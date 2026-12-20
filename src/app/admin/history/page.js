@@ -96,7 +96,8 @@ export default function AdminHistoryPage() {
 
     try {
       const res = await fetch('/api/admin/history?clearAll=true', {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { 'X-Confirm-Action': 'CLEAR_ALL_HISTORY' },
       });
       const data = await res.json();
 

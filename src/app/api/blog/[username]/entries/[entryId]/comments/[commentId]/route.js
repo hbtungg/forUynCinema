@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ObjectId } from 'mongodb';
-import { isBootstrapAdminEmail } from '@/lib/auth';
+import { isAdminSession } from '@/lib/adminApi';
 import { getDb } from '@/lib/mongodb';
 import { apiError, requireUserSession } from '@/lib/userApi';
 import { checkMemoryRateLimit } from '@/lib/rateLimit';
@@ -54,7 +54,10 @@ export async function DELETE(request, context) {
 
     const isCommentAuthor = String(existing.userEmail || '').trim().toLowerCase() === user.email;
     const isBlogOwner = target.userEmail === user.email;
-    const isAdmin = Boolean(user.role === 'admin' || isBootstrapAdminEmail(user.email));
+    let isAdmin = false;
+    if (!isCommentAuthor && !isBlogOwner) {
+      isAdmin = await isAdminSession({ user: { email: user.email } });
+    }
 
     if (!isCommentAuthor && !isBlogOwner && !isAdmin) {
       return NextResponse.json(

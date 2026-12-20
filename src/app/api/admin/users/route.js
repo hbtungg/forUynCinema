@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import { isBootstrapAdminEmail } from '@/lib/auth';
-import { requireAdmin } from '@/lib/adminApi';
+import { recordAdminAuditLog, requireAdmin } from '@/lib/adminApi';
 import { apiError } from '@/lib/userApi';
 import { deleteUserAvatarFromCloudinary } from '@/lib/cloudinary';
 import {
@@ -133,7 +133,7 @@ export async function GET(request) {
 // ── 2. API THÊM TÀI KHOẢN MỚI VÀO DATABASE (POST) ──
 export async function POST(request) {
   try {
-    await requireAdmin(request);
+    const { email: adminEmail } = await requireAdmin(request);
 
     let body;
     try {
@@ -190,6 +190,14 @@ export async function POST(request) {
     };
 
     const result = await db.collection(COLLECTION_NAME).insertOne(newUser);
+    await recordAdminAuditLog(db, {
+      actorEmail: adminEmail,
+      action: 'admin.user.create',
+      targetId: result.insertedId.toString(),
+      targetEmail: email,
+      metadata: { role },
+      req: request,
+    });
 
     return NextResponse.json({
       id: result.insertedId.toString(),
@@ -211,7 +219,7 @@ export async function POST(request) {
 // ── 3. API CẬP NHẬT THÔNG TIN TÀI KHOẢN (PATCH) ──
 export async function PATCH(request) {
   try {
-    const { email: adminEmail } = await requireAdmin(request);
+    const { email: adminEmail, isBootstrapAdmin } = await requireAdmin(request);
 
     let body;
     try {
@@ -256,7 +264,7 @@ export async function PATCH(request) {
 
     const userToUpdate = await db.collection(COLLECTION_NAME).findOne(
       { _id: objectId },
-      { projection: { email: 1, role: 1 } }
+      { projection: { email: 1, role: 1, banned: 1 } }
     );
     if (!userToUpdate) {
       return NextResponse.json({ error: 'Không tìm thấy người dùng này' }, { status: 404 });
@@ -266,6 +274,16 @@ export async function PATCH(request) {
     const isSelf = userToUpdate.email?.trim().toLowerCase() === adminEmail;
     if ((isBootstrapAdminEmail(userToUpdate.email) || isSelf) && ((updateDoc.role && updateDoc.role !== 'admin') || updateDoc.banned === true)) {
       return NextResponse.json({ error: 'Không thể thay đổi vai trò hoặc khóa tài khoản Admin này' }, { status: 403 });
+    }
+
+    // Chỉ Bootstrap Admin mới được cấp/thu hồi vai trò admin hoặc khóa tài khoản admin khác
+    const isRoleChange = updateDoc.role !== undefined && updateDoc.role !== (userToUpdate.role || 'user');
+    const isBanningAdmin = userToUpdate.role === 'admin' && updateDoc.banned === true;
+    if ((isRoleChange || isBanningAdmin) && !isBootstrapAdmin) {
+      return NextResponse.json(
+        { error: 'Chỉ Admin sáng lập mới có quyền thay đổi vai trò hoặc khóa tài khoản Admin' },
+        { status: 403 }
+      );
     }
 
     const now = new Date();
@@ -285,6 +303,19 @@ export async function PATCH(request) {
     if (updateDoc.name) {
       globalThis._uynLeaderboardCache?.clear?.();
     }
+
+    await recordAdminAuditLog(db, {
+      actorEmail: adminEmail,
+      action: 'admin.user.update',
+      targetId: id,
+      targetEmail: userToUpdate.email || null,
+      metadata: {
+        previousRole: userToUpdate.role || 'user',
+        previousBanned: Boolean(userToUpdate.banned),
+        changes: updateDoc,
+      },
+      req: request,
+    });
 
     return NextResponse.json({ success: true, message: 'Đã cập nhật thông tin tài khoản thành công' });
   } catch (error) {
@@ -309,14 +340,18 @@ export async function DELETE(request) {
 
     const userToDelete = await db.collection(COLLECTION_NAME).findOne(
       { _id: objectId },
-      { projection: { email: 1 } }
+      { projection: { email: 1, role: 1 } }
     );
     if (!userToDelete) {
       return NextResponse.json({ error: 'Không tìm thấy người dùng này' }, { status: 404 });
     }
 
-    // Ngăn chặn xóa tài khoản admin sáng lập hoặc tự xóa chính mình
-    if (isBootstrapAdminEmail(userToDelete.email) || userToDelete.email?.toLowerCase() === adminEmail) {
+    // Ngăn chặn xóa tài khoản admin (phải hạ quyền trước), admin sáng lập hoặc tự xóa chính mình
+    if (
+      userToDelete.role === 'admin' ||
+      isBootstrapAdminEmail(userToDelete.email) ||
+      userToDelete.email?.trim().toLowerCase() === adminEmail
+    ) {
       return NextResponse.json({ error: 'Cannot delete admin account' }, { status: 403 });
     }
 
@@ -335,6 +370,14 @@ export async function DELETE(request) {
       deleteUserAvatarFromCloudinary(userId).catch(() => {}),
     ]);
     globalThis._uynLeaderboardCache?.clear?.();
+
+    await recordAdminAuditLog(db, {
+      actorEmail: adminEmail,
+      action: 'admin.user.delete',
+      targetId: userId,
+      targetEmail: targetEmail || null,
+      req: request,
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
