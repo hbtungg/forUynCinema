@@ -50,8 +50,8 @@ export default function UserMenu() {
   if (!session) return null;
 
   return (
-    <div className="flex flex-col gap-2.5 font-sans select-none" style={{ fontFamily: "var(--font-main)" }}>
-      <div className="flex items-center gap-3 px-1 pb-3.5 border-b border-white/5 mb-1">
+    <div className="flex flex-col gap-2.5 select-none">
+      <div className="flex items-center gap-3 px-1 pb-3.5 border-b border-[var(--theme-border)] group-data-[glass-tone=light]/glass:border-black/10 mb-1">
         <UserAvatar
           name={session.user.name || "U"}
           avatarUrl={gamProfile?.user?.avatarUrl || null}
@@ -65,7 +65,7 @@ export default function UserMenu() {
           <UserDisplayName
             name={session.user.name}
             colorId={gamProfile?.equippedNameColorId || null}
-            className="text-sm font-bold text-white group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase"
+            className="text-sm font-bold text-[var(--theme-text)] group-data-[glass-tone=light]/glass:text-neutral-900 tracking-wide truncate uppercase"
           />
           {(gamProfile?.equippedTitleId || isAdmin) && (
             <div className="mt-1">
@@ -73,27 +73,27 @@ export default function UserMenu() {
             </div>
           )}
           <div className="flex items-center gap-2 mt-1.5">
-            <span className={`text-[9px] font-bold font-mono px-1.5 py-0.5 rounded uppercase tracking-wider ${
+            <span className={`text-[10px] font-bold font-mono px-1.5 py-0.5 rounded-[var(--theme-radius-badge)] uppercase tracking-wider ${
               isAdmin
-                ? 'bg-amber-400/15 text-amber-200 border border-amber-300/35'
-                : 'bg-white/5 text-[#a3a3a3] border border-white/10'
+                ? 'bg-amber-400/15 text-amber-200 border border-amber-300/35 group-data-[glass-tone=light]/glass:text-amber-800'
+                : 'bg-white/8 text-[var(--theme-text-muted)] border border-[var(--theme-border)] group-data-[glass-tone=light]/glass:bg-black/8 group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:border-black/10'
             }`}>
               Lv.{gamProfile?.levelInfo?.level || 1}
             </span>
             {(gamProfile?.stats?.currentStreak || 0) > 0 && (
-              <span className="inline-flex items-center gap-0.5 text-[9px] font-bold font-mono text-orange-300">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold font-mono text-orange-300 group-data-[glass-tone=light]/glass:text-orange-700">
                 <Flame className="size-2.5" />
                 {gamProfile.stats.currentStreak}d
               </span>
             )}
-            <span className="text-[9px] text-[#808080] font-bold uppercase tracking-widest">
+            <span className="text-[10px] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600 font-bold uppercase tracking-widest">
               Online
             </span>
           </div>
         </div>
       </div>
 
-      <p className="text-[9px] text-[#808080] font-bold uppercase px-2 pt-1 pb-0.5 tracking-[0.2em]">
+      <p className="text-[10px] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600 font-bold uppercase px-2 pt-1 pb-0.5 tracking-[0.18em]">
         Thư viện cá nhân
       </p>
 
@@ -105,7 +105,7 @@ export default function UserMenu() {
 
       {isAdmin && (
         <>
-          <p className="text-[9px] text-[#808080] font-bold uppercase px-2 pt-2 pb-0.5 tracking-[0.2em] border-t border-white/5 mt-2">
+          <p className="text-[10px] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600 font-bold uppercase px-2 pt-2 pb-0.5 tracking-[0.18em] border-t border-[var(--theme-border)] group-data-[glass-tone=light]/glass:border-black/10 mt-2">
             Hệ thống tối cao
           </p>
           <nav className="flex flex-col gap-1">
@@ -114,9 +114,9 @@ export default function UserMenu() {
         </>
       )}
 
-      <div className="border-t border-white/10 pt-2.5 mt-1 space-y-2">
+      <div className="border-t border-[var(--theme-border)] group-data-[glass-tone=light]/glass:border-black/10 pt-2.5 mt-1 space-y-2">
         <div className="flex items-center justify-between px-1">
-          <span className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#808080]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600">
             <Palette className="size-3" aria-hidden="true" />
             Giao diện
           </span>
@@ -125,7 +125,7 @@ export default function UserMenu() {
               type="button"
               onClick={resetTheme}
               title="Dùng mặc định hệ thống"
-              className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-400 hover:text-white transition-colors"
+              className="inline-flex cursor-pointer items-center gap-1 rounded px-1 text-[10px] font-medium text-[var(--theme-text-muted)] outline-none transition-colors hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group-data-[glass-tone=light]/glass:text-neutral-600 group-data-[glass-tone=light]/glass:hover:text-neutral-900"
             >
               <RotateCcw className="size-3" aria-hidden="true" />
               <span>Mặc định</span>
@@ -141,10 +141,10 @@ export default function UserMenu() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setTheme(item.id)}
-                className={`flex flex-col items-center gap-1 rounded-[var(--theme-radius-btn)] border px-1.5 py-1.5 text-[10px] font-semibold transition-colors ${
+                className={`flex cursor-pointer flex-col items-center gap-1 rounded-[var(--theme-radius-btn)] border px-1.5 py-1.5 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                   active
-                    ? 'border-[var(--theme-border-strong)] bg-white/15 text-white'
-                    : 'border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.08] hover:text-white'
+                    ? 'border-[var(--theme-border-strong)] bg-white/15 text-[var(--theme-text)] group-data-[glass-tone=light]/glass:border-black/30 group-data-[glass-tone=light]/glass:bg-black/12 group-data-[glass-tone=light]/glass:text-neutral-900'
+                    : 'border-[var(--theme-border)] bg-white/[0.04] text-[var(--theme-text-muted)] hover:bg-white/[0.08] hover:text-[var(--theme-text)] group-data-[glass-tone=light]/glass:border-black/10 group-data-[glass-tone=light]/glass:bg-black/[0.04] group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:bg-black/8 group-data-[glass-tone=light]/glass:hover:text-neutral-900'
                 }`}
               >
                 <span
@@ -166,7 +166,7 @@ export default function UserMenu() {
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: '/home' })}
-          className="inline-flex min-h-11 sm:h-10 sm:min-h-0 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15 group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/15"
+          className="inline-flex min-h-11 sm:h-10 sm:min-h-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] bg-white/10 px-4 text-xs font-semibold text-[var(--theme-text)] outline-none transition-colors hover:bg-white/16 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/15"
         >
           <LogOut className="size-3.5" />
           <span>Đăng xuất</span>
@@ -177,22 +177,22 @@ export default function UserMenu() {
 }
 
 function NavItem({ href, icon, label, admin = false, pulse = false }) {
-  const base = "flex min-h-11 sm:min-h-0 items-center gap-3 px-2.5 py-2 rounded-xl border transition-all duration-300 text-xs font-semibold cursor-pointer";
+  const base = "flex min-h-11 sm:min-h-0 items-center gap-3 px-2.5 py-2 rounded-[var(--theme-radius-btn)] border outline-none transition-colors duration-200 text-xs font-semibold cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]";
 
   const cls = admin
-    ? `${base} text-neutral-300/80 hover:text-[#ffffff] bg-[#e8e8e8]/5 hover:bg-[#e8e8e8]/10 border-dashed border-[#e8e8e8]/20 hover:border-[#e8e8e8]/40 shadow-sm shadow-neutral-800/20 group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:bg-black/5 group-data-[glass-tone=light]/glass:border-black/20`
-    : `${base} text-[#b8b8b8] hover:text-white border-transparent hover:bg-white/5 group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:hover:bg-black/5`;
+    ? `${base} text-[var(--theme-text)]/85 hover:text-[var(--theme-text)] bg-white/[0.05] hover:bg-white/10 border-dashed border-[var(--theme-border-strong)] group-data-[glass-tone=light]/glass:text-neutral-800 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:bg-black/5 group-data-[glass-tone=light]/glass:border-black/25`
+    : `${base} text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] border-transparent hover:bg-white/[0.08] group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:text-neutral-950 group-data-[glass-tone=light]/glass:hover:bg-black/5`;
 
   return (
     <Link href={href} className={cls}>
-      <div className={`w-8 h-8 flex items-center justify-center rounded-lg ${admin ? 'bg-[#e8e8e8]/10' : 'bg-white/[0.04] border border-white/5'} flex-shrink-0`}>
+      <div className={`w-8 h-8 flex items-center justify-center rounded-lg ${admin ? 'bg-white/10' : 'bg-white/[0.05] border border-[var(--theme-border)] group-data-[glass-tone=light]/glass:bg-black/5 group-data-[glass-tone=light]/glass:border-black/10'} flex-shrink-0`}>
         {icon}
       </div>
-      <span className="tracking-wide uppercase text-[10px]">{label}</span>
+      <span className="tracking-wide uppercase text-[11px]">{label}</span>
       {pulse && (
         <span className="ml-auto flex h-2 w-2 relative">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#e8e8e8] opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#e8e8e8]"></span>
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--theme-accent)] opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--theme-accent)]"></span>
         </span>
       )}
     </Link>

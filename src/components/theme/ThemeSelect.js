@@ -55,8 +55,10 @@ export function ThemeSelect({
   const initial = defaultValue !== undefined ? { defaultValue } : {};
   const triggerStyle =
     theme === 'netflix'
-      ? 'border border-white/15 bg-[#1f1f1f] text-white hover:bg-[#2a2a2a]'
+      ? 'border border-[var(--theme-border)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] hover:bg-[var(--theme-surface-elevated)]'
       : 'glass-btn-surface text-white';
+
+  const panelStyle = theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface';
 
   return (
     <Select
@@ -78,7 +80,7 @@ export function ThemeSelect({
       </div>
       <SelectContent
         sideOffset={8}
-        className="cinema-panel z-50 min-w-[var(--reference-width,14rem)] rounded-[var(--theme-radius-card)] p-1.5 text-[15px] text-[var(--theme-text)] outline-none"
+        className={`${panelStyle} glass-menu-motion z-50 min-w-[var(--reference-width,14rem)] rounded-[var(--theme-radius-popover)] p-1.5 text-[15px] text-[var(--theme-text)] outline-none`}
       >
         <SelectList className="max-h-72 overflow-y-auto outline-none">
           {options.map((o) => (

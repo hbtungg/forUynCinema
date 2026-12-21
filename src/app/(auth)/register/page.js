@@ -72,7 +72,7 @@ function RegisterForm() {
 
   const actionClass =
     theme === "netflix"
-      ? "w-full !bg-[#e50914] !border-[#e50914] !text-white hover:!bg-[#f40612]"
+      ? "w-full !bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]"
       : "w-full bg-white text-black";
 
   return (
@@ -153,7 +153,7 @@ function RegisterForm() {
             value={formData.password}
             onValueChange={(val) => setFormData((prev) => ({ ...prev, password: val }))}
           />
-          <p className="text-xs text-white/45">
+          <p className="text-xs text-[var(--theme-text-muted)]">
             Nên dùng ít nhất 6 ký tự kết hợp chữ và số.
           </p>
         </div>

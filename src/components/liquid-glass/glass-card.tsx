@@ -81,7 +81,7 @@ const fallback: Record<GlassMaterial, string> = {
 export function GlassCard({ children, material = 'clear', tint, blur = BLUR, live = false, optics, className = '', style, ...rest }: GlassCardProps) {
   // Rounded unless you bring your own corners: any `rounded-*` class replaces the default
   // (the stylesheet's order, not the class order, would otherwise decide which one wins).
-  const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[28px]'
+  const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[var(--theme-radius-card,20px)]'
   const look = {
     '--glass-card-tint': `${Math.min(1, Math.max(0, tint ?? TINT)) * 100}%`,
     '--glass-card-tint-dark': `${Math.min(1, Math.max(0, tint ?? DARK.tint)) * 100}%`,

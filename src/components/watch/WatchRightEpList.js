@@ -27,17 +27,17 @@ function WatchRightEpList({
   }, [selectedEpisode, activeChunk]);
 
   return (
-    <div className="w-full bg-transparent font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div className="w-full bg-transparent">
       
       {/* TIÊU ĐỀ KHAY TẬP & BỘ CHỌN KHOẢNG TẬP */}
-      <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-white/[0.08]">
+      <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-[var(--theme-border)]">
         <div className="flex items-center gap-2 min-w-0">
           <span aria-hidden="true" className="section-heading-accent h-4 w-[3px] shrink-0 rounded-full" />
           <h2 className="text-sm font-bold tracking-tight text-white/95 truncate">
             Danh sách tập
           </h2>
           {currentEpisodes.length > 1 && (
-            <span className="text-xs font-medium text-white/45">({currentEpisodes.length})</span>
+            <span className="text-xs font-medium text-[var(--theme-text-muted)]">({currentEpisodes.length})</span>
           )}
         </div>
         

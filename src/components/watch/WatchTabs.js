@@ -18,9 +18,9 @@ import { formatEpisodeLabel, formatEpisodeRange } from '@/lib/formatEpisode';
 function PlaybackIndicator() {
   return (
     <span className="flex items-end gap-[2px] h-2.5 shrink-0 pt-0.5">
-      <span className="w-[1.5px] rounded-full bg-[#e8e8e8] animate-[sb_0.8s_ease-in-out_infinite]" style={{ height: '100%' }} />
-      <span className="w-[1.5px] rounded-full bg-[#e8e8e8] animate-[sb_0.8s_ease-in-out_0.2s_infinite]" style={{ height: '60%' }} />
-      <span className="w-[1.5px] rounded-full bg-[#e8e8e8] animate-[sb_0.8s_ease-in-out_0.4s_infinite]" style={{ height: '80%' }} />
+      <span className="w-[1.5px] rounded-full bg-current animate-[sb_0.8s_ease-in-out_infinite]" style={{ height: '100%' }} />
+      <span className="w-[1.5px] rounded-full bg-current animate-[sb_0.8s_ease-in-out_0.2s_infinite]" style={{ height: '60%' }} />
+      <span className="w-[1.5px] rounded-full bg-current animate-[sb_0.8s_ease-in-out_0.4s_infinite]" style={{ height: '80%' }} />
     </span>
   );
 }
@@ -83,7 +83,7 @@ function WatchTabs({
   }, []);
 
   return (
-    <div className="detail-glass-panel rounded-2xl p-3.5 sm:p-4 space-y-4 font-sans" style={{ fontFamily: 'var(--font-main)' }}>
+    <div className="detail-glass-panel rounded-[var(--theme-radius-card)] p-3.5 sm:p-4 space-y-4">
       {/* ── THANH ĐIỀU KHIỂN NGUỒN PHÁT, SERVER & TỰ ĐỘNG CHUYỂN TẬP ── */}
       <div className="flex flex-wrap items-center gap-2.5 w-full">
         <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-white/60 mr-0.5">

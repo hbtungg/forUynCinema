@@ -14,6 +14,7 @@ import {
   ThemeDialogTitle as GlassDialogTitle,
   ThemeDialogTrigger as GlassDialogTrigger,
   toast,
+  useTheme,
 } from '@/components/theme';
 import { authHref } from '@/lib/authNavigation';
 import { searchMovies } from '@/lib/movies';
@@ -37,6 +38,8 @@ async function copyInviteSilently(invitePath) {
 
 function WatchPartyMenu() {
   const { data: session } = useSession();
+  const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
   const pathname = usePathname();
   const router = useRouter();
 
@@ -196,12 +199,12 @@ function WatchPartyMenu() {
         iconPosition="start"
         aria-label="Xem chung"
         icon={<Users strokeWidth={1.75} className="size-[18px]" />}
-        className="!w-12 !px-0 sm:!w-auto sm:!px-5 justify-center !rounded-full !text-white"
+        className={`!w-12 !px-0 sm:!w-auto sm:!px-5 justify-center !text-white ${isNetflix ? '' : '!rounded-full'}`}
       >
         <span className="hidden sm:inline">Xem chung</span>
       </GlassDialogTrigger>
 
-      <GlassDialogContent className="text-white">
+      <GlassDialogContent className="text-[var(--theme-text)]">
         <GlassDialogTitle className="flex items-center gap-2">
           <Users className="size-5 text-white/90" aria-hidden="true" />
           <span>Xem chung (Watch Party)</span>
@@ -212,7 +215,7 @@ function WatchPartyMenu() {
 
         {/* JOIN BY CODE */}
         <form onSubmit={handleJoinRoom} className="space-y-2.5 pt-1">
-          <label htmlFor="header-watch-party-code" className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
+          <label htmlFor="header-watch-party-code" className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--theme-text-muted)]">
             Tham gia phòng bằng mã
           </label>
           <div className="flex items-center gap-2">
@@ -223,14 +226,14 @@ function WatchPartyMenu() {
               onChange={(event) => setCodeInput(event.target.value)}
               placeholder="VD: AB12CD hoặc dán link…"
               autoComplete="off"
-              className="min-h-[44px] flex-1 min-w-0 rounded-full border border-white/18 bg-white/[0.08] px-4 text-[16px] sm:text-sm font-mono uppercase tracking-[0.18em] text-white placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-white/40 focus:border-white/40 focus:outline-none"
+              className="min-h-[44px] flex-1 min-w-0 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.07] px-4 text-[16px] sm:text-sm font-mono uppercase tracking-[0.18em] text-[var(--theme-text)] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--theme-text-muted)]/75 transition-[border-color,box-shadow] focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 focus:outline-none"
             />
             <GlassButton
               type="submit"
               size="md"
               material="tinted"
               disabled={normalizedCode.length !== 6}
-              className="min-h-[44px] bg-white text-black shrink-0"
+              className="min-h-[44px] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] hover:bg-[var(--theme-accent-hover)] shrink-0"
               icon={<ArrowRight className="size-4" />}
             >
               Vào
@@ -238,11 +241,11 @@ function WatchPartyMenu() {
           </div>
         </form>
 
-        <div className="h-px bg-white/10" aria-hidden="true" />
+        <div className="h-px bg-[var(--theme-border)]" aria-hidden="true" />
 
         {/* CREATE ROOM */}
         <div className="space-y-2.5">
-          <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--theme-text-muted)]">
             Tạo phòng mới
           </span>
 
@@ -256,29 +259,29 @@ function WatchPartyMenu() {
               errorLabel="Thử tạo lại"
               resetAfter={1600}
               onAction={handleCreateFromCurrentMovie}
-              className="w-full bg-white text-black"
+              className="w-full"
             >
               Tạo phòng cho phim đang mở
             </GlassActionButton>
           )}
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-white/45" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
             <input
               type="text"
               value={movieQuery}
               onChange={handleMovieQueryChange}
               placeholder={activeMovieSlug ? 'Hoặc tìm phim khác để mở phòng…' : 'Tìm tên phim để tạo phòng ngay…'}
               aria-label="Tìm phim tạo phòng xem chung"
-              className="min-h-[44px] w-full rounded-2xl border border-white/15 bg-white/[0.06] pl-10 pr-9 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:border-white/35 focus:outline-none"
+              className="min-h-[44px] w-full rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.06] pl-10 pr-9 text-[16px] sm:text-sm text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)]/75 transition-[border-color,box-shadow] focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 focus:outline-none"
             />
             {isSearchingMovies && (
-              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 animate-spin text-white/60" aria-hidden="true" />
+              <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 size-4 animate-spin text-[var(--theme-text-muted)]" aria-hidden="true" />
             )}
           </div>
 
           {movieResults.length > 0 && (
-            <div className="max-h-52 overflow-y-auto overscroll-contain space-y-1.5 rounded-2xl border border-white/10 bg-black/35 p-1.5">
+            <div className="max-h-52 overflow-y-auto overscroll-contain space-y-1.5 rounded-[var(--theme-radius-card)] border border-[var(--theme-border)] bg-black/35 p-1.5">
               {movieResults.map((item) => {
                 const isItemCreating = isCreating && creatingSlug === item.slug;
                 return (
@@ -291,7 +294,7 @@ function WatchPartyMenu() {
                       movieName: item.name || item.slug,
                       provider: 'auto',
                     })}
-                    className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+                    className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-focus-ring)] disabled:opacity-50 cursor-pointer"
                   >
                     {item.thumb_url || item.poster_url ? (
                       <Image
@@ -304,16 +307,16 @@ function WatchPartyMenu() {
                       />
                     ) : (
                       <div className="flex h-11 w-8 items-center justify-center rounded-lg bg-white/10 shrink-0">
-                        <Film className="size-4 text-white/60" aria-hidden="true" />
+                        <Film className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{item.name}</p>
-                      <p className="truncate text-[11px] text-white/55">
+                      <p className="truncate text-sm font-medium text-[var(--theme-text)]">{item.name}</p>
+                      <p className="truncate text-[11px] text-[var(--theme-text-muted)]">
                         {[item.year, item.episode_current].filter(Boolean).join(' · ') || 'Sẵn sàng xem chung'}
                       </p>
                     </div>
-                    <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-white">
+                    <span className="shrink-0 inline-flex items-center gap-1 rounded-[var(--theme-radius-control)] bg-white/12 px-2.5 py-1 text-[11px] font-semibold text-white">
                       {isItemCreating ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
                       Tạo
                     </span>
@@ -324,7 +327,7 @@ function WatchPartyMenu() {
           )}
 
           {movieQuery.trim().length >= 2 && !isSearchingMovies && movieResults.length === 0 && (
-            <p className="px-1 text-xs text-white/55">Không tìm thấy phim phù hợp. Thử từ khóa ngắn hơn nhé.</p>
+            <p className="px-1 text-xs text-[var(--theme-text-muted)]">Không tìm thấy phim phù hợp. Thử từ khóa ngắn hơn nhé.</p>
           )}
         </div>
       </GlassDialogContent>

@@ -251,7 +251,7 @@ export function GlassInput({
       ref={host}
       data-glass-host=""
       style={{ height: s.h, paddingLeft: s.pad, paddingRight: s.pad }}
-      className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
+      className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full transition-shadow focus-within:ring-2 focus-within:ring-[var(--theme-focus-ring)]/55 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
     >
       {/* The glass layer must be the host's first child. Still under the pointer, as a field is. */}
       <GlassLayer material={material} tint={tint} blur={blur} swell={false} droplet={clearable ? (out ? 'apart' : 'merged') : 'none'} optics={glass} />
@@ -287,7 +287,7 @@ export function GlassInput({
             style={{ width: s.h, height: s.h }}
             // The glass draws the droplet at the host's outer end; the button sits inside its border,
             // so it is moved out by the clear look's 1px border to keep the cross at the droplet's centre.
-            className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`}
+            className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-focus-ring)] ${out ? '' : 'pointer-events-none'}`}
           >
             <span
               aria-hidden

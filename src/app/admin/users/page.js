@@ -355,21 +355,21 @@ function AdminUsersContent() {
   const paginatedUsers = users;
 
   return (
-    <div className="space-y-6 font-sans text-zinc-200 select-none pb-12 lg:pb-0">
+    <div className="space-y-6 text-[var(--theme-text)] pb-12 lg:pb-0">
       
       {/* HEADER */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.04] pb-5">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-1.5 h-6 bg-neutral-700  rounded-full" />
+          <div className="section-heading-accent w-1.5 h-6 rounded-full" />
           <div>
-            <h1 className="text-xl font-semibold text-white uppercase tracking-wider">Hệ thống thành viên</h1>
-            <p className="text-[10px] text-zinc-500 mt-0.5 tracking-[0.1em] uppercase font-semibold">Giám sát tiến trình xem phim, trạng thái luồng trực tuyến và tài khoản rạp.</p>
+            <h1 className="text-xl font-semibold text-[var(--theme-text)] uppercase tracking-wider">Hệ thống thành viên</h1>
+            <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5 tracking-[0.08em] uppercase font-semibold">Giám sát tiến trình xem phim, trạng thái luồng trực tuyến và tài khoản rạp.</p>
           </div>
         </div>
         <GlassButton
           size="md"
           material="tinted"
-          className="bg-white text-black"
+          className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]"
           onClick={() => setShowAddForm(!showAddForm)}
         >
           {showAddForm ? 'Hủy bỏ' : '+ Thêm tài khoản'}
@@ -379,9 +379,9 @@ function AdminUsersContent() {
       {/* FORM THÊM TÀI KHOẢN MỚI */}
       {showAddForm && (
         <div className="overflow-hidden animate-in fade-in duration-200">
-            <form onSubmit={handleAddUser} className="bg-white/[0.02] border border-white/[0.05] p-5 rounded-xl max-w-2xl flex flex-col sm:flex-row gap-3 items-end">
+            <form onSubmit={handleAddUser} className="cinema-panel p-5 rounded-[var(--theme-radius-card)] max-w-2xl flex flex-col sm:flex-row gap-3 items-end">
               <div className="flex-1 space-y-1.5 w-full">
-                <label className="text-[9px] font-semibold text-zinc-500 uppercase tracking-widest ml-1">Tên thành viên</label>
+                <label className="text-[10px] font-semibold text-[var(--theme-text-muted)] uppercase tracking-widest ml-1">Tên thành viên</label>
                 <GlassInput
                   size="md"
                   type="text"
@@ -605,26 +605,26 @@ function AdminUsersContent() {
         </div>
 
         {/* KHỐI BÊN PHẢI: BẢNG GIÁM SÁT CHI TIẾT TỪNG THÀNH VIÊN */}
-        <div className="bg-[#0c0c0f] border border-white/[0.04] rounded-2xl p-5 shadow-2xl space-y-5 min-h-[350px]">
+        <div className="cinema-panel rounded-[var(--theme-radius-card)] p-5 space-y-5 min-h-[350px]">
           {selectedUser ? (
-            <div className="space-y-5 animate-fade-in">
-              <div className="border-b border-white/[0.04] pb-4 flex justify-between items-center">
+            <div className="space-y-5 animate-in fade-in duration-200">
+              <div className="border-b border-[var(--theme-border)] pb-4 flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <div className={`w-9 h-9 rounded-full border flex items-center justify-center font-bold text-sm flex-shrink-0 ${
                     selectedUser.isOnline 
-                      ? 'border-green-500/30 bg-green-950/20 text-green-400' 
-                      : 'border-white/[0.05] bg-zinc-900 text-zinc-400'
+                      ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' 
+                      : 'border-[var(--theme-border)] bg-white/10 text-[var(--theme-text)]'
                   }`}>
                     {selectedUser.name?.charAt(0).toUpperCase() || 'U'}
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <h3 className="text-xs font-semibold text-white tracking-wide uppercase truncate">{selectedUser.name}</h3>
-                    <p className="text-[11px] text-zinc-500 select-text truncate mt-0.5">{selectedUser.email}</p>
+                    <h3 className="text-xs font-semibold text-[var(--theme-text)] tracking-wide uppercase truncate">{selectedUser.name}</h3>
+                    <p className="text-[11px] text-[var(--theme-text-muted)] select-text truncate mt-0.5">{selectedUser.email}</p>
                   </div>
                 </div>
                 {selectedUser.isOnline && (
-                  <span className="text-[8px] font-semibold uppercase tracking-wider bg-green-500/10 border border-green-500/20 text-green-400 px-1.5 py-0.5 rounded flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 px-2 py-0.5 rounded-[var(--theme-radius-badge)] flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     LIVE
                   </span>
                 )}
@@ -632,8 +632,8 @@ function AdminUsersContent() {
 
               {/* Trạng thái hoạt động */}
               <div className="space-y-2">
-                <h4 className="text-[9px] font-semibold text-zinc-600 uppercase tracking-widest pl-0.5">Trạng thái kết nối</h4>
-                <p className="text-[11px] text-zinc-400 pl-0.5">
+                <h4 className="text-[10px] font-semibold text-[var(--theme-text-muted)] uppercase tracking-widest pl-0.5">Trạng thái kết nối</h4>
+                <p className="text-xs text-[var(--theme-text)]/85 pl-0.5">
                   {selectedUser.isOnline
                     ? 'Đang trực tuyến trên hệ thống.'
                     : selectedUser.lastSeenAt

@@ -262,24 +262,25 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="w-full space-y-8 pb-12 lg:pb-0 font-sans text-zinc-200">
+    <div className="w-full space-y-8 pb-12 lg:pb-0 text-[var(--theme-text)]">
       
       {/* HEADER TỔNG QUAN */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-5 animate-in fade-in duration-300">
         <div className="flex items-center gap-4">
-          <div className="w-1.5 h-6 bg-neutral-700  rounded-full" />
+          <div className="section-heading-accent w-1.5 h-6 rounded-full" />
           <div>
-            <h1 className="text-xl font-semibold uppercase tracking-wider text-white">
+            <h1 className="text-xl font-semibold uppercase tracking-wider text-[var(--theme-text)]">
               Bảng điều khiển hệ thống
             </h1>
-            <p className="text-zinc-500 text-[10px] font-semibold uppercase tracking-[0.2em] mt-0.5">
+            <p className="text-[var(--theme-text-muted)] text-[11px] font-semibold uppercase tracking-[0.2em] mt-0.5">
               UynCinema Administration Center
             </p>
           </div>
         </div>
         <button 
+          type="button"
           onClick={() => { setLoading(true); fetchDashboardData(); }}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.06] hover:border-white/[0.1] text-zinc-400 hover:text-white transition-all duration-300"
+          className="glass-btn-surface flex cursor-pointer items-center gap-2 px-3.5 py-2 rounded-[var(--theme-radius-control)] text-[11px] font-semibold uppercase tracking-wider border border-[var(--theme-border)] text-[var(--theme-text)] outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] transition-all duration-200"
         >
           🔄 Làm mới dữ liệu
         </button>
@@ -288,7 +289,7 @@ export default function AdminDashboard() {
       {loading && historyList.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-28 bg-white/[0.01] border border-white/[0.03] rounded-2xl animate-pulse" />
+            <div key={i} className="cinema-panel h-28 rounded-[var(--theme-radius-card)] animate-pulse" />
           ))}
         </div>
       ) : (
@@ -296,46 +297,45 @@ export default function AdminDashboard() {
           {/* STATS TIỆN ÍCH */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-in fade-in duration-300">
             {[
-              { label: 'Thành viên rạp', value: totalUsers, icon: '👥', color: 'text-neutral-300', bg: 'bg-neutral-800/10' },
-              { label: 'Đang hoạt động', value: onlineUsers, icon: '🟢', color: 'text-green-500', bg: 'bg-green-500/10', sub: 'Cập nhật mỗi 15 giây' },
-              { label: 'Tổng lượt chiếu', value: totalViews, icon: '🎬', color: 'text-neutral-300', bg: 'bg-neutral-700/10' },
-              { label: 'Trạng thái DB', value: 'ONLINE', icon: '⚡', color: 'text-neutral-300', bg: 'bg-neutral-800/10', sub: 'ForUynDB kết nối ổn định' },
+              { label: 'Thành viên rạp', value: totalUsers, icon: '👥', color: 'text-[var(--theme-text)]', bg: 'bg-white/10' },
+              { label: 'Đang hoạt động', value: onlineUsers, icon: '🟢', color: 'text-emerald-400', bg: 'bg-emerald-500/15', sub: 'Cập nhật mỗi 15 giây' },
+              { label: 'Tổng lượt chiếu', value: totalViews, icon: '🎬', color: 'text-[var(--theme-text)]', bg: 'bg-white/10' },
+              { label: 'Trạng thái DB', value: 'ONLINE', icon: '⚡', color: 'text-[var(--theme-text)]', bg: 'bg-white/10', sub: 'ForUynDB kết nối ổn định' },
             ].map((stat, i) => (
               <div
                 key={i}
-                className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/60 p-4 sm:p-5 relative overflow-hidden group hover:border-white/[0.08] transition-all duration-300 "
+                className="cinema-panel rounded-[var(--theme-radius-card)] p-4 sm:p-5 relative overflow-hidden group transition-colors duration-200"
               >
                 <div className="flex justify-between items-start">
-                  <p className="text-zinc-500 text-[9px] uppercase tracking-[0.18em] font-semibold">{stat.label}</p>
+                  <p className="text-[var(--theme-text-muted)] text-[10px] uppercase tracking-[0.16em] font-semibold">{stat.label}</p>
                   <span className={`text-base p-1.5 rounded-lg ${stat.bg} ${stat.color}`}>{stat.icon}</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold mt-2 text-white tracking-tight">{stat.value}</h2>
+                <h2 className="text-2xl sm:text-3xl font-semibold mt-2 text-[var(--theme-text)] tracking-tight">{stat.value}</h2>
                 {stat.sub ? (
-                  <p className="text-zinc-500 text-[10px] font-semibold mt-1.5 flex items-center gap-1.5">
-                    <span className="w-1 h-1 rounded-full bg-zinc-500 animate-ping" />
+                  <p className="text-[var(--theme-text-muted)] text-[11px] font-medium mt-1.5 flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                     {stat.sub}
                   </p>
                 ) : (
-                  <p className="text-zinc-600 text-[10px] font-bold mt-1.5 uppercase tracking-wide">Hệ thống an toàn</p>
+                  <p className="text-[var(--theme-text-muted)] text-[10px] font-semibold mt-1.5 uppercase tracking-wide">Hệ thống an toàn</p>
                 )}
-                <div className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-neutral-600/20 to-transparent transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
               </div>
             ))}
           </div>
 
           {/* CẤU HÌNH GIAO DIỆN MẶC ĐỊNH TOÀN HỆ THỐNG */}
-          <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/50 p-5 space-y-4 animate-in fade-in duration-300">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/[0.04]">
+          <div className="cinema-panel rounded-[var(--theme-radius-card)] p-5 space-y-4 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--theme-border)]">
               <div>
-                <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-xs font-semibold text-[var(--theme-text)] uppercase tracking-wider flex items-center gap-2">
                   🎨 Giao diện mặc định (Default Theme)
                 </h3>
-                <p className="text-[10px] text-zinc-500 mt-0.5">
+                <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5">
                   Áp dụng cho khách mới và người dùng chưa tự chọn giao diện riêng (có cache &amp; revalidate).
                 </p>
               </div>
               {siteThemeMeta.updatedAt && (
-                <span className="text-[10px] font-mono text-zinc-500">
+                <span className="text-[11px] font-mono text-[var(--theme-text-muted)]">
                   Cập nhật {getRelativeTime(siteThemeMeta.updatedAt)}
                   {siteThemeMeta.updatedBy ? ` · ${siteThemeMeta.updatedBy}` : ''}
                 </span>
@@ -516,45 +516,45 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* THÀNH VIÊN ĐANG ONLINE & CHIẾU PHIM */}
-            <div className="lg:col-span-2 rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
-              <div className="flex justify-between items-center pb-3 border-b border-white/[0.04]">
+            <div className="cinema-panel lg:col-span-2 rounded-[var(--theme-radius-card)] p-5 space-y-4 animate-in fade-in duration-300">
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--theme-border)]">
                 <div>
-                  <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse " />
+                  <h3 className="text-xs font-semibold text-[var(--theme-text)] uppercase tracking-wider flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     Đang xem trực tuyến ({onlineUsers})
                   </h3>
-                  <p className="text-[10px] text-zinc-500 mt-0.5">Những người đang túc trực tại rạp chiếu phim.</p>
+                  <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5">Những người đang túc trực tại rạp chiếu phim.</p>
                 </div>
-                <Link href="/admin/users" className="text-[10px] font-semibold uppercase text-neutral-300 hover:text-neutral-300 transition-colors">
+                <Link href="/admin/users" className="text-[11px] font-semibold uppercase text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] transition-colors">
                   Quản lý →
                 </Link>
               </div>
 
               {users.filter(u => u.isOnline).length === 0 ? (
-                <div className="py-16 text-center border border-dashed border-white/[0.02] rounded-xl flex flex-col items-center justify-center opacity-40">
+                <div className="py-16 text-center border border-dashed border-[var(--theme-border)] rounded-[var(--theme-radius-btn)] flex flex-col items-center justify-center">
                   <span className="text-2xl mb-2">😴</span>
-                  <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">Không có ai online</p>
-                  <p className="text-[10px] text-zinc-600 mt-1">Mọi người hiện tại đều đã rời rạp.</p>
+                  <p className="text-xs font-bold text-[var(--theme-text-muted)] uppercase tracking-widest">Không có ai online</p>
+                  <p className="text-[11px] text-[var(--theme-text-muted)]/80 mt-1">Mọi người hiện tại đều đã rời rạp.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {users.filter(u => u.isOnline).map((user) => (
                     <div 
                       key={user.id}
-                      className="p-3.5 rounded-xl border border-white/[0.04] bg-[#09090b]/80 flex flex-col justify-between hover:border-neutral-600/20 hover:bg-neutral-700/[0.01] transition-all duration-300 relative group"
+                      className="p-3.5 rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] bg-white/[0.04] flex flex-col justify-between hover:border-[var(--theme-border-strong)] transition-colors duration-200 relative group"
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.06] flex items-center justify-center text-xs font-semibold text-zinc-400 group-hover:bg-neutral-700/10 group-hover:text-neutral-300 transition-colors">
+                        <div className="w-8 h-8 rounded-full bg-white/10 border border-[var(--theme-border)] flex items-center justify-center text-xs font-semibold text-[var(--theme-text)]">
                           {user.name?.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-xs text-zinc-200 group-hover:text-neutral-300 transition-colors truncate">{user.name}</p>
-                          <p className="text-[9px] text-zinc-600 truncate">{user.email}</p>
+                          <p className="font-bold text-xs text-[var(--theme-text)] truncate">{user.name}</p>
+                          <p className="text-[11px] text-[var(--theme-text-muted)] truncate">{user.email}</p>
                         </div>
                       </div>
 
-                      <div className="mt-3 bg-white/[0.01] border border-white/[0.03] rounded-lg p-2 text-center">
-                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
+                      <div className="mt-3 bg-white/[0.04] border border-[var(--theme-border)] rounded-lg p-2 text-center">
+                        <p className="text-[10px] font-bold text-[var(--theme-text-muted)] uppercase tracking-wider">
                           Hoạt động {getRelativeTime(user.lastSeenAt)}
                         </p>
                       </div>
@@ -568,57 +568,54 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               
               {/* PHÍM TẮT TÁC VỤ */}
-              <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
-                <h3 className="text-xs font-semibold text-white uppercase tracking-wider pb-3 border-b border-white/[0.04]">
+              <div className="cinema-panel rounded-[var(--theme-radius-card)] p-5 space-y-4 animate-in fade-in duration-300">
+                <h3 className="text-xs font-semibold text-[var(--theme-text)] uppercase tracking-wider pb-3 border-b border-[var(--theme-border)]">
                   Tác vụ nhanh
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
-                  <Link href="/admin/users?add=true" className="p-3 bg-white/[0.01] hover:bg-white/[0.03] border border-white/[0.04] hover:border-white/[0.08] rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
+                  <Link href="/admin/users?add=true" className="p-3 bg-white/[0.04] hover:bg-white/10 border border-[var(--theme-border)] rounded-[var(--theme-radius-btn)] flex flex-col items-center justify-center text-center transition-all group active:scale-95">
                     <span className="text-lg mb-1 group-hover:scale-110 transition-transform">➕</span>
-                    <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-400 group-hover:text-white">Thêm TV</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] group-hover:text-[var(--theme-text)]">Thêm TV</span>
                   </Link>
-                  <Link href="/admin/history" className="p-3 bg-white/[0.01] hover:bg-white/[0.03] border border-white/[0.04] hover:border-white/[0.08] rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
+                  <Link href="/admin/history" className="p-3 bg-white/[0.04] hover:bg-white/10 border border-[var(--theme-border)] rounded-[var(--theme-radius-btn)] flex flex-col items-center justify-center text-center transition-all group active:scale-95">
                     <span className="text-lg mb-1 group-hover:scale-110 transition-transform">👁️</span>
-                    <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-400 group-hover:text-white">Giám sát</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] group-hover:text-[var(--theme-text)]">Giám sát</span>
                   </Link>
-                  <Link href="/admin/users" className="p-3 bg-white/[0.01] hover:bg-white/[0.03] border border-white/[0.04] hover:border-white/[0.08] rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
+                  <Link href="/admin/users" className="p-3 bg-white/[0.04] hover:bg-white/10 border border-[var(--theme-border)] rounded-[var(--theme-radius-btn)] flex flex-col items-center justify-center text-center transition-all group active:scale-95">
                     <span className="text-lg mb-1 group-hover:scale-110 transition-transform">👥</span>
-                    <span className="text-[9px] font-semibold uppercase tracking-widest text-zinc-400 group-hover:text-white">Thành viên</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] group-hover:text-[var(--theme-text)]">Thành viên</span>
                   </Link>
-                  <Link href="/home" className="p-3 bg-neutral-700/10 hover:bg-neutral-700/20 border border-neutral-600/10 hover:border-neutral-600/20 rounded-xl flex flex-col items-center justify-center text-center transition-all group active:scale-95">
+                  <Link href="/home" className="p-3 bg-white/[0.08] hover:bg-white/14 border border-[var(--theme-border-strong)] rounded-[var(--theme-radius-btn)] flex flex-col items-center justify-center text-center transition-all group active:scale-95">
                     <span className="text-lg mb-1 group-hover:scale-110 transition-transform">🚪</span>
-                    <span className="text-[9px] font-semibold uppercase tracking-widest text-neutral-300 group-hover:text-neutral-300">Vào Rạp</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text)]">Vào Rạp</span>
                   </Link>
                 </div>
               </div>
 
               {/* TOP PHIM ĐƯỢC XEM NHIỀU */}
-              <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
-                <div className="flex justify-between items-center pb-3 border-b border-white/[0.04]">
-                  <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+              <div className="cinema-panel rounded-[var(--theme-radius-card)] p-5 space-y-4 animate-in fade-in duration-300">
+                <div className="flex justify-between items-center pb-3 border-b border-[var(--theme-border)]">
+                  <h3 className="text-xs font-semibold text-[var(--theme-text)] uppercase tracking-wider flex items-center gap-2">
                     🏆 Phim thịnh hành
                   </h3>
-                  <span className="text-[8px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">LOGS</span>
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-[var(--theme-radius-badge)] bg-white/10 text-[var(--theme-text-muted)]">LOGS</span>
                 </div>
 
                 {topMovies.length === 0 ? (
-                  <p className="text-[11px] text-zinc-600 italic text-center py-6">Chưa ghi nhận thống kê lượt xem.</p>
+                  <p className="text-xs text-[var(--theme-text-muted)] italic text-center py-6">Chưa ghi nhận thống kê lượt xem.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {topMovies.map((mv, idx) => (
-                      <div key={idx} className="flex justify-between items-center p-2 rounded-xl bg-white/[0.005] border border-white/[0.02] hover:bg-white/[0.01] transition-all">
+                      <div key={idx} className="flex justify-between items-center p-2 rounded-[var(--theme-radius-btn)] bg-white/[0.04] border border-[var(--theme-border)] hover:bg-white/[0.07] transition-colors">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-semibold ${
-                            idx === 0 ? 'bg-neutral-800/20 text-neutral-300' :
-                            idx === 1 ? 'bg-zinc-300/20 text-zinc-300' :
-                            idx === 2 ? 'bg-neutral-800/20 text-neutral-300' :
-                            'bg-zinc-800 text-zinc-500'
+                            idx < 3 ? 'bg-white/15 text-[var(--theme-text)]' : 'bg-white/[0.06] text-[var(--theme-text-muted)]'
                           }`}>
                             {idx + 1}
                           </span>
-                          <span className="text-zinc-300 font-bold text-[11px] truncate tracking-tight">{mv.name}</span>
+                          <span className="text-[var(--theme-text)] font-semibold text-xs truncate tracking-tight">{mv.name}</span>
                         </div>
-                        <span className="text-zinc-600 text-[10px] font-bold whitespace-nowrap bg-zinc-900 px-2 py-0.5 rounded-md border border-white/[0.03]">
+                        <span className="text-[var(--theme-text-muted)] text-[11px] font-semibold whitespace-nowrap bg-white/[0.06] px-2 py-0.5 rounded-md border border-[var(--theme-border)]">
                           {mv.count} lượt
                         </span>
                       </div>
@@ -630,40 +627,40 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* DÒNG HOẠT ĐỘNG HOẠT ĐỘNG RECENT LOGS */}
-          <div className="rounded-2xl border border-white/[0.04] bg-[#0c0c0e]/30 p-5 space-y-4 animate-in fade-in duration-300">
-            <div className="flex justify-between items-center pb-3 border-b border-white/[0.04]">
+          {/* DÒNG HOẠT ĐỘNG RECENT LOGS */}
+          <div className="cinema-panel rounded-[var(--theme-radius-card)] p-5 space-y-4 animate-in fade-in duration-300">
+            <div className="flex justify-between items-center pb-3 border-b border-[var(--theme-border)]">
               <div>
-                <h3 className="text-xs font-semibold text-white uppercase tracking-wider flex items-center gap-2">
+                <h3 className="text-xs font-semibold text-[var(--theme-text)] uppercase tracking-wider flex items-center gap-2">
                   🔔 Hoạt động chiếu phim gần đây
                 </h3>
-                <p className="text-[10px] text-zinc-500 mt-0.5">Thời gian thực các tác phẩm được các thành viên khởi chạy.</p>
+                <p className="text-[11px] text-[var(--theme-text-muted)] mt-0.5">Thời gian thực các tác phẩm được các thành viên khởi chạy.</p>
               </div>
-              <Link href="/admin/history" className="text-[10px] font-semibold uppercase text-neutral-300 hover:text-neutral-300 transition-colors">
+              <Link href="/admin/history" className="text-[11px] font-semibold uppercase text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] transition-colors">
                 Xem tất cả →
               </Link>
             </div>
 
             {recentActivities.length === 0 ? (
-              <div className="py-12 text-center opacity-40">
-                <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest">Không có hoạt động nào</p>
+              <div className="py-12 text-center">
+                <p className="text-xs font-bold text-[var(--theme-text-muted)] uppercase tracking-widest">Không có hoạt động nào</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {recentActivities.map((act, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl border border-white/[0.03] bg-[#0c0c0e]/60 flex items-start gap-3 hover:border-white/[0.06] hover:bg-white/[0.005] transition-all">
+                  <div key={idx} className="p-3.5 rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] bg-white/[0.04] flex items-start gap-3 hover:border-[var(--theme-border-strong)] transition-colors">
                     <span className="text-lg mt-0.5">👁️</span>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex justify-between items-start gap-2">
-                        <p className="text-[11px] font-bold text-zinc-300 truncate lowercase font-mono">{act.userEmail || 'Khách vãng lai'}</p>
-                        <span className="text-[9px] text-zinc-600 font-bold whitespace-nowrap bg-zinc-900 px-1.5 py-0.5 rounded border border-white/[0.02]">
+                        <p className="text-xs font-bold text-[var(--theme-text)] truncate lowercase font-mono">{act.userEmail || 'Khách vãng lai'}</p>
+                        <span className="text-[10px] text-[var(--theme-text-muted)] font-semibold whitespace-nowrap bg-white/[0.06] px-1.5 py-0.5 rounded border border-[var(--theme-border)]">
                           {getRelativeTime(act.updatedAt)}
                         </span>
                       </div>
-                      <p className="text-[11px] font-semibold text-neutral-300 tracking-tight truncate">{act.movie?.name}</p>
-                      <div className="flex justify-between items-center text-[10px] text-zinc-600">
+                      <p className="text-xs font-semibold text-[var(--theme-text)]/90 tracking-tight truncate">{act.movie?.name}</p>
+                      <div className="flex justify-between items-center text-[11px] text-[var(--theme-text-muted)]">
                         <span>Phòng chiếu số {idx + 1}</span>
-                        <span className="uppercase text-[9px] font-semibold tracking-wider bg-white/[0.02] px-1 py-0.2 rounded border border-white/[0.04] text-zinc-500">
+                        <span className="uppercase text-[10px] font-semibold tracking-wider bg-white/[0.06] px-1.5 py-0.5 rounded border border-[var(--theme-border)] text-[var(--theme-text)]/85">
                           {formatEpisodeLabel(act.movie?.episode)}
                         </span>
                       </div>

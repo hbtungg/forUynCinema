@@ -86,12 +86,12 @@ export default function UserProfileModal({ target, onClose }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+      className="glass-backdrop-motion fixed inset-0 z-[90] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
     >
-      <div className="relative w-full max-w-md">
+      <div className="glass-dialog-motion relative w-full max-w-md">
         <ProfileCardFrameOverlay cardThemeId={cardTheme.id} />
         <div
-          className={`relative w-full overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all ${cardTheme.cardClass}`}
+          className={`relative w-full overflow-hidden rounded-[var(--theme-radius-dialog)] border text-white transition-all ${cardTheme.cardClass}`}
         >
         {/* Ambient corner glows */}
         <div
@@ -108,7 +108,7 @@ export default function UserProfileModal({ target, onClose }) {
           type="button"
           aria-label="Đóng hồ sơ"
           onClick={onClose}
-          className="absolute right-3.5 top-3.5 z-30 inline-flex size-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/80 backdrop-blur-md hover:bg-black/70 hover:text-white transition cursor-pointer"
+          className="glass-btn-surface absolute right-3.5 top-3.5 z-30 inline-flex size-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/85 outline-none hover:bg-black/70 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] transition cursor-pointer"
         >
           <X className="size-4" />
         </button>
@@ -189,7 +189,7 @@ export default function UserProfileModal({ target, onClose }) {
               {/* XP Bar */}
               {!profile.levelInfo?.hidden && (
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] font-mono text-white/55">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-white/75">
                     <span>Tiến độ Cấp {profile.levelInfo?.level || 1}</span>
                     <span>{profile.levelInfo?.progressPct || 0}%</span>
                   </div>
@@ -205,7 +205,7 @@ export default function UserProfileModal({ target, onClose }) {
               {/* 4 Mini Stats */}
               <div className="grid grid-cols-2 gap-2.5">
                 <div className={`rounded-xl border p-3 ${cardTheme.statClass}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/75">
                     <Clock className="size-3.5 text-cyan-300" />
                     Giờ cày phim
                   </div>
@@ -216,7 +216,7 @@ export default function UserProfileModal({ target, onClose }) {
                   </p>
                 </div>
                 <div className={`rounded-xl border p-3 ${cardTheme.statClass}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/75">
                     <Flame className="size-3.5 text-orange-400" />
                     Chuỗi ngày
                   </div>
@@ -226,7 +226,7 @@ export default function UserProfileModal({ target, onClose }) {
                     ) : (
                       <>
                         {profile.stats?.currentStreak || 0} ngày
-                        <span className="ml-1 text-[10px] font-normal text-white/50">
+                        <span className="ml-1 text-[10px] font-normal text-white/70">
                           (Max {profile.stats?.longestStreak || 0})
                         </span>
                       </>
@@ -234,7 +234,7 @@ export default function UserProfileModal({ target, onClose }) {
                   </p>
                 </div>
                 <div className={`rounded-xl border p-3 ${cardTheme.statClass}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/75">
                     <Film className="size-3.5 text-fuchsia-300" />
                     Phim hoàn thành
                   </div>
@@ -243,7 +243,7 @@ export default function UserProfileModal({ target, onClose }) {
                   </p>
                 </div>
                 <div className={`rounded-xl border p-3 ${cardTheme.statClass}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/75">
                     <Trophy className="size-3.5 text-amber-300" />
                     Thành tựu
                   </div>
@@ -258,7 +258,7 @@ export default function UserProfileModal({ target, onClose }) {
               {/* Showcase Badges */}
               {showcaseTitleIds.length > 0 && (
                 <div className={`rounded-xl border p-3 space-y-2 ${cardTheme.statClass}`}>
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/55">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/75">
                     <Award className={`size-3.5 ${cardTheme.accentTextClass}`} aria-hidden="true" />
                     Tủ danh hiệu nổi bật
                   </div>
@@ -286,7 +286,7 @@ export default function UserProfileModal({ target, onClose }) {
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] uppercase tracking-wider text-white/50">
+                    <p className="text-[10px] uppercase tracking-wider text-white/70">
                       Đang xem gần đây
                       {profile.recentMovie.episode ? ` • ${profile.recentMovie.episode}` : ''}
                     </p>

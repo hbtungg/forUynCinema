@@ -362,14 +362,14 @@ export default function LeaderboardPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm thành viên trên bảng…"
               aria-label="Tìm thành viên trên bảng xếp hạng"
-              className="h-11 w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/65 pl-9 pr-9 text-xs text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] focus:border-[var(--theme-accent)] focus:outline-none"
+              className="h-11 w-full rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/65 pl-9 pr-9 text-xs text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] transition-[border-color,box-shadow] focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="Xóa từ khóa tìm kiếm"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-[var(--theme-text-muted)] hover:bg-[var(--theme-surface-hover)] hover:text-[var(--theme-text)] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none hover:bg-[var(--theme-surface-hover)] hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
               >
                 <X className="size-3.5" />
               </button>

@@ -81,7 +81,7 @@ function RelatedMovies({ initialMovies, allCategories, currentId = '', isSidebar
       return (
         <div className="space-y-3 px-1.5 py-1">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex items-center gap-3 w-full h-14 bg-zinc-900/30 rounded-xl animate-pulse border border-white/5" />
+            <div key={i} className="flex items-center gap-3 w-full h-14 bg-white/[0.04] rounded-[var(--theme-radius-btn)] animate-pulse border border-[var(--theme-border)]" />
           ))}
         </div>
       );
@@ -94,30 +94,30 @@ function RelatedMovies({ initialMovies, allCategories, currentId = '', isSidebar
             key={item.id || item.slug} 
             href={item.customHref}
             prefetch={false}
-            className="flex items-center gap-3 p-1.5 w-full rounded-xl hover:bg-white/[0.03] transition-all duration-300 border border-transparent hover:border-white/[0.02] group"
+            className="flex items-center gap-3 p-1.5 w-full rounded-[var(--theme-radius-btn)] hover:bg-white/[0.06] outline-none transition-colors duration-200 border border-transparent hover:border-[var(--theme-border)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group"
           >
-            <div className="w-11 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-zinc-900 border border-white/[0.04] relative">
+            <div className="w-11 h-14 flex-shrink-0 rounded-[var(--theme-radius-poster)] overflow-hidden bg-surface-container border border-[var(--theme-border)] relative">
               <MovieArtwork
                 movie={item}
                 decorative
                 sizes="44px"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                className="w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-300 [@media(hover:hover)]:group-hover:scale-105"
               />
               {item.quality && (
-                <span className="absolute bottom-0.5 right-0.5 text-[7px] font-semibold tracking-tight px-1 py-0.2 bg-black/60 rounded text-zinc-400 border border-white/5 scale-90 origin-bottom-right">
+                <span className="poster-tag absolute bottom-0.5 right-0.5 text-[9px] font-semibold tracking-tight px-1 py-0.5 leading-none">
                   {item.quality}
                 </span>
               )}
             </div>
 
             <div className="flex-1 min-w-0 pr-1">
-              <h4 className="text-[11px] font-bold text-zinc-300 truncate leading-tight group-hover:text-neutral-300 transition-colors uppercase tracking-wide">
+              <h4 className="text-xs font-semibold text-[var(--theme-text)] truncate leading-tight transition-colors">
                 {item.name}
               </h4>
-              <p className="text-[9px] text-zinc-600 font-medium tracking-normal mt-1 flex items-center gap-1.5">
+              <p className="text-[11px] text-[var(--theme-text-muted)] font-medium tracking-normal mt-1 flex items-center gap-1.5">
                 <span>{item.year || '2026'}</span>
-                {item.episode && <span className="text-zinc-700">·</span>}
-                {item.episode && <span className="text-neutral-300/80 font-bold">Tập {String(item.episode).replace(/^(tập|tập|tâp|tap|ep|episode)\s*/i, '').trim()}</span>}
+                {item.episode && <span className="opacity-60">·</span>}
+                {item.episode && <span className="text-[var(--theme-text)]/85 font-semibold">Tập {String(item.episode).replace(/^(tập|tập|tâp|tap|ep|episode)\s*/i, '').trim()}</span>}
               </p>
             </div>
           </Link>
@@ -128,10 +128,10 @@ function RelatedMovies({ initialMovies, allCategories, currentId = '', isSidebar
 
   // ─── 🚀 GIAO DIỆN Ô CARD DÀN NGANG TO ĐỒNG BỘ DƯỚI ĐÁY TRANG ───
   return (
-    <div className="mt-16 border-t border-zinc-900/30 pt-10 pb-16 w-full">
-      <div className="flex items-center gap-4 mb-8 px-1">
-        <div className="w-1.5 h-6 bg-neutral-700 rounded-full"></div>
-        <h2 className="text-base md:text-lg font-semibold uppercase tracking-widest text-zinc-400 italic">
+    <div className="mt-16 border-t border-[var(--theme-border)] pt-10 pb-16 w-full">
+      <div className="flex items-center gap-3 mb-8 px-1">
+        <div className="section-heading-accent w-1.5 h-6 rounded-full" />
+        <h2 className="text-base md:text-lg font-bold uppercase tracking-wider text-[var(--theme-text)]">
           CHẮC LÀ EM THÍCH
         </h2>
       </div>
@@ -139,13 +139,13 @@ function RelatedMovies({ initialMovies, allCategories, currentId = '', isSidebar
       {loading ? (
         <div className="grid gap-5 px-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="aspect-[2/3] bg-zinc-900/40 rounded-[2rem] animate-pulse border border-zinc-800"></div>
+            <div key={i} className="aspect-[2/3] bg-surface-container rounded-[var(--theme-radius-poster)] animate-pulse border border-[var(--theme-border)]" />
           ))}
         </div>
       ) : (
         <div className="grid gap-5 px-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {related.length > 0 && related.map((item) => (
-              <div key={item.id || item.slug} className="hover:translate-y-[-6px] transition-all duration-300">
+              <div key={item.id || item.slug} className="movie-card-cv">
                 <MovieCard movie={item} />
               </div>
           ))}

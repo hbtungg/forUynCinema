@@ -63,24 +63,24 @@ export function ThemeInput({
 
   const fieldStyle =
     theme === 'netflix'
-      ? 'bg-[#181818] border border-white/15 focus-within:border-[#e50914]'
-      : 'bg-white/10 border border-white/15 backdrop-blur-md focus-within:border-white/35';
+      ? 'bg-[var(--theme-surface)] border border-[var(--theme-border)] focus-within:border-[var(--theme-focus-ring)] focus-within:ring-1 focus-within:ring-[var(--theme-focus-ring)]/50'
+      : 'glass-btn-surface focus-within:ring-2 focus-within:ring-[var(--theme-focus-ring)]/55';
 
   const hasValue = typeof value === 'string' && value.length > 0;
 
   return (
     <InputGroup
-      className={`inline-flex w-full items-center rounded-[var(--theme-radius-control)] text-[var(--theme-text)] transition-colors ${SIZES[size] || SIZES.md} ${fieldStyle} ${className}`}
+      className={`inline-flex w-full items-center rounded-[var(--theme-radius-control)] text-[var(--theme-text)] transition-[border-color,box-shadow,background-color] ${SIZES[size] || SIZES.md} ${fieldStyle} ${className}`}
     >
-      {start && <span className="shrink-0 text-zinc-400">{start}</span>}
+      {start && <span className="shrink-0 text-[var(--theme-text-muted)]">{start}</span>}
       <Input
         value={value}
         onValueChange={onValueChange}
         onChange={onChange}
-        className="h-full min-w-0 flex-1 bg-transparent text-[var(--theme-text)] outline-none placeholder:text-zinc-500"
+        className="h-full min-w-0 flex-1 bg-transparent text-[var(--theme-text)] outline-none placeholder:text-[var(--theme-text-muted)]/75"
         {...rest}
       />
-      {end && <span className="shrink-0 text-zinc-400">{end}</span>}
+      {end && <span className="shrink-0 text-[var(--theme-text-muted)]">{end}</span>}
       {clearable && hasValue && (
         <button
           type="button"
@@ -91,7 +91,7 @@ export function ThemeInput({
               onChange({ target: { value: '' } });
             }
           }}
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+          className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

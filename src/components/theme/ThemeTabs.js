@@ -49,13 +49,13 @@ export function ThemeTabs({
   const vertical = orientation === 'vertical';
   const trackStyle =
     theme === 'netflix'
-      ? 'bg-[#222222] border border-white/10'
-      : 'bg-white/[0.08] border border-white/12';
+      ? 'bg-[var(--theme-surface-elevated)] border border-[var(--theme-border)]'
+      : 'glass-btn-surface';
 
   const activePillStyle =
     theme === 'netflix'
-      ? 'bg-[#e50914] text-white'
-      : 'bg-white text-black';
+      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+      : 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] shadow-[0_2px_10px_rgb(0_0_0/0.25)]';
 
   return (
     <SegmentedControl
@@ -76,7 +76,7 @@ export function ThemeTabs({
             value={o.value}
             aria-label={o['aria-label']}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-[var(--theme-radius-control)] font-semibold whitespace-nowrap transition-colors duration-150 outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] [&_svg]:shrink-0 ${SIZES[size] || SIZES.md} ${
-              selected ? activePillStyle : 'text-zinc-400 hover:text-white'
+              selected ? activePillStyle : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
             }`}
           >
             {o.icon}

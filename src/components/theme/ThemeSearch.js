@@ -134,15 +134,15 @@ export function ThemeSearch({
 
   const inputBoxStyle =
     theme === 'netflix'
-      ? 'border border-white/15 bg-[#181818] focus-within:border-[#e50914]'
-      : 'glass-btn-surface focus-within:border-white/35';
+      ? 'border border-[var(--theme-border)] bg-[var(--theme-surface)] focus-within:border-[var(--theme-focus-ring)] focus-within:ring-1 focus-within:ring-[var(--theme-focus-ring)]/50'
+      : 'glass-btn-surface focus-within:ring-2 focus-within:ring-[var(--theme-focus-ring)]/55';
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <div
-        className={`flex h-11 w-full items-center gap-2 rounded-[var(--theme-radius-control)] px-4 text-sm text-[var(--theme-text)] transition-colors ${inputBoxStyle}`}
+        className={`flex h-11 w-full items-center gap-2 rounded-[var(--theme-radius-control)] px-4 text-sm text-[var(--theme-text)] transition-[border-color,box-shadow,background-color] ${inputBoxStyle}`}
       >
-        <Search className="size-4 shrink-0 text-zinc-400" aria-hidden="true" />
+        <Search className="size-4 shrink-0 text-[var(--theme-text-muted)]" aria-hidden="true" />
         <input
           type="search"
           aria-label={label}
@@ -165,14 +165,14 @@ export function ThemeSearch({
               }
             }
           }}
-          className="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--theme-text)] outline-none placeholder:text-zinc-400"
+          className="h-full min-w-0 flex-1 bg-transparent text-sm text-[var(--theme-text)] outline-none placeholder:text-[var(--theme-text-muted)]/75"
         />
         {query && (
           <button
             type="button"
             aria-label="Xóa từ khóa"
             onClick={() => setQuery('')}
-            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>
@@ -180,18 +180,18 @@ export function ThemeSearch({
       </div>
 
       {open && (
-        <div className={`${theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface'} glass-menu-motion absolute right-0 top-[calc(100%+8px)] z-50 w-72 sm:w-80 rounded-[var(--theme-radius-card)] p-2 text-[var(--theme-text)]`}>
+        <div className={`${theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface'} glass-menu-motion absolute right-0 top-[calc(100%+8px)] z-50 w-72 sm:w-80 rounded-[var(--theme-radius-popover)] p-2 text-[var(--theme-text)]`}>
           {layers.length > 1 && (
-            <div className="mb-2 flex items-center gap-1 border-b border-white/10 pb-2">
+            <div className="mb-2 flex items-center gap-1 border-b border-[var(--theme-border)] pb-2">
               {layers.map((layer, idx) => (
                 <button
                   key={layer.value}
                   type="button"
                   onClick={() => setActiveLayerIdx(idx)}
-                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--theme-radius-btn)] px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--theme-radius-btn)] px-2.5 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                     idx === activeLayerIdx
                       ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
-                      : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                      : 'text-[var(--theme-text-muted)] hover:bg-white/10 hover:text-[var(--theme-text)]'
                   }`}
                 >
                   {layer.icon}
@@ -202,7 +202,7 @@ export function ThemeSearch({
           )}
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-6 text-xs text-zinc-400">
+            <div className="flex items-center justify-center gap-2 py-6 text-xs text-[var(--theme-text-muted)]">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               <span>Đang tìm...</span>
             </div>
@@ -216,11 +216,11 @@ export function ThemeSearch({
                       onAction?.(item, activeLayer);
                       setOpen(false);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left transition-colors hover:bg-white/10"
+                    className="flex w-full items-center gap-2.5 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-focus-ring)]"
                   >
                     <span
                       aria-hidden="true"
-                      className={`grid shrink-0 place-items-center overflow-hidden rounded-[var(--theme-radius-badge)] bg-white/[0.06] text-zinc-400 ${
+                      className={`grid shrink-0 place-items-center overflow-hidden rounded-[var(--theme-radius-badge)] bg-white/[0.06] text-[var(--theme-text-muted)] ${
                         item.icon ? 'h-10 w-7' : 'size-7'
                       }`}
                     >
@@ -241,7 +241,7 @@ export function ThemeSearch({
               ))}
             </ul>
           ) : (
-            <p className="py-5 text-center text-xs text-zinc-400">
+            <p className="py-5 text-center text-xs text-[var(--theme-text-muted)]">
               {typeof activeLayer?.search === 'function' && query.trim().length < 2
                 ? 'Nhập ít nhất 2 ký tự để tìm phim...'
                 : 'Không tìm thấy kết quả phù hợp.'}

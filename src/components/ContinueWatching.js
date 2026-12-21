@@ -188,11 +188,16 @@ export default function ContinueWatching() {
       />
       <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain snap-x snap-proximity [touch-action:pan-x_pan-y] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth px-1.5">
         <div className="flex gap-3 md:gap-5 pb-4 pt-1" style={{ width: 'max-content' }}>
-          {history.map((item) => {
+          {history
+            .filter((item, idx, arr) => {
+              const id = item?.canonicalKey || item?.slug;
+              return Boolean(id) && arr.findIndex((x) => (x?.canonicalKey || x?.slug) === id) === idx;
+            })
+            .map((item) => {
             const remainingMin = getRemainingMinutes(item);
             const episodeLabel = String(item.episode || '1').replace(/^(tập|tập|tâp|tap|ep|episode)\s*/i, '').trim();
             return (
-            <div key={item.slug} className="snap-start w-[min(72vw,240px)] md:w-[300px] flex-shrink-0 relative group/card animate-in fade-in duration-300">
+            <div key={item.canonicalKey || item.slug} className="snap-start w-[min(72vw,240px)] md:w-[300px] flex-shrink-0 relative group/card animate-in fade-in duration-300">
 
               {/* NÚT XÓA LỊCH SỬ TẦNG 4 / POSTER-CONTROL (KHÔNG WEBGL2, TOUCH >= 44px; desktop hiện khi hover/focus) */}
               <button

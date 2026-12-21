@@ -480,7 +480,7 @@ function WatchPartyChat({
           <button
             type="button"
             onClick={() => scrollToBottom('smooth')}
-            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/85 px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-black cursor-pointer"
+            className="glass-btn-surface absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-white/25 bg-black/85 px-3 py-1.5 text-xs font-semibold text-white shadow-lg outline-none hover:bg-black focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
           >
             <ArrowDown className="size-3.5" aria-hidden="true" />
             <span>{pendingUnread} tin mới</span>
@@ -505,7 +505,7 @@ function WatchPartyChat({
                 disabled={isSending}
                 onClick={() => onQuickReaction(emoji)}
                 aria-label={`Thả cảm xúc ${emoji}`}
-                className="flex h-9 min-w-[36px] flex-1 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-base transition-all hover:bg-white/14 hover:scale-105 active:scale-90 disabled:opacity-40 cursor-pointer"
+                className="flex h-9 min-w-[36px] flex-1 items-center justify-center rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] bg-white/[0.04] text-base outline-none transition-all hover:bg-white/14 hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] disabled:opacity-40 cursor-pointer"
               >
                 {emoji}
               </button>
@@ -534,13 +534,13 @@ function WatchPartyChat({
         )}
 
         <div className="flex items-center gap-2">
-          <div className="relative flex flex-1 min-w-0 items-center rounded-xl border border-white/15 bg-white/[0.06] focus-within:border-white/35 transition-colors">
+          <div className="relative flex flex-1 min-w-0 items-center rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.06] transition-[border-color,box-shadow] focus-within:border-[var(--theme-focus-ring)] focus-within:ring-2 focus-within:ring-[var(--theme-focus-ring)]/40">
             <button
               type="button"
               title="Đổi màu chữ Danmaku"
               aria-label="Mở bảng chọn màu chữ Danmaku"
               onClick={() => setShowDanmakuPanel((prev) => !prev)}
-              className="ml-2.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-white/30 transition-transform hover:scale-110 cursor-pointer"
+              className="ml-2.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-white/30 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
               style={{ backgroundColor: prefs.color }}
             />
             <input
@@ -553,7 +553,7 @@ function WatchPartyChat({
               }}
               placeholder="Nhập bình luận trôi…"
               aria-label="Nhập bình luận xem chung"
-              className="min-h-[44px] flex-1 min-w-0 bg-transparent px-2.5 text-[16px] sm:text-sm text-white placeholder:text-white/40 focus:outline-none"
+              className="min-h-[44px] flex-1 min-w-0 bg-transparent px-2.5 text-[16px] sm:text-sm text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)]/75 focus:outline-none"
               style={prefs.color !== '#ffffff' ? { color: prefs.color } : undefined}
             />
           </div>
@@ -563,11 +563,11 @@ function WatchPartyChat({
             material="tinted"
             disabled={isSending || trimmedLength === 0}
             aria-label="Gửi bình luận"
-            className="min-h-[44px] min-w-[44px] bg-white text-black shrink-0"
+            className="min-h-[44px] min-w-[44px] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] shrink-0"
             icon={<Send className="size-4" />}
           />
         </div>
-        <div className="flex items-center justify-between px-1 text-[10px] text-white/45">
+        <div className="flex items-center justify-between px-1 text-[11px] text-[var(--theme-text-muted)]">
           <span>Enter để gửi • Chấm màu để chỉnh Danmaku</span>
           <span className={remaining < 20 ? 'text-amber-300 tabular-nums' : 'tabular-nums'}>
             {draft.length}/200

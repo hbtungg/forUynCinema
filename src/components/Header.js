@@ -325,7 +325,6 @@ function Header() {
         className={`app-header fixed z-40 flex items-center ${
           isNetflix ? '' : 'pointer-events-none !px-0'
         }`}
-        style={{ fontFamily: "var(--font-main)" }}
       >
         {isNetflix && (
           <div
@@ -398,8 +397,10 @@ function Header() {
             <GlassDropdownMenuTrigger
               aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
               title="Thông báo"
-              className={`relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] !text-white transition-all ${
-                notifOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'
+              className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-all ${
+                isNetflix
+                  ? ''
+                  : `!rounded-full [--glass-tint:#ffffff] ${notifOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'}`
               }`}
             >
               <Bell
@@ -412,7 +413,7 @@ function Header() {
               {unreadCount > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-[0_2px_8px_rgba(244,63,94,0.55)] ring-2 ring-[#0e0f13]/85"
+                  className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-[0_2px_8px_rgba(244,63,94,0.55)] ring-2 ring-[var(--theme-bg)]/85"
                 >
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
@@ -421,7 +422,7 @@ function Header() {
                 !noelClaimedToday && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-[#0e0f13]/85"
+                    className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-[var(--theme-bg)]/85"
                   />
                 )
               )}
@@ -432,13 +433,13 @@ function Header() {
               className="w-[320px] sm:w-[360px] !p-0 overflow-hidden"
             >
               {/* Header bảng thông báo */}
-              <div className="flex items-center justify-between gap-2 border-b border-black/10 px-4 py-3 group-data-[glass-tone=dark]/glass:border-white/10">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--theme-border)] px-4 py-3 group-data-[glass-tone=light]/glass:border-black/10">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold tracking-[-0.01em] text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                  <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--theme-text)] group-data-[glass-tone=light]/glass:text-neutral-900">
                     Thông báo
                   </span>
                   {notifications.length > 0 && (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-black/10 px-1.5 text-[11px] font-semibold text-neutral-700 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-white/85">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white/12 px-1.5 text-[11px] font-semibold text-white/90 group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-700">
                       {notifications.length}
                     </span>
                   )}
@@ -447,7 +448,7 @@ function Header() {
                   <button
                     type="button"
                     onClick={handleClearAllNotifications}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-rose-500/12 hover:text-rose-500 group-data-[glass-tone=dark]/glass:text-white/60 group-data-[glass-tone=dark]/glass:hover:text-rose-300"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--theme-text-muted)] outline-none transition-colors hover:bg-rose-500/12 hover:text-rose-300 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group-data-[glass-tone=light]/glass:text-neutral-600 group-data-[glass-tone=light]/glass:hover:text-rose-600"
                   >
                     <Trash2 className="size-3" aria-hidden="true" />
                     Xóa tất cả
@@ -459,23 +460,23 @@ function Header() {
               <div className="max-h-[62dvh] space-y-2.5 overflow-y-auto p-3">
                 {/* Sự kiện Giáng Sinh */}
                 {noelEventEnabled && (
-                  <div className="rounded-2xl border border-rose-400/25 bg-gradient-to-br from-rose-500/14 via-white/[0.04] to-amber-400/10 p-3.5 space-y-2.5">
+                  <div className="rounded-[var(--theme-radius-btn)] border border-rose-400/25 bg-gradient-to-br from-rose-500/14 via-white/[0.04] to-amber-400/10 p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-rose-500/20 text-rose-300 group-data-[glass-tone=light]/glass:text-rose-600">
                           <Gift className="size-3.5" aria-hidden="true" />
                         </span>
-                        <span className="text-xs font-semibold text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                        <span className="text-xs font-semibold text-[var(--theme-text)] group-data-[glass-tone=light]/glass:text-neutral-900">
                           Sự kiện Giáng Sinh
                         </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 group-data-[glass-tone=dark]/glass:text-emerald-200">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 group-data-[glass-tone=light]/glass:text-emerald-700">
                         <Sparkles className="size-2.5" aria-hidden="true" />
                         x2 XP
                       </span>
                     </div>
                     {noelClaimedToday ? (
-                      <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-700 group-data-[glass-tone=dark]/glass:text-emerald-200">
+                      <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 group-data-[glass-tone=light]/glass:text-emerald-700">
                         <Check className="size-3.5" aria-hidden="true" />
                         Đã nhận quà Noel hôm nay
                       </div>
@@ -498,9 +499,9 @@ function Header() {
                 )}
 
                 {/* Lời nhắn ghim */}
-                <div className="rounded-2xl border border-black/8 bg-black/[0.04] p-3 group-data-[glass-tone=dark]/glass:border-white/10 group-data-[glass-tone=dark]/glass:bg-white/[0.04]">
+                <div className="rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] bg-white/[0.04] p-3 group-data-[glass-tone=light]/glass:border-black/8 group-data-[glass-tone=light]/glass:bg-black/[0.04]">
                   <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-black/8 text-neutral-700 group-data-[glass-tone=dark]/glass:bg-white/10 group-data-[glass-tone=dark]/glass:text-white/85">
+                    <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl bg-white/10 text-white/85 group-data-[glass-tone=light]/glass:bg-black/8 group-data-[glass-tone=light]/glass:text-neutral-700">
                       {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
                         <Heart className="size-3.5 fill-rose-500 text-rose-500 animate-pulse" aria-hidden="true" />
                       ) : (
@@ -508,15 +509,15 @@ function Header() {
                       )}
                     </span>
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-[11px] font-semibold tracking-wide text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/55">
+                      <p className="text-[11px] font-semibold tracking-wide text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600">
                         Anh Tùng có đôi lời
                       </p>
                       {session && (session.user?.email === 'thuuyen009900@gmail.com' || session.user?.email === 'hb.tungg@gmail.com') ? (
-                        <p className="text-[13px] font-semibold leading-snug text-neutral-900 group-data-[glass-tone=dark]/glass:text-white">
+                        <p className="text-[13px] font-semibold leading-snug text-[var(--theme-text)] group-data-[glass-tone=light]/glass:text-neutral-900">
                           vk ơi anh iu vk nhấttt
                         </p>
                       ) : (
-                        <p className="text-[13px] leading-snug text-neutral-700 group-data-[glass-tone=dark]/glass:text-white/85">
+                        <p className="text-[13px] leading-snug text-white/90 group-data-[glass-tone=light]/glass:text-neutral-700">
                           Chúc bạn xem phim vui vẻ trên Uynflix!
                         </p>
                       )}
@@ -530,14 +531,14 @@ function Header() {
                     {notifications.slice(0, 8).map((notif) => (
                       <div
                         key={notif.id}
-                        className="group/item relative rounded-2xl border border-black/8 bg-black/[0.03] p-3 pr-9 transition-colors hover:bg-black/[0.06] group-data-[glass-tone=dark]/glass:border-white/10 group-data-[glass-tone=dark]/glass:bg-white/[0.04] group-data-[glass-tone=dark]/glass:hover:bg-white/[0.07]"
+                        className="group/item relative rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] bg-white/[0.04] p-3 pr-9 transition-colors hover:bg-white/[0.07] group-data-[glass-tone=light]/glass:border-black/8 group-data-[glass-tone=light]/glass:bg-black/[0.03] group-data-[glass-tone=light]/glass:hover:bg-black/[0.06]"
                       >
                         <button
                           type="button"
                           aria-label="Xóa thông báo"
                           title="Xóa thông báo"
                           onClick={() => handleDeleteNotification(notif.id)}
-                          className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition-all hover:bg-black/10 hover:text-rose-500 focus-visible:opacity-100 md:opacity-0 md:group-hover/item:opacity-100 group-data-[glass-tone=dark]/glass:text-white/50 group-data-[glass-tone=dark]/glass:hover:bg-white/12 group-data-[glass-tone=dark]/glass:hover:text-rose-300"
+                          className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none transition-all hover:bg-white/12 hover:text-rose-300 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] md:opacity-0 md:group-hover/item:opacity-100 group-data-[glass-tone=light]/glass:text-neutral-500 group-data-[glass-tone=light]/glass:hover:bg-black/10 group-data-[glass-tone=light]/glass:hover:text-rose-500"
                         >
                           <X className="size-3.5" aria-hidden="true" />
                         </button>
@@ -547,11 +548,11 @@ function Header() {
                           </div>
                         )}
                         {notif.type === 'admin_broadcast' && (
-                          <span className="mb-1.5 inline-flex items-center rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-700 group-data-[glass-tone=dark]/glass:text-white/85">
+                          <span className="mb-1.5 inline-flex items-center rounded-full border border-[var(--theme-border)] bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/90 group-data-[glass-tone=light]/glass:border-black/15 group-data-[glass-tone=light]/glass:bg-black/8 group-data-[glass-tone=light]/glass:text-neutral-700">
                             Thông báo từ Admin
                           </span>
                         )}
-                        <p className="text-[13px] leading-relaxed whitespace-pre-line text-neutral-800 group-data-[glass-tone=dark]/glass:text-white/90">
+                        <p className="text-[13px] leading-relaxed whitespace-pre-line text-white/90 group-data-[glass-tone=light]/glass:text-neutral-800">
                           {notif.message}
                         </p>
                       </div>
@@ -559,10 +560,10 @@ function Header() {
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-5 text-center">
-                    <span className="mb-2 grid size-9 place-items-center rounded-full bg-black/6 text-neutral-400 group-data-[glass-tone=dark]/glass:bg-white/[0.06] group-data-[glass-tone=dark]/glass:text-white/40">
+                    <span className="mb-2 grid size-9 place-items-center rounded-full bg-white/[0.06] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:bg-black/6 group-data-[glass-tone=light]/glass:text-neutral-500">
                       <Bell className="size-4" aria-hidden="true" />
                     </span>
-                    <p className="text-xs font-medium text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/50">
+                    <p className="text-xs font-medium text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600">
                       Chưa có thông báo mới
                     </p>
                   </div>
@@ -576,7 +577,9 @@ function Header() {
             <GlassDropdownMenu tempo="quick">
               <GlassDropdownMenuTrigger
                 aria-label="Tài khoản"
-                className="relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] [&_svg.uyn-frame-svg]:size-[150%]"
+                className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center [&_svg.uyn-frame-svg]:size-[150%] ${
+                  isNetflix ? '' : '!rounded-full [--glass-tint:#ffffff] [--glass-cover:0.14]'
+                }`}
               >
                 <UserAvatar
                   name={session.user?.name || "U"}
@@ -595,8 +598,10 @@ function Header() {
               <GlassDropdownMenuTrigger
                 aria-label="Tài khoản — Đăng nhập hoặc Đăng ký"
                 title="Đăng nhập / Đăng ký"
-                className={`relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] !text-white transition-all ${
-                  authMenuOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'
+                className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-all ${
+                  isNetflix
+                    ? ''
+                    : `!rounded-full [--glass-tint:#ffffff] ${authMenuOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'}`
                 }`}
               >
                 <User
@@ -611,14 +616,14 @@ function Header() {
                 <Link
                   href="/login"
                   onClick={() => setAuthMenuOpen(false)}
-                  className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2.5 text-left transition-colors text-neutral-800 hover:bg-black/6 group-data-[glass-tone=dark]/glass:text-white group-data-[glass-tone=dark]/glass:hover:bg-white/10"
+                  className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2.5 text-left text-[var(--theme-text)] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/6"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-black/8 text-neutral-800 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-white">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white/12 text-[var(--theme-text)] group-data-[glass-tone=light]/glass:bg-black/8 group-data-[glass-tone=light]/glass:text-neutral-800">
                     <LogIn className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-semibold leading-tight">Đăng nhập</span>
-                    <span className="mt-0.5 block text-[11px] text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/55">
+                    <span className="mt-0.5 block text-[11px] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600">
                       Tiếp tục xem &amp; đồng bộ lịch sử
                     </span>
                   </span>
@@ -627,14 +632,14 @@ function Header() {
                 <Link
                   href="/register"
                   onClick={() => setAuthMenuOpen(false)}
-                  className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2.5 text-left transition-colors text-neutral-800 hover:bg-black/6 group-data-[glass-tone=dark]/glass:text-white group-data-[glass-tone=dark]/glass:hover:bg-white/10"
+                  className="flex w-full items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2.5 text-left text-[var(--theme-text)] outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group-data-[glass-tone=light]/glass:text-neutral-900 group-data-[glass-tone=light]/glass:hover:bg-black/6"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-black/8 text-neutral-800 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-white">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white/12 text-[var(--theme-text)] group-data-[glass-tone=light]/glass:bg-black/8 group-data-[glass-tone=light]/glass:text-neutral-800">
                     <UserPlus className="size-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-semibold leading-tight">Đăng ký</span>
-                    <span className="mt-0.5 block text-[11px] text-neutral-500 group-data-[glass-tone=dark]/glass:text-white/55">
+                    <span className="mt-0.5 block text-[11px] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600">
                       Tạo tài khoản miễn phí
                     </span>
                   </span>

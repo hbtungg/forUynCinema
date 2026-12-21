@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard';
 import SectionHeader from './SectionHeader';
@@ -57,6 +57,17 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry, vari
     };
   }, [movies?.length, updateScrollState]);
 
+  const uniqueMovies = useMemo(() => {
+    if (!Array.isArray(movies)) return movies;
+    const seen = new Set();
+    return movies.filter((movie) => {
+      const id = movie?.canonicalKey || movie?.slug;
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }, [movies]);
+
   const { canScrollLeft, canScrollRight } = scrollState;
 
   return (
@@ -103,8 +114,8 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry, vari
               canScrollLeft ? 'opacity-100' : 'opacity-0'
             }`}
           />
-          <ul ref={rail} className={railClass} aria-busy={movies === undefined}>
-            {movies ? movies.map((movie, idx) => (
+          <ul ref={rail} className={railClass} aria-busy={uniqueMovies === undefined}>
+            {uniqueMovies ? uniqueMovies.map((movie, idx) => (
               <li
                 key={movie.canonicalKey || movie.slug}
                 data-rank={isRanked ? idx + 1 : undefined}

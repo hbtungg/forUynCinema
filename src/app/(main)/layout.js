@@ -18,7 +18,7 @@ export default function MainLayout({ children }) {
   }, []);
 
   return (
-    <div data-rail-expanded={!sidebarCollapsed} className="app-shell relative min-h-dvh text-[#FAFAFA] font-sans antialiased bg-transparent selection:bg-[#e8e8e8]/30">
+    <div data-rail-expanded={!sidebarCollapsed} className="app-shell relative min-h-dvh text-[var(--theme-text)] antialiased bg-transparent">
       
       {/* 1. Thanh Header thắp sáng trọn vẹn kịch trần trên cùng (fixed h-[72px]) */}
       <Header />

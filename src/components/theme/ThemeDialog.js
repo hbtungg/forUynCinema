@@ -129,7 +129,7 @@ export function ThemeDialogContent({ children, className = '', dim = 0.65, tint,
         style={{ backgroundColor: `rgba(0, 0, 0, ${dim})` }}
       />
       <Content
-        className={`glass-dialog-motion ${panelStyle} fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--theme-radius-card)] p-6 text-[var(--theme-text)] outline-none ${className}`}
+        className={`glass-dialog-motion ${panelStyle} fixed left-1/2 top-1/2 z-50 w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[var(--theme-radius-dialog)] p-6 text-[var(--theme-text)] outline-none ${className}`}
         {...rest}
       >
         {children}
@@ -180,7 +180,7 @@ export function ThemeDialogClose({ variant = 'quiet', children, className = '', 
 
   return (
     <Close
-      className={`inline-flex h-10 cursor-pointer items-center justify-center rounded-[var(--theme-radius-control)] px-4 text-sm font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex h-10 cursor-pointer items-center justify-center rounded-[var(--theme-radius-control)] px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 ${styles} ${className}`}
       {...rest}
     >
       {children}

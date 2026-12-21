@@ -31,51 +31,48 @@ function WatchMetadata({ movie, genre, country }) {
   const metaParts = [genre, country].filter((v) => isMeaningful(v));
 
   return (
-    <section
-      className="detail-glass-panel rounded-2xl p-4 sm:p-5 md:p-6 space-y-4 font-sans"
-      style={{ fontFamily: 'var(--font-main)' }}
-    >
+    <section className="detail-glass-panel rounded-[var(--theme-radius-card)] p-4 sm:p-5 md:p-6 space-y-4">
       {/* ── METADATA COMPACT HEADER ── */}
-      <div className="space-y-2 border-b border-white/[0.08] pb-4">
-        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] font-medium text-white/80">
+      <div className="space-y-2 border-b border-[var(--theme-border)] pb-4">
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] font-medium text-white/85">
           {isMeaningful(movie.rating) && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-400/15 px-2 py-0.5 font-bold text-amber-300 border border-amber-400/25">
+            <span className="inline-flex items-center gap-1 rounded-[var(--theme-radius-badge)] bg-amber-400/15 px-2 py-0.5 font-bold text-amber-300 border border-amber-400/25">
               <Star className="size-3.5 fill-amber-300 text-amber-300" aria-hidden="true" />
               {movie.rating}
             </span>
           )}
           {isMeaningful(movie.year) && (
-            <span className="inline-flex items-center gap-1 text-white/80">
-              <CalendarDays className="size-3.5 text-white/50" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-white/85">
+              <CalendarDays className="size-3.5 text-[var(--theme-text-muted)]" aria-hidden="true" />
               {movie.year}
             </span>
           )}
           {isMeaningful(movie.time) && (
             <>
-              <span aria-hidden="true" className="text-white/30">•</span>
-              <span className="inline-flex items-center gap-1 text-white/80">
-                <Clock className="size-3.5 text-white/50" aria-hidden="true" />
+              <span aria-hidden="true" className="text-white/40">•</span>
+              <span className="inline-flex items-center gap-1 text-white/85">
+                <Clock className="size-3.5 text-[var(--theme-text-muted)]" aria-hidden="true" />
                 {movie.time}
               </span>
             </>
           )}
           {isMeaningful(movie.quality) && (
             <>
-              <span aria-hidden="true" className="text-white/30">•</span>
-              <span className="rounded-md bg-white/[0.08] border border-white/12 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white/90">
+              <span aria-hidden="true" className="text-white/40">•</span>
+              <span className="rounded-[var(--theme-radius-badge)] bg-white/[0.08] border border-[var(--theme-border)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white/90">
                 {movie.quality}
               </span>
             </>
           )}
           {isMeaningful(movie.language) && (
-            <span className="rounded-md bg-white/[0.08] border border-white/12 px-2 py-0.5 text-[11px] font-semibold text-white/85">
+            <span className="rounded-[var(--theme-radius-badge)] bg-white/[0.08] border border-[var(--theme-border)] px-2 py-0.5 text-[11px] font-semibold text-white/90">
               {movie.language}
             </span>
           )}
         </div>
 
         {(isMeaningful(originalName) || metaParts.length > 0) && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px] text-white/60">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px] text-[var(--theme-text-muted)]">
             {isMeaningful(originalName) && originalName !== movie.name && (
               <span className="font-medium text-white/72">{originalName}</span>
             )}

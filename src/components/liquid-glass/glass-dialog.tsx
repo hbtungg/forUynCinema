@@ -110,18 +110,18 @@ const MOTION =
  * the buttons 14 px, 48 px tall capsules 10 px apart, and corners of 14 + 24 = 38 px. An alert
  * is narrower than a dialog (20rem, a phone's alert), a dialog leaves room for a form (28rem).
  */
-const PANE_LAYOUT = 'flex-col gap-4 rounded-[38px] px-[22px] pt-[23px] pb-3.5'
+const PANE_LAYOUT = 'flex-col gap-4 rounded-[var(--theme-radius-dialog,26px)] px-[22px] pt-[23px] pb-3.5'
 const WIDTH = { dialog: 'w-[min(28rem,calc(100%-2rem))]', alert: 'w-[min(20rem,calc(100%-2rem))]' }
 /** The buttons inside the pane: capsules as tall as a finger needs. */
 const ACTION =
-  'inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 data-[pending]:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0'
+  'inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--theme-focus-ring)] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 data-[pending]:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0'
 /**
  * Apple's system colours (iOS 26): the main action in systemBlue, white words on it, and a
  * destructive answer in systemRed words on the soft button. Each has its dark-mode value.
  */
 const LOOK = {
   quiet: 'bg-current/10 hover:bg-current/15',
-  solid: 'bg-[#0088ff] text-white hover:brightness-95 group-data-[glass-tone=dark]/glass:bg-[#0091ff] group-data-[glass-tone=dark]/glass:hover:brightness-110',
+  solid: 'bg-neutral-900 text-white hover:bg-neutral-800 group-data-[glass-tone=dark]/glass:bg-[var(--theme-accent)] group-data-[glass-tone=dark]/glass:text-[var(--theme-on-accent)] group-data-[glass-tone=dark]/glass:hover:bg-[var(--theme-accent-hover)]',
   // The soft button's grey under red words (`current` would be red here): the pane's ink at 10%.
   destructive:
     'bg-neutral-900/10 text-[#ff383c] hover:bg-neutral-900/15 group-data-[glass-tone=dark]/glass:bg-white/10 group-data-[glass-tone=dark]/glass:text-[#ff4245] group-data-[glass-tone=dark]/glass:hover:bg-white/15',
@@ -212,7 +212,7 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
         {...rest}
       >
         {/* A deeper shadow than a card's, under it: the pane stands off the page. */}
-        <span aria-hidden className="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
+        <span aria-hidden className="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.42)]" />
         {children}
       </DialogContent>
     </>

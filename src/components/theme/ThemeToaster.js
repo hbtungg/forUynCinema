@@ -10,6 +10,7 @@ import {
   ToastTitle,
 } from '@ui-sdk/react/toast';
 import { X } from 'lucide-react';
+import { useTheme } from './ThemeProvider';
 import { useGlassActive } from './useGlassActive';
 
 const LazyGlassToaster = dynamic(
@@ -26,6 +27,7 @@ export function ThemeToaster({
   ...rest
 }) {
   const glassActive = useGlassActive();
+  const { theme } = useTheme();
 
   if (glassActive) {
     return (
@@ -40,6 +42,8 @@ export function ThemeToaster({
     );
   }
 
+  const toastSurface = theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface';
+
   return (
     <ToastRegion
       side={side}
@@ -51,7 +55,7 @@ export function ThemeToaster({
         <Toast
           key={toastData.id}
           toast={toastData}
-          className="cinema-panel flex items-start gap-3 rounded-[var(--theme-radius-card)] px-4 py-3 text-sm text-[var(--theme-text)]"
+          className={`${toastSurface} flex items-start gap-3 rounded-[var(--theme-radius-popover)] px-4 py-3 text-sm text-[var(--theme-text)]`}
         >
           <div className="min-w-0 flex-1">
             {toastData.title && (
@@ -72,7 +76,7 @@ export function ThemeToaster({
           </div>
           <ToastClose
             aria-label="Đóng thông báo"
-            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
           >
             <X className="size-3.5" aria-hidden="true" />
           </ToastClose>

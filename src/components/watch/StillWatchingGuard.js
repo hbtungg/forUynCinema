@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Play, Pause, MoonStar } from "lucide-react";
+import { useTheme } from "@/components/theme";
 
 /**
  * Netflix-style anti-AFK guard:
@@ -161,36 +162,40 @@ export function StillWatchingOverlay({
   onContinue,
   onDismiss,
 }) {
+  const { theme } = useTheme();
   if (!promptState) return null;
 
   const isEpisodeEnd = promptState.mode === "episode-end";
   const nextLabel = promptState.nextEpisodeLabel;
+  const isNetflix = theme === "netflix";
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className="glass-backdrop-motion pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="still-watching-title"
-        className="w-full max-w-[380px] rounded-2xl border border-white/15 bg-zinc-950/95 p-5 sm:p-6 text-white shadow-2xl"
+        className={`glass-dialog-motion w-full max-w-[380px] rounded-[var(--theme-radius-dialog)] p-5 sm:p-6 text-[var(--theme-text)] ${
+          isNetflix ? "cinema-panel" : "glass-popover-surface"
+        }`}
       >
         <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/[0.07] text-amber-300">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--theme-border)] bg-white/[0.07] text-amber-300">
             <MoonStar className="size-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 id="still-watching-title" className="text-base font-bold text-white">
+            <h2 id="still-watching-title" className="text-base font-bold text-[var(--theme-text)]">
               Bạn vẫn đang xem chứ?
             </h2>
             {movieName && (
-              <p className="mt-0.5 truncate text-xs text-white/60">
+              <p className="mt-0.5 truncate text-xs text-[var(--theme-text-muted)]">
                 {movieName}
               </p>
             )}
           </div>
         </div>
 
-        <p className="mt-3.5 text-xs sm:text-sm leading-relaxed text-white/75">
+        <p className="mt-3.5 text-xs sm:text-sm leading-relaxed text-[var(--theme-text)]/80">
           {isEpisodeEnd
             ? "Phim đã tự động chuyển nhiều tập liên tiếp mà không có thao tác nào. Xác nhận để tiếp tục xem và tính thời gian xem nhé."
             : "Phim đã phát liên tục khá lâu mà không có thao tác nào. Xác nhận để tiếp tục phát và tính thời gian xem nhé."}
@@ -201,7 +206,7 @@ export function StillWatchingOverlay({
             type="button"
             autoFocus
             onClick={onContinue}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-[var(--theme-radius-control)] bg-[var(--theme-accent)] px-4 py-2.5 text-xs sm:text-sm font-bold text-[var(--theme-on-accent)] outline-none transition-opacity hover:opacity-90 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 cursor-pointer"
           >
             <Play className="size-4 fill-current" aria-hidden="true" />
             <span>
@@ -211,7 +216,11 @@ export function StillWatchingOverlay({
           <button
             type="button"
             onClick={onDismiss}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white/90 transition-colors hover:bg-white/20 cursor-pointer"
+            className={`inline-flex items-center justify-center gap-1.5 rounded-[var(--theme-radius-control)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer ${
+              isNetflix
+                ? "border border-[var(--theme-border)] bg-white/10 hover:bg-white/20 active:scale-[0.97]"
+                : "glass-btn-surface"
+            }`}
           >
             <Pause className="size-3.5" aria-hidden="true" />
             <span>Tạm dừng</span>

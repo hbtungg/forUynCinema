@@ -11,12 +11,12 @@ const LazyGlassCard = dynamic(
 
 function getThemeCardStyle(theme, material) {
   if (theme === 'netflix') {
-    return 'bg-[#181818] border border-white/10 text-white shadow-[0_14px_36px_rgba(0,0,0,0.65)]';
+    return 'bg-[var(--theme-surface)] border border-[var(--theme-border)] text-[var(--theme-text)] shadow-[var(--theme-panel-shadow)]';
   }
-  // liquid-glass mobile / SSR lightweight fallback
+  // liquid-glass mobile / SSR lightweight fallback — unified dark frosted glass for both clear & tinted
   return material === 'tinted'
-    ? 'border border-white/12 text-white'
-    : 'mobile-liquid-glass text-white';
+    ? 'cinema-panel text-[var(--theme-text)]'
+    : 'mobile-liquid-glass text-[var(--theme-text)]';
 }
 
 export function ThemeCard({

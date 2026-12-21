@@ -108,7 +108,7 @@ export default function AuthShell({ children }) {
           blur={14}
           tint={0.52}
           className={`w-full max-w-[940px] overflow-hidden ${
-            isNetflix ? 'rounded-[var(--theme-radius-shell)]' : 'rounded-[28px]'
+            isNetflix ? 'rounded-[var(--theme-radius-shell)]' : 'rounded-[var(--theme-radius-dialog)]'
           }`}
         >
           <div className="relative z-10 grid grid-cols-1 lg:min-h-[680px] lg:grid-cols-[0.98fr_1.02fr]">
@@ -176,7 +176,7 @@ export default function AuthShell({ children }) {
                     value={activeMode}
                     onValueChange={handleModeChange}
                     options={TAB_OPTIONS}
-                    highlightClassName={isNetflix ? 'bg-[#e50914]' : 'bg-white/22'}
+                    highlightClassName={isNetflix ? 'bg-[var(--theme-accent)]' : 'bg-white/22'}
                     className="!grid w-full grid-cols-2 border border-white/15 bg-black/25"
                   />
                 </div>

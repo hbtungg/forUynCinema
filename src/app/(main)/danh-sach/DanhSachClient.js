@@ -149,23 +149,23 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
   };
 
   return (
-    <div data-glass-lite="" className="mx-auto w-full max-w-[1600px] flex flex-col items-center bg-transparent text-[#ffffff]">
-      {/* ── KHU VỰC HEADER TỐI GIẢN KÈM DROPDOWN PHẲNG MỊN VÀNG MOONLIGHT ── */}
-      <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-white/5 pb-8 relative">
+    <div data-glass-lite="" className="mx-auto w-full max-w-[1600px] flex flex-col items-center bg-transparent text-[var(--theme-text)]">
+      {/* ── KHU VỰC HEADER DANH MỤC ── */}
+      <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-[var(--theme-border)] pb-8 relative">
         <div className="space-y-4 text-left">
           <div className="space-y-1">
-            <p className="text-[#e8e8e8] font-bold uppercase tracking-[0.4em] text-[9px]">
+            <p className="text-[var(--theme-text-muted)] font-bold uppercase tracking-[0.3em] text-[10px]">
               Premium Categories
             </p>
             <h1 className="text-xl md:text-2xl font-bold uppercase tracking-wider leading-none">
-              Danh mục: <span className="text-[#ffffff]" style={{ textShadow: 'none' }}>{getActiveCategoryLabel()}</span>
+              Danh mục: <span className="text-[var(--theme-text)]">{getActiveCategoryLabel()}</span>
             </h1>
           </div>
 
           <div>
             <Link
               href="/home"
-              className="inline-flex min-h-11 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#808080] hover:text-[#ffffff] transition-colors w-fit group"
+              className="inline-flex min-h-11 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] transition-colors w-fit group"
             >
               <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" /> Quay về trang chủ
             </Link>
@@ -187,28 +187,28 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
       </div>
 
       {/* ── LƯỚI KHUNG HIỂN THỊ POSTER PHIM CAO CẤP ── */}
-      <details className="mb-5 w-full rounded-xl border border-white/10 p-3">
+      <details className="cinema-panel mb-5 w-full rounded-[var(--theme-radius-card)] p-3">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Lọc theo quốc gia</summary>
-        <nav aria-label="Quốc gia" className="flex flex-wrap gap-2">
+        <nav aria-label="Quốc gia" className="flex flex-wrap gap-2 pt-2">
           {Object.entries(countryLabels).map(([slug, label]) => (
             <Link key={slug} href={'/danh-sach?type=' + slug} prefetch={false}
               aria-current={currentCategory === slug ? 'page' : undefined}
-              className={`cinema-panel inline-flex min-h-11 items-center rounded-xl px-3 text-sm transition-colors ${
+              className={`inline-flex min-h-11 items-center rounded-[var(--theme-radius-control)] border px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                 currentCategory === slug
-                  ? 'bg-white text-black font-semibold'
-                  : 'text-white/90 hover:bg-white/10 hover:text-white'
+                  ? 'border-transparent bg-[var(--theme-accent)] text-[var(--theme-on-accent)] font-semibold'
+                  : 'border-[var(--theme-border)] bg-white/[0.04] text-white/90 hover:bg-white/10 hover:text-white'
               }`}>{label}</Link>
           ))}
         </nav>
       </details>
 
       {error ? (
-        <div className="w-full max-w-xl mx-auto my-12 rounded-2xl cinema-panel p-6 text-center space-y-4">
-          <p role="alert" className="text-sm text-on-surface-variant">{error}</p>
+        <div className="w-full max-w-xl mx-auto my-12 rounded-[var(--theme-radius-card)] cinema-panel p-6 text-center space-y-4">
+          <p role="alert" className="text-sm text-[var(--theme-text-muted)]">{error}</p>
           <GlassButton
             size="md"
             material="tinted"
-            className="bg-white text-black"
+            className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]"
             onClick={() => setRetryCount((v) => v + 1)}
           >
             Thử lại
@@ -218,7 +218,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
         <div aria-busy="true" aria-label="Đang tải danh sách phim" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
           {Array.from({ length: 12 }).map((_, i) => (
             <div key={i} aria-hidden="true" className="animate-pulse">
-              <div className="aspect-[2/3] rounded-xl bg-surface-container" />
+              <div className="aspect-[2/3] rounded-[var(--theme-radius-poster)] bg-surface-container" />
               <div className="mt-2 h-10 w-4/5 rounded bg-surface-container" />
               <div className="mt-1 h-4 w-1/2 rounded bg-surface-container" />
             </div>
@@ -233,15 +233,15 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
           ))}
         </div>
       ) : (
-        <div className="w-full max-w-2xl mx-auto my-12 rounded-2xl cinema-panel px-6 py-16 text-center space-y-2">
-          <p className="text-base font-semibold text-white">Chưa có phim trong danh mục này</p>
-          <p className="text-xs text-on-surface-variant">Bạn thử chọn danh mục khác hoặc quay lại sau nhé.</p>
+        <div className="w-full max-w-2xl mx-auto my-12 rounded-[var(--theme-radius-card)] cinema-panel px-6 py-16 text-center space-y-2">
+          <p className="text-base font-semibold text-[var(--theme-text)]">Chưa có phim trong danh mục này</p>
+          <p className="text-xs text-[var(--theme-text-muted)]">Bạn thử chọn danh mục khác hoặc quay lại sau nhé.</p>
         </div>
       )}
 
       {/* ── HỆ THỐNG PHÂN TRANG LIQUID GLASS ── */}
       {!loading && pagination.totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-16 pt-6 border-t border-white/5 w-full max-w-full">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-16 pt-6 border-t border-[var(--theme-border)] w-full max-w-full">
           <GlassButton
             size="md"
             material="tinted"
@@ -254,7 +254,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
 
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             {currentPage > 3 && pagination.totalPages > 5 && (
-              <span className="text-xs text-[#808080] font-bold px-1">...</span>
+              <span className="text-xs text-[var(--theme-text-muted)] font-bold px-1">...</span>
             )}
 
             {renderPageNumbers().map((num) => {
@@ -264,10 +264,10 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
                   key={num}
                   type="button"
                   onClick={() => handlePageChange(num)}
-                  className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-full text-xs font-bold font-mono transition-all duration-200 cursor-pointer ${
+                  className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-[var(--theme-radius-control)] text-xs font-bold font-mono outline-none transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                     isActive
-                      ? 'bg-white text-black'
-                      : 'border border-white/10 bg-white/[0.04] text-[#b8b8b8] hover:text-white hover:bg-white/10'
+                      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+                      : 'border border-[var(--theme-border)] bg-white/[0.04] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/10'
                   }`}
                 >
                   {num}
@@ -276,7 +276,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
             })}
 
             {currentPage < pagination.totalPages - 2 && pagination.totalPages > 5 && (
-              <span className="text-xs text-[#808080] font-bold px-1">...</span>
+              <span className="text-xs text-[var(--theme-text-muted)] font-bold px-1">...</span>
             )}
           </div>
 

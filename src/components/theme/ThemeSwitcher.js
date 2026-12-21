@@ -16,6 +16,7 @@ export default function ThemeSwitcher({ className = '' }) {
 
   const activeMeta = getThemeMeta(theme);
   const defaultMeta = getThemeMeta(defaultTheme);
+  const isNetflix = theme === 'netflix';
 
   return (
     <div className={className}>
@@ -23,8 +24,10 @@ export default function ThemeSwitcher({ className = '' }) {
         <GlassDropdownMenuTrigger
           aria-label={`Đổi giao diện (đang dùng: ${activeMeta.label})`}
           title={`Giao diện: ${activeMeta.label}`}
-          className={`relative !size-12 !min-h-0 !min-w-0 !px-0 !rounded-full justify-center [--glass-tint:#ffffff] !text-white transition-all ${
-            open ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'
+          className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-all ${
+            isNetflix
+              ? ''
+              : `!rounded-full [--glass-tint:#ffffff] ${open ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'}`
           }`}
         >
           <Palette
@@ -38,7 +41,7 @@ export default function ThemeSwitcher({ className = '' }) {
 
         <GlassDropdownMenuContent align="end" className="w-64 p-2 space-y-1">
           <div className="px-2.5 py-1.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-500 group-data-[glass-tone=dark]/glass:text-zinc-400">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-500">
               Giao diện hiển thị
             </p>
           </div>
@@ -57,10 +60,10 @@ export default function ThemeSwitcher({ className = '' }) {
                     setTheme(item.id);
                     setOpen(false);
                   }}
-                  className={`flex w-full cursor-pointer items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left transition-colors ${
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                     selected
-                      ? 'bg-black/10 text-neutral-900 group-data-[glass-tone=dark]/glass:bg-white/14 group-data-[glass-tone=dark]/glass:text-white'
-                      : 'text-neutral-700 hover:bg-black/5 hover:text-neutral-900 group-data-[glass-tone=dark]/glass:text-zinc-300 group-data-[glass-tone=dark]/glass:hover:bg-white/[0.08] group-data-[glass-tone=dark]/glass:hover:text-white'
+                      ? 'bg-white/14 text-[var(--theme-text)] group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-900'
+                      : 'text-[var(--theme-text)]/85 hover:bg-white/[0.08] hover:text-[var(--theme-text)] group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:bg-black/5 group-data-[glass-tone=light]/glass:hover:text-neutral-900'
                   }`}
                 >
                   <span
@@ -81,12 +84,12 @@ export default function ThemeSwitcher({ className = '' }) {
                     <span className="flex items-center gap-1.5 text-xs font-semibold">
                       <span className="truncate">{item.label}</span>
                       {isSystemDefault && (
-                        <span className="rounded bg-black/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-neutral-700 group-data-[glass-tone=dark]/glass:bg-white/12 group-data-[glass-tone=dark]/glass:text-zinc-300">
+                        <span className="rounded-[var(--theme-radius-badge)] bg-white/12 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:bg-black/10 group-data-[glass-tone=light]/glass:text-neutral-700">
                           Mặc định
                         </span>
                       )}
                     </span>
-                    <span className="mt-0.5 block truncate text-[10px] text-neutral-500 group-data-[glass-tone=dark]/glass:text-zinc-400">
+                    <span className="mt-0.5 block truncate text-[11px] text-[var(--theme-text-muted)] group-data-[glass-tone=light]/glass:text-neutral-600">
                       {item.description}
                     </span>
                   </span>
@@ -100,7 +103,7 @@ export default function ThemeSwitcher({ className = '' }) {
           </div>
 
           {isCustomTheme && (
-            <div className="mt-1.5 border-t border-black/10 pt-1.5 group-data-[glass-tone=dark]/glass:border-white/10">
+            <div className="mt-1.5 border-t border-[var(--theme-border)] pt-1.5 group-data-[glass-tone=light]/glass:border-black/10">
               <button
                 type="button"
                 role="menuitem"
@@ -108,7 +111,7 @@ export default function ThemeSwitcher({ className = '' }) {
                   resetTheme();
                   setOpen(false);
                 }}
-                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-black/5 hover:text-neutral-900 group-data-[glass-tone=dark]/glass:text-zinc-300 group-data-[glass-tone=dark]/glass:hover:bg-white/[0.08] group-data-[glass-tone=dark]/glass:hover:text-white"
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[var(--theme-radius-btn)] px-2.5 py-2 text-xs font-medium text-[var(--theme-text-muted)] outline-none transition-colors hover:bg-white/[0.08] hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] group-data-[glass-tone=light]/glass:text-neutral-700 group-data-[glass-tone=light]/glass:hover:bg-black/5 group-data-[glass-tone=light]/glass:hover:text-neutral-900"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
                 <span>Dùng mặc định ({defaultMeta.shortLabel})</span>

@@ -148,8 +148,8 @@ export default function MovieCommunity({ movieSlug }) {
         <div className="flex items-center gap-2.5">
           <MessageCircle className="size-5 text-amber-300 shrink-0" aria-hidden="true" />
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-white">Cảm xúc &amp; Bình luận</h2>
-            <p className="text-xs text-white/55">Thả cảm xúc và xem bình luận của thành viên về bộ phim này.</p>
+            <h2 className="text-sm sm:text-base font-bold text-[var(--theme-text)]">Cảm xúc &amp; Bình luận</h2>
+            <p className="text-xs text-[var(--theme-text-muted)]">Thả cảm xúc và xem bình luận của thành viên về bộ phim này.</p>
           </div>
         </div>
         <GlassButton
@@ -185,10 +185,10 @@ export default function MovieCommunity({ movieSlug }) {
                 key={item.id}
                 type="button"
                 onClick={() => handleReact(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+                className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border px-3 py-1.5 text-xs font-semibold outline-none transition-all cursor-pointer active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                   active
                     ? 'border-amber-300/60 bg-amber-400/20 text-amber-100'
-                    : 'border-white/12 bg-white/[0.04] text-white/80 hover:bg-white/12 hover:text-white'
+                    : 'border-[var(--theme-border)] bg-white/[0.04] text-white/85 hover:bg-white/12 hover:text-white'
                 }`}
               >
                 <span>{item.emoji}</span>
@@ -209,14 +209,14 @@ export default function MovieCommunity({ movieSlug }) {
             maxLength={300}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Chia sẻ cảm nghĩ của bạn về bộ phim này…"
-            className="min-h-[44px] flex-1 min-w-0 rounded-[var(--theme-radius-btn)] border border-white/15 bg-white/[0.05] px-3.5 text-sm text-white placeholder:text-white/45 focus:border-white/35 focus:outline-none"
+            className="min-h-[44px] flex-1 min-w-0 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.05] px-4 text-sm text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)]/75 transition-[border-color,box-shadow] focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 focus:outline-none"
           />
           <GlassButton
             type="submit"
             size="md"
             material="tinted"
             disabled={submitting || !draft.trim()}
-            className="min-h-[44px] bg-white text-black shrink-0"
+            className="min-h-[44px] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] hover:bg-[var(--theme-accent-hover)] shrink-0"
             icon={<Send className="size-4" />}
           >
             <span className="hidden sm:inline">Gửi</span>
@@ -239,7 +239,7 @@ export default function MovieCommunity({ movieSlug }) {
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <p className="py-4 text-center text-xs text-white/50">
+        <p className="py-4 text-center text-xs text-[var(--theme-text-muted)]">
           Chưa có bình luận nào. Hãy là người đầu tiên nhận xét bộ phim này!
         </p>
       ) : (
@@ -279,7 +279,7 @@ export default function MovieCommunity({ movieSlug }) {
                       />
                     </button>
                     {c.userTitleId && <TitleBadge titleId={c.userTitleId} size="xs" />}
-                    <span className="text-[10px] text-white/45">{formatRelative(c.createdAt)}</span>
+                    <span className="text-[11px] text-[var(--theme-text-muted)]">{formatRelative(c.createdAt)}</span>
                   </div>
 
                   {(c.isMine || isAdmin) && (
@@ -287,7 +287,7 @@ export default function MovieCommunity({ movieSlug }) {
                       type="button"
                       aria-label="Xóa bình luận"
                       onClick={() => handleDeleteComment(c.id)}
-                      className="inline-flex size-7 items-center justify-center rounded-lg text-white/40 hover:bg-rose-500/15 hover:text-rose-300 cursor-pointer"
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-[var(--theme-text-muted)] outline-none hover:bg-rose-500/15 hover:text-rose-300 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
                     >
                       <Trash2 className="size-3.5" />
                     </button>

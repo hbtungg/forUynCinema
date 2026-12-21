@@ -67,10 +67,10 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
   };
 
   const inputCls =
-    'w-full px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] text-xs focus:outline-none focus:border-[var(--theme-border-strong)] disabled:opacity-50';
+    'w-full px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] text-xs transition-[border-color,box-shadow] focus:outline-none focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 disabled:opacity-50';
 
   const toolbarBtnCls =
-    'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--theme-radius-badge)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] text-[11px] font-semibold cursor-pointer transition-colors';
+    'inline-flex items-center gap-1 px-2 py-1 rounded-[var(--theme-radius-badge)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-[var(--theme-border-strong)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] text-[11px] font-semibold cursor-pointer transition-colors';
 
   return (
     <div
@@ -80,17 +80,17 @@ export default function EntryEditor({ initialEntry = null, onClose, onSubmit }) 
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) onClose();
       }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-5 overflow-y-auto"
+      className="glass-backdrop-motion fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
     >
-      <div className="w-full max-w-[660px] rounded-[var(--theme-radius-card)] cinema-panel text-[var(--theme-text)] overflow-hidden my-auto">
-        <div className="flex items-center justify-between px-4 py-3 text-sm font-bold bg-[var(--theme-surface-elevated)] border-b border-[var(--theme-border)]">
+      <div className="glass-dialog-motion glass-popover-surface w-full max-w-[660px] rounded-[var(--theme-radius-dialog)] text-[var(--theme-text)] overflow-hidden my-auto">
+        <div className="flex items-center justify-between px-4 py-3 text-sm font-bold bg-white/[0.04] border-b border-[var(--theme-border)]">
           <span>{initialEntry ? 'Chỉnh sửa Entry' : 'Viết Entry mới'}</span>
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
             aria-label="Đóng khung soạn thảo"
-            className="p-1 rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)] cursor-pointer transition-colors"
+            className="p-1 rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] outline-none hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer transition-colors"
           >
             <X className="size-4" />
           </button>

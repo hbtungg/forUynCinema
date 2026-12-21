@@ -683,14 +683,14 @@ export default function WatchClient({ slug, initialDetail = null }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-auto w-full max-w-[320px] overflow-hidden rounded-2xl border border-white/15 bg-black/85 p-3.5 sm:p-4 text-white shadow-2xl backdrop-blur-md"
+        className="glass-popover-surface pointer-events-auto w-full max-w-[320px] overflow-hidden rounded-[var(--theme-radius-card)] p-3.5 sm:p-4 text-[var(--theme-text)]"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
               Tập tiếp theo sau {nextCountdown}s
             </p>
-            <p className="mt-1 truncate text-sm font-bold text-white">
+            <p className="mt-1 truncate text-sm font-bold text-[var(--theme-text)]">
               {nextEpisodeLabel} · {movie.name}
             </p>
           </div>
@@ -698,7 +698,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
             type="button"
             onClick={handleCancelAutoNext}
             aria-label="Hủy tự động chuyển tập"
-            className="shrink-0 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            className="shrink-0 rounded-full p-1 text-[var(--theme-text-muted)] outline-none transition-colors hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
           >
             <X className="size-4" />
           </button>
@@ -706,7 +706,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
         <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15">
           <div
-            className="h-full rounded-full bg-white transition-all duration-1000 ease-linear"
+            className="h-full rounded-full bg-[var(--theme-accent)] transition-all duration-1000 ease-linear"
             style={{ width: `${Math.max(0, Math.min(100, (nextCountdown / AUTO_NEXT_COUNTDOWN_SECONDS) * 100))}%` }}
           />
         </div>
@@ -715,7 +715,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
           <button
             type="button"
             onClick={() => handleAdvanceToNextEpisode(false)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--theme-radius-control)] bg-[var(--theme-accent)] px-3 py-2 text-xs font-bold text-[var(--theme-on-accent)] outline-none transition-opacity hover:opacity-90 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
           >
             <SkipForward className="size-3.5" />
             <span>Phát ngay</span>
@@ -723,7 +723,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
           <button
             type="button"
             onClick={handleCancelAutoNext}
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+            className="inline-flex items-center justify-center rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/10 px-3 py-2 text-xs font-semibold text-[var(--theme-text)] outline-none transition-colors hover:bg-white/20 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
           >
             Hủy
           </button>
@@ -814,7 +814,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
   return (
     /* 🚀 ĐÃ CẢI TẠO LUỒNG PHẲNG LỲ: Xóa sạch h-screen bọc ngoài, trong suốt hoàn toàn, items-start */
-    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans antialiased pb-8 md:pb-12" style={{ fontFamily: "var(--font-main)" }}>
+    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[var(--theme-text)] antialiased pb-8 md:pb-12">
 
       {/* THANH TIÊU ĐỀ GỌN GÀNG TRÊN ĐỈNH (KHÔNG TRÙNG CỤM NÚT HEADER BÊN PHẢI) */}
       <div className="max-w-[1720px] mx-auto pt-2 pb-4 flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
@@ -887,12 +887,12 @@ export default function WatchClient({ slug, initialDetail = null }) {
             genre={genre}
             country={country}
           />
-          <details className="detail-glass-panel scroll-mt-20 rounded-2xl px-4 py-3 text-sm group">
-            <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-white/80 hover:text-white transition-colors">
-              <HelpCircle className="size-4 text-white/55 shrink-0" aria-hidden="true" />
+          <details className="detail-glass-panel scroll-mt-20 rounded-[var(--theme-radius-card)] px-4 py-3 text-sm group">
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-white/85 hover:text-white transition-colors">
+              <HelpCircle className="size-4 text-[var(--theme-text-muted)] shrink-0" aria-hidden="true" />
               <span>Trợ giúp phát phim</span>
             </summary>
-            <p className="mt-2.5 pl-6 text-xs sm:text-sm leading-relaxed text-white/65">
+            <p className="mt-2.5 pl-6 text-xs sm:text-sm leading-relaxed text-[var(--theme-text-muted)]">
               Nếu video tải chậm hoặc bị lỗi, bạn có thể đổi giữa nguồn <strong>KKPhim</strong> / <strong>Nguồn C</strong> hoặc chọn máy chủ khác ở thanh điều khiển ngay dưới khung phát.
             </p>
           </details>
@@ -901,7 +901,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
         </div>
 
         {/* KHỐI PHẢI: ASIDE PANEL KÍNH ĐEN TRUNG TÍNH (THẲNG ĐỈNH PLAYER & STICKY TRÊN PC/TABLET NGANG) */}
-        <aside className="watch-episode-controls w-full space-y-5 min-w-0 detail-glass-panel p-4 rounded-2xl lg:sticky lg:top-[calc(var(--header-clearance)+16px)]">
+        <aside className="watch-episode-controls w-full space-y-5 min-w-0 detail-glass-panel p-4 rounded-[var(--theme-radius-card)] lg:sticky lg:top-[calc(var(--header-clearance)+16px)]">
           <div className="hidden lg:block">
             {isLg === true && (
               <WatchRightEpList

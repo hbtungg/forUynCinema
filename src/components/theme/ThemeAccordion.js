@@ -120,12 +120,12 @@ export function ThemeAccordionTrigger({ children, className = '', ...rest }) {
       type="button"
       aria-expanded={isOpen}
       onClick={() => toggle(value)}
-      className={`flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold text-[var(--theme-text)] transition-colors hover:bg-white/[0.04] ${className}`}
+      className={`flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold text-[var(--theme-text)] outline-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-focus-ring)] ${className}`}
       {...rest}
     >
       <span className="flex items-center gap-3 min-w-0 flex-1">{children}</span>
       <ChevronDown
-        className={`size-4 shrink-0 text-zinc-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        className={`size-4 shrink-0 text-[var(--theme-text-muted)] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
         aria-hidden="true"
       />
     </button>
@@ -144,7 +144,7 @@ export function ThemeAccordionContent({ children, className = '', ...rest }) {
   }
   if (!isOpen) return null;
   return (
-    <div className={`border-t border-white/10 px-5 py-4 text-sm leading-relaxed text-[var(--theme-text-muted)] ${className}`} {...rest}>
+    <div className={`border-t border-[var(--theme-border)] px-5 py-4 text-sm leading-relaxed text-[var(--theme-text-muted)] ${className}`} {...rest}>
       {children}
     </div>
   );

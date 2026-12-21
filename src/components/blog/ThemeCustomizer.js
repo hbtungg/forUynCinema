@@ -52,7 +52,7 @@ export default function ThemeCustomizer({ blog, onClose, onSave }) {
   };
 
   const inputCls =
-    'w-full px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] text-xs focus:outline-none focus:border-[var(--theme-border-strong)] disabled:opacity-50';
+    'w-full px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] border border-[var(--theme-border)] text-xs transition-[border-color,box-shadow] focus:outline-none focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 disabled:opacity-50';
 
   return (
     <div
@@ -62,17 +62,17 @@ export default function ThemeCustomizer({ blog, onClose, onSave }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 sm:p-5 overflow-y-auto"
+      className="glass-backdrop-motion fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto"
     >
-      <div className="w-full max-w-[600px] max-h-[90dvh] flex flex-col rounded-[var(--theme-radius-card)] cinema-panel text-[var(--theme-text)] overflow-hidden my-auto">
-        <div className="flex items-center justify-between px-4 py-3 text-sm font-bold bg-[var(--theme-surface-elevated)] border-b border-[var(--theme-border)] shrink-0">
+      <div className="glass-dialog-motion glass-popover-surface w-full max-w-[600px] max-h-[90dvh] flex flex-col rounded-[var(--theme-radius-dialog)] text-[var(--theme-text)] overflow-hidden my-auto">
+        <div className="flex items-center justify-between px-4 py-3 text-sm font-bold bg-white/[0.04] border-b border-[var(--theme-border)] shrink-0">
           <span>Sửa thông tin Blog</span>
           <button
             type="button"
             disabled={saving}
             onClick={handleClose}
             aria-label="Đóng hộp thoại"
-            className="p-1 rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)] cursor-pointer transition-colors"
+            className="p-1 rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] outline-none hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer transition-colors"
           >
             <X className="size-4" />
           </button>

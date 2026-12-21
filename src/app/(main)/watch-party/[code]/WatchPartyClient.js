@@ -1985,14 +1985,14 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-auto w-full max-w-[320px] overflow-hidden rounded-2xl border border-white/15 bg-black/85 p-3.5 sm:p-4 text-white shadow-2xl backdrop-blur-md"
+            className="glass-popover-surface pointer-events-auto w-full max-w-[320px] overflow-hidden rounded-[var(--theme-radius-card)] p-3.5 sm:p-4 text-[var(--theme-text)]"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
                   Tập tiếp theo sau {nextCountdown}s
                 </p>
-                <p className="mt-1 truncate text-sm font-bold text-white">
+                <p className="mt-1 truncate text-sm font-bold text-[var(--theme-text)]">
                   {formatEpisodeLabel(nextEpisode.name)} · {movie?.name || room?.movieName || ''}
                 </p>
               </div>
@@ -2000,7 +2000,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 type="button"
                 onClick={handleCancelAutoNext}
                 aria-label="Hủy tự động chuyển tập"
-                className="shrink-0 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                className="shrink-0 rounded-full p-1 text-[var(--theme-text-muted)] outline-none transition-colors hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
               >
                 <X className="size-4" />
               </button>
@@ -2008,7 +2008,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
 
             <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15">
               <div
-                className="h-full rounded-full bg-white transition-all duration-1000 ease-linear"
+                className="h-full rounded-full bg-[var(--theme-accent)] transition-all duration-1000 ease-linear"
                 style={{ width: `${Math.max(0, Math.min(100, (nextCountdown / AUTO_NEXT_COUNTDOWN_SECONDS) * 100))}%` }}
               />
             </div>
@@ -2017,7 +2017,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
               <button
                 type="button"
                 onClick={() => handleAdvanceToNextEpisode(false)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition-opacity hover:opacity-90 cursor-pointer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--theme-radius-control)] bg-[var(--theme-accent)] px-3 py-2 text-xs font-bold text-[var(--theme-on-accent)] outline-none transition-opacity hover:opacity-90 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
               >
                 <SkipForward className="size-3.5" />
                 <span>Phát ngay</span>
@@ -2025,7 +2025,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
               <button
                 type="button"
                 onClick={handleCancelAutoNext}
-                className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
+                className="inline-flex items-center justify-center rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/10 px-3 py-2 text-xs font-semibold text-[var(--theme-text)] outline-none transition-colors hover:bg-white/20 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
               >
                 Hủy
               </button>
@@ -2072,8 +2072,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   return (
     <div
       data-glass-lite=""
-      className="w-full min-h-[100dvh] bg-transparent text-white font-sans antialiased pb-6"
-      style={{ fontFamily: 'var(--font-main)' }}
+      className="w-full min-h-[100dvh] bg-transparent text-[var(--theme-text)] antialiased pb-6"
     >
       {/* WATCH PARTY USER GUIDE DIALOG */}
       <GlassDialog open={guideOpen} onOpenChange={setGuideOpen}>

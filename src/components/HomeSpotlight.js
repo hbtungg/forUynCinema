@@ -37,7 +37,7 @@ export default function HomeSpotlight({ movie, eyebrow = 'Đề cử đáng xem'
 
   const primaryCtaClass =
     theme === 'netflix'
-      ? '!h-11 !px-5 !text-sm !bg-[#e50914] !border-[#e50914] !text-white hover:!bg-[#f40612]'
+      ? '!h-11 !px-5 !text-sm !bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]'
       : '!h-11 !px-5 !text-sm bg-white text-black';
 
   return (

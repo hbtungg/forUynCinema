@@ -21,10 +21,7 @@ function Footer() {
   }, []);
 
   return (
-    <footer
-      className="w-full pt-4 pb-6 md:pb-8 select-none"
-      style={{ fontFamily: 'var(--font-main)' }}
-    >
+    <footer className="w-full pt-4 pb-6 md:pb-8 select-none">
       <div className="mx-auto w-full max-w-[1600px] border-t border-[var(--theme-border)] pt-5">
         {/* Hàng 1: Thương hiệu + Link thiết yếu + Nút lên đầu trang */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -36,10 +33,10 @@ function Footer() {
             >
               <BrandLogo variant="lockup" size="sm" />
             </Link>
-            <span aria-hidden="true" className="hidden lg:inline text-zinc-600">
+            <span aria-hidden="true" className="hidden lg:inline text-[var(--theme-text-muted)]/60">
               ·
             </span>
-            <p className="hidden lg:block truncate text-xs text-zinc-400">
+            <p className="hidden lg:block truncate text-xs text-[var(--theme-text-muted)]">
               Không gian xem phim trực tuyến tối giản, sắc nét trên mọi thiết bị.
             </p>
           </div>
@@ -49,14 +46,14 @@ function Footer() {
               {INFO_LINKS.map(({ label, href }, idx) => (
                 <Fragment key={href}>
                   {idx > 0 && (
-                    <span aria-hidden="true" className="text-zinc-600">
+                    <span aria-hidden="true" className="text-[var(--theme-text-muted)]/60">
                       ·
                     </span>
                   )}
                   <Link
                     href={href}
                     prefetch={false}
-                    className="py-1 font-medium text-zinc-300 transition-colors hover:text-white"
+                    className="py-1 font-medium text-[var(--theme-text-muted)] transition-colors hover:text-[var(--theme-text)]"
                   >
                     {label}
                   </Link>
@@ -68,10 +65,10 @@ function Footer() {
               type="button"
               onClick={scrollToTop}
               aria-label="Cuộn lên đầu trang"
-              className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3.5 py-1.5 text-xs font-medium outline-none transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                 isNetflix
-                  ? 'border-[var(--theme-border)] bg-[var(--theme-surface-elevated)] text-zinc-200 hover:border-[var(--theme-border-strong)] hover:text-white'
-                  : 'border-white/15 bg-white/10 text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] hover:bg-white/15 hover:text-white'
+                  ? 'border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+                  : 'glass-btn-surface text-white'
               }`}
             >
               <span>Lên đầu trang</span>
@@ -81,9 +78,9 @@ function Footer() {
         </div>
 
         {/* Hàng 2: Bản quyền */}
-        <p className="mt-3 text-xs text-zinc-400">
+        <p className="mt-3 text-xs text-[var(--theme-text-muted)]">
           &copy; {new Date().getFullYear()} Uynflix · Phát triển bởi{' '}
-          <span className="font-medium text-zinc-300">hb.tungg</span>
+          <span className="font-medium text-[var(--theme-text)]">hb.tungg</span>
         </p>
       </div>
     </footer>

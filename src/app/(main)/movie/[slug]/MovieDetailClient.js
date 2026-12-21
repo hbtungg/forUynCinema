@@ -369,16 +369,13 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
   ].filter((row) => isMeaningfulValue(row.value));
 
   const primaryCtaClass = isNetflix
-    ? 'w-full sm:w-auto bg-white text-black hover:bg-white/90'
+    ? 'w-full sm:w-auto !bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]'
     : 'w-full sm:w-auto';
 
   const firstGenreSlug = genreItems[0]?.slug || '';
 
   return (
-    <div
-      className="w-full min-h-dvh bg-transparent text-white pb-10 md:pb-14"
-      style={{ fontFamily: 'var(--font-main)' }}
-    >
+    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[var(--theme-text)] pb-10 md:pb-14">
       {/* ── 1. FULL-BLEED CINEMATIC BACKDROP (attaches to .app-main for true edge-to-edge bleed behind Header) ── */}
       <div
         aria-hidden="true"

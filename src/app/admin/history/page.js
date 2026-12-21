@@ -132,17 +132,17 @@ export default function AdminHistoryPage() {
   };
 
   return (
-    <div className="w-full space-y-6 pb-12 lg:pb-0 font-sans text-zinc-200">
+    <div className="w-full space-y-6 pb-12 lg:pb-0 text-[var(--theme-text)]">
 
       {/* HEADER PHÂN KHU GIÁM SÁT */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-900 pb-5 animate-in fade-in duration-300">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--theme-border)] pb-5 animate-in fade-in duration-300">
         <div className="flex items-center gap-4">
-          <div className="w-1.5 h-6 bg-neutral-700  rounded-full" />
+          <div className="section-heading-accent w-1.5 h-6 rounded-full" />
           <div>
-            <h1 className="text-xl font-semibold uppercase tracking-wider text-white">
+            <h1 className="text-xl font-semibold uppercase tracking-wider text-[var(--theme-text)]">
               Giám sát rạp phim
             </h1>
-            <p className="text-zinc-500 text-[10px] font-semibold uppercase tracking-[0.2em] mt-0.5">
+            <p className="text-[var(--theme-text-muted)] text-[11px] font-semibold uppercase tracking-[0.2em] mt-0.5">
               Real-time cinema analytics log
             </p>
           </div>
@@ -163,15 +163,15 @@ export default function AdminHistoryPage() {
       {/* THẺ THỐNG KÊ NHANH (STATS GRID) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-in fade-in duration-300">
         {[
-          { label: 'Tổng lượt xem', value: totalAll, color: 'text-zinc-100' },
-          { label: 'Kết quả đang lọc', value: total, color: 'text-neutral-300' },
-          { label: 'Trạng thái log', value: 'LIVE', color: 'text-green-500' },
+          { label: 'Tổng lượt xem', value: totalAll, color: 'text-[var(--theme-text)]' },
+          { label: 'Kết quả đang lọc', value: total, color: 'text-[var(--theme-text)]' },
+          { label: 'Trạng thái log', value: 'LIVE', color: 'text-emerald-400' },
         ].map((item, i) => (
           <div
             key={i}
-            className="rounded-2xl cinema-panel p-4.5 hover:border-white/20 transition-colors"
+            className="rounded-[var(--theme-radius-card)] cinema-panel p-4.5 hover:border-[var(--theme-border-strong)] transition-colors"
           >
-            <p className="text-zinc-500 text-[9px] uppercase tracking-[0.18em] font-semibold">
+            <p className="text-[var(--theme-text-muted)] text-[10px] uppercase tracking-[0.18em] font-semibold">
               {item.label}
             </p>
             <h2 className={`text-xl md:text-2xl font-semibold mt-2 tracking-tight ${item.color}`}>

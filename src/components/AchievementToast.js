@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Trophy, X } from 'lucide-react';
 import TitleBadge from './TitleBadge';
+import { useTheme } from '@/components/theme';
 
 export default function AchievementToast() {
+  const { theme } = useTheme();
   const [queue, setQueue] = useState([]);
 
   useEffect(() => {
@@ -32,15 +34,16 @@ export default function AchievementToast() {
   if (!current) return null;
 
   const isLimitedGrant = current.kind === 'limited_title' || current.kind === 'noel_gift';
+  const surfaceClass = theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface';
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[min(92vw,360px)] rounded-2xl border p-4 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 ${
+      className={`fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[min(92vw,360px)] rounded-[var(--theme-radius-popover)] p-4 animate-in fade-in slide-in-from-bottom-4 duration-300 ${surfaceClass} ${
         isLimitedGrant
-          ? 'border-pink-400/55 bg-[#1a0b18]/95 shadow-[0_12px_40px_rgba(0,0,0,0.8),0_0_28px_rgba(244,114,182,0.32)]'
-          : 'border-amber-300/35 bg-[#0e0e12]/95 shadow-[0_12px_40px_rgba(0,0,0,0.75),0_0_24px_rgba(250,204,21,0.18)]'
+          ? 'ring-1 ring-pink-400/50'
+          : 'ring-1 ring-amber-300/35'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -66,13 +69,13 @@ export default function AchievementToast() {
               type="button"
               aria-label="Đóng thông báo"
               onClick={() => setQueue((prev) => prev.slice(1))}
-              className="rounded-lg p-1 text-white/50 hover:bg-white/10 hover:text-white cursor-pointer"
+              className="rounded-lg p-1 text-[var(--theme-text-muted)] outline-none hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
           </div>
 
-          <p className="text-sm font-bold text-white leading-snug">
+          <p className="text-sm font-bold text-[var(--theme-text)] leading-snug">
             {current.name}
             {typeof current.xp === 'number' && current.xp > 0 && (
               <span className="ml-2 text-xs font-mono text-emerald-300">+{current.xp} XP</span>
@@ -80,12 +83,12 @@ export default function AchievementToast() {
           </p>
 
           {current.description && (
-            <p className="text-xs text-white/65 leading-relaxed">{current.description}</p>
+            <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">{current.description}</p>
           )}
 
           {current.titleId && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-[11px] text-white/60">Danh hiệu:</span>
+              <span className="text-[11px] text-[var(--theme-text-muted)]">Danh hiệu:</span>
               <TitleBadge titleId={current.titleId} size="xs" />
             </div>
           )}

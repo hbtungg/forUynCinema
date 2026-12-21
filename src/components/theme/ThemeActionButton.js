@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { useTheme } from './ThemeProvider';
 import { useGlassActive } from './useGlassActive';
 
 const LazyGlassActionButton = dynamic(
@@ -26,6 +27,7 @@ export function ThemeActionButton({
   ...rest
 }) {
   const glassActive = useGlassActive();
+  const { theme } = useTheme();
   const [state, setState] = useState('idle');
   const timerRef = useRef(null);
 
@@ -88,12 +90,17 @@ export function ThemeActionButton({
           ? errorLabel
           : children;
 
+  const actionStyle =
+    theme === 'netflix'
+      ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] hover:bg-[var(--theme-accent-hover)] active:scale-[0.98]'
+      : 'glass-btn-surface glass-btn-force-dark text-white';
+
   return (
     <button
       type="button"
       disabled={disabled || state === 'pending'}
       onClick={handleClick}
-      className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] bg-[var(--theme-accent)] px-5 text-sm font-semibold text-[var(--theme-on-accent)] transition-all hover:bg-[var(--theme-accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] px-5 text-sm font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${actionStyle} ${className}`}
       {...rest}
     >
       <span>{label}</span>

@@ -46,10 +46,7 @@ export default function HelpPage() {
   }, []);
 
   return (
-    <div 
-      className="w-full min-h-dvh bg-transparent text-[#ffffff] select-none pb-24 font-sans animate-in fade-in duration-300" 
-      style={{ fontFamily: "var(--font-main)" }}
-    >
+    <div className="w-full min-h-dvh bg-transparent text-[var(--theme-text)] pb-24 animate-in fade-in duration-300">
       {/* ── NÚT QUAY LẠI ── */}
       <div className="pt-6 max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8">
         <GlassButton size="md" material="tinted" className="bg-white/10 text-white" icon={<ArrowLeft />} onClick={() => router.back()}>
@@ -59,17 +56,14 @@ export default function HelpPage() {
 
       {/* ── TIÊU ĐỀ CHÍNH ── */}
       <section className="pt-8 md:pt-12 max-w-[800px] mx-auto px-4 text-center space-y-4">
-        <div className="inline-flex items-center gap-2 bg-[#ffffff]/10 px-3.5 py-1 rounded-full border border-[#ffffff]/20 ">
-          <HelpCircle className="w-3.5 h-3.5 text-[#e8e8e8]" />
-          <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#ffffff]">Observatory Support</span>
+        <div className="inline-flex items-center gap-2 bg-white/10 px-3.5 py-1 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)]">
+          <HelpCircle className="w-3.5 h-3.5 text-[var(--theme-accent)]" />
+          <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[var(--theme-text)]">Observatory Support</span>
         </div>
-        <h1 
-          className="text-3xl md:text-4xl font-bold text-white tracking-wide uppercase leading-tight"
-          style={{ textShadow: 'none' }}
-        >
+        <h1 className="text-3xl md:text-4xl font-bold text-[var(--theme-text)] tracking-wide uppercase leading-tight">
           Trung Tâm Hỗ Trợ Uynflix
         </h1>
-        <p className="text-xs md:text-sm text-[#b8b8b8] font-medium max-w-[500px] mx-auto leading-relaxed">
+        <p className="text-xs md:text-sm text-[var(--theme-text-muted)] font-medium max-w-[500px] mx-auto leading-relaxed">
           Nơi giải đáp mọi tọa độ thắc mắc và tối ưu hóa trải nghiệm.
         </p>
       </section>
@@ -86,7 +80,7 @@ export default function HelpPage() {
                 </span>
               </GlassAccordionTrigger>
               <GlassAccordionContent>
-                <p className="text-xs md:text-sm text-[#d4d4d4] leading-relaxed font-medium">
+                <p className="text-xs md:text-sm text-[var(--theme-text-muted)] leading-relaxed font-medium">
                   {faq.answer}
                 </p>
               </GlassAccordionContent>
@@ -97,8 +91,8 @@ export default function HelpPage() {
 
       {/* ── FOOTER ── */}
       <div className="mt-16 text-center space-y-2">
-        <div className="flex justify-center items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.3em] text-[#808080]">
-          <Sparkles className="w-3 h-3 text-[#e8e8e8]/30" /> System Status: Operational
+        <div className="flex justify-center items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--theme-text-muted)]">
+          <Sparkles className="w-3 h-3 text-[var(--theme-accent)]/60" /> System Status: Operational
         </div>
       </div>
     </div>

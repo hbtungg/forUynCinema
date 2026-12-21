@@ -236,7 +236,7 @@ export default function HeroSlider({ movies }) {
           const description = cleanHeroDescription(movie.description || movie.content);
 
           const primaryCtaClass = isNetflix
-            ? '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[#e50914] !border-[#e50914] !text-white hover:!bg-[#f40612]'
+            ? '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]'
             : '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black hover:bg-white/92';
 
           return (
@@ -253,10 +253,10 @@ export default function HeroSlider({ movies }) {
 
               <div className="relative w-full max-w-xl space-y-2.5 md:space-y-3.5">
                 {/* Eyebrow glass badge + slide index */}
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-md">
+                <div className={`inline-flex items-center gap-2 border border-white/15 bg-black/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-md ${isNetflix ? 'rounded-[var(--theme-radius-badge)]' : 'rounded-full'}`}>
                   <span
                     aria-hidden="true"
-                    className={`size-1.5 rounded-full ${isNetflix ? 'bg-[#e50914]' : 'bg-white'}`}
+                    className="size-1.5 rounded-full bg-[var(--theme-accent)]"
                   />
                   <span>Phim nổi bật</span>
                   {total > 1 && (
@@ -310,7 +310,7 @@ export default function HeroSlider({ movies }) {
                     {genres.map((genre) => (
                       <span
                         key={genre}
-                        className="rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-white/85 backdrop-blur-sm"
+                        className={`border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-white/85 backdrop-blur-sm ${isNetflix ? 'rounded-[var(--theme-radius-badge)]' : 'rounded-full'}`}
                       >
                         {genre}
                       </span>
@@ -415,7 +415,7 @@ export default function HeroSlider({ movies }) {
                 aria-label={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
                 title={paused ? 'Phát trình chiếu' : 'Dừng trình chiếu'}
                 icon={paused ? <Play strokeWidth={1.75} className="size-4" /> : <Pause strokeWidth={1.75} className="size-4" />}
-                className="!size-10 !px-0 justify-center !rounded-full !text-white"
+                className={`!size-10 !px-0 justify-center !text-white ${isNetflix ? '' : '!rounded-full'}`}
                 onClick={() => setPaused((value) => !value)}
               />
             )}

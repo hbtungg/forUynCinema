@@ -64,12 +64,12 @@ export function ThemeDropdownMenuTrigger({ children, asChild = false, className 
 
   const triggerStyle =
     theme === 'netflix'
-      ? 'border border-white/15 bg-[#222222]/95 text-white hover:bg-[#303030]'
+      ? 'border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] hover:bg-[#303030] active:scale-[0.97]'
       : 'glass-btn-surface text-white';
 
   return (
     <MenuTrigger
-      className={`inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] px-5 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 ${triggerStyle} ${className}`}
+      className={`inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] px-5 text-sm font-semibold whitespace-nowrap outline-none select-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-4 [&_svg]:shrink-0 ${triggerStyle} ${className}`}
       {...rest}
     >
       {children}
@@ -91,8 +91,8 @@ export function ThemeDropdownMenuContent({ children, className = '', ...rest }) 
   return (
     <MenuContent
       sideOffset={10}
-      data-glass-tone="dark"
-      className={`group/glass glass-menu-motion ${panelStyle} z-50 rounded-[var(--theme-radius-card)] p-1.5 text-sm text-[var(--theme-text)] outline-none ${className}`}
+      data-glass-tone={theme === 'netflix' ? undefined : 'dark'}
+      className={`group/glass glass-menu-motion ${panelStyle} z-50 rounded-[var(--theme-radius-popover)] p-1.5 text-sm text-[var(--theme-text)] outline-none ${className}`}
       {...rest}
     >
       {children}
@@ -126,5 +126,5 @@ export function ThemeDropdownMenuSeparator({ className = '', ...rest }) {
   if (glassActive) {
     return <LazyGlassDropdownMenuSeparator className={className} {...rest} />;
   }
-  return <MenuSeparator className={`my-1 h-px bg-white/10 ${className}`} {...rest} />;
+  return <MenuSeparator className={`my-1 h-px bg-[var(--theme-border)] ${className}`} {...rest} />;
 }

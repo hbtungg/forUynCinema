@@ -274,10 +274,10 @@ export default function HistoryPage() {
 
   if (status === 'unauthenticated') {
     return (
-      <section className="mx-auto max-w-lg space-y-4 rounded-2xl border border-white/10 p-6 text-center">
+      <section className="cinema-panel mx-auto max-w-lg space-y-4 rounded-[var(--theme-radius-card)] p-6 text-center">
         <h1 className="text-xl font-semibold">Lịch sử xem</h1>
-        <p className="text-sm text-on-surface-variant">Đăng nhập để xem lại phim và tiếp tục từ tập đã lưu.</p>
-        <GlassButton asChild size="md" material="tinted" className="bg-white text-black">
+        <p className="text-sm text-[var(--theme-text-muted)]">Đăng nhập để xem lại phim và tiếp tục từ tập đã lưu.</p>
+        <GlassButton asChild size="md" material="tinted" className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
           <Link href={authHref('/login', '/history')}>Đăng nhập</Link>
         </GlassButton>
       </section>
@@ -285,28 +285,28 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="w-full min-h-dvh bg-transparent text-[#ffffff] font-sans" style={{ fontFamily: "var(--font-main)" }}>
+    <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[var(--theme-text)]">
       <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
 
         <Link
           href="/home"
-          className="text-[#808080] hover:text-[#ffffff] text-[11px] font-bold uppercase tracking-[0.2em] inline-flex min-h-11 items-center gap-2 mb-4 md:mb-6 transition-colors duration-300 group w-fit"
+          className="text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] text-[11px] font-bold uppercase tracking-[0.2em] inline-flex min-h-11 items-center gap-2 mb-4 md:mb-6 transition-colors duration-300 group w-fit"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
           Quay lại trang chủ
         </Link>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-l-4 border-[#e8e8e8] pl-5 md:pl-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-l-4 border-[var(--theme-accent)] pl-5 md:pl-6">
           <div className="space-y-1">
-            <p className="text-[#e8e8e8] font-bold uppercase tracking-[0.45em] text-[9px]">
+            <p className="text-[var(--theme-text-muted)] font-bold uppercase tracking-[0.35em] text-[10px]">
               Personal Tracking System
             </p>
             <h1 className="text-xl md:text-2xl font-bold uppercase tracking-wider leading-none">
-              Danh sách: <span className="text-[#ffffff]" style={{ textShadow: 'none' }}>Phim Đang Xem</span>
+              Danh sách: <span className="text-[var(--theme-text)]">Phim Đang Xem</span>
             </h1>
           </div>
 
-          <div className="text-[#808080] font-bold uppercase text-[10px] tracking-widest flex flex-wrap items-center gap-3">
+          <div className="text-[var(--theme-text-muted)] font-bold uppercase text-[11px] tracking-widest flex flex-wrap items-center gap-3">
             <span>Tổng số: {totalMovies} phim</span>
             {!isLoading && history.length > 0 && (
               <GlassButton
@@ -333,8 +333,8 @@ export default function HistoryPage() {
         </div>
 
         {error && (
-          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl cinema-panel px-5 py-4">
-            <p role="alert" className="text-sm font-medium text-neutral-300">{error}</p>
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[var(--theme-radius-card)] cinema-panel px-5 py-4">
+            <p role="alert" className="text-sm font-medium text-[var(--theme-text-muted)]">{error}</p>
             <GlassButton
               size="md"
               material="tinted"
@@ -347,18 +347,18 @@ export default function HistoryPage() {
         )}
 
         {!isLoading && updatedMovies.length > 0 && (
-          <div className="mb-10 rounded-2xl cinema-panel px-6 py-5 animate-in fade-in duration-300">
+          <div className="mb-10 rounded-[var(--theme-radius-card)] cinema-panel px-6 py-5 animate-in fade-in duration-300">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-1">
-                <p className="text-[#ffffff] text-[10px] font-bold uppercase tracking-[0.25em] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#e8e8e8]" /> Thông báo cập nhật
+                <p className="text-[var(--theme-text)] text-[11px] font-bold uppercase tracking-[0.22em] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--theme-accent)]" /> Thông báo cập nhật
                 </p>
-                <p className="text-xs md:text-sm text-[#ffffff]/80 font-medium">
-                  Phát hiện <span className="text-[#ffffff] font-bold">{updatedMovies.length} bộ phim</span> vừa có tập mới.
+                <p className="text-xs md:text-sm text-[var(--theme-text)]/85 font-medium">
+                  Phát hiện <span className="text-[var(--theme-text)] font-bold">{updatedMovies.length} bộ phim</span> vừa có tập mới.
                 </p>
               </div>
 
-              <GlassButton asChild size="md" material="tinted" className="bg-white text-black">
+              <GlassButton asChild size="md" material="tinted" className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
                 <Link prefetch={false} href={watchHref({ slug: updatedMovies[0].slug, provider: updatedMovies[0].provider,
                   episode: episodeUpdates[updatedMovies[0].slug].latestEpisodeName })}>
                   Xem tập mới nhất
@@ -373,7 +373,7 @@ export default function HistoryPage() {
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div
                 key={i}
-                className="h-28 rounded-2xl border border-white/5 bg-white/[0.04] animate-pulse sm:h-auto sm:aspect-[4/3]"
+                className="h-28 rounded-[var(--theme-radius-card)] border border-[var(--theme-border)] bg-white/[0.04] animate-pulse sm:h-auto sm:aspect-[4/3]"
               />
             ))}
           </div>
@@ -386,21 +386,21 @@ export default function HistoryPage() {
                 const episodeLabel = formatEpisodeLabel(episode, { fullLabel: 'Trọn phim' });
 
                 return (
-                  <article key={item.slug} className="movie-card-cv group/card flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-2.5">
+                  <article key={item.slug} className="movie-card-cv cinema-panel group/card flex min-w-0 flex-col rounded-[var(--theme-radius-card)] p-2.5">
                     <Link href={watchHref({ ...item, episode })} prefetch={false}
                       className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-xl sm:grid-cols-1 sm:items-start">
-                      <div className="aspect-video overflow-hidden rounded-xl bg-surface-container">
+                      <div className="aspect-video overflow-hidden rounded-[var(--theme-radius-poster)] bg-surface-container">
                         <MovieArtwork
                           movie={item}
                           landscape
                           decorative
                           sizes="(max-width: 639px) 40vw, (max-width: 1023px) 48vw, 24vw"
-                          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:group-hover/card:scale-[1.03]"
+                          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:[@media(hover:hover)]:group-hover/card:scale-[1.03]"
                         />
                       </div>
                       <div className="min-w-0 px-0.5">
                         <h3 className="line-clamp-2 break-words text-sm font-semibold leading-snug">{item.name}</h3>
-                        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-on-surface-variant">
+                        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[var(--theme-text-muted)]">
                           <Clock className="size-3.5 shrink-0" aria-hidden="true" />
                           <span className="min-w-0 break-words">Đã xem · {episodeLabel}</span>
                         </p>
@@ -410,14 +410,14 @@ export default function HistoryPage() {
                     <div className="mt-auto flex min-w-0 items-center justify-end gap-2 pt-2">
                       {update && (
                         <Link href={watchHref({ slug: item.slug, episode: update.latestEpisodeName, provider: item.provider })} prefetch={false}
-                          className="cinema-panel mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors">
+                          className="mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/12 transition-colors">
                           <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
                           <span className="min-w-0 break-words">Tập mới · {getEpisodeLabel(update.latestEpisodeName)}</span>
                         </Link>
                       )}
                       <button type="button" aria-label={`Xoá ${item.name} khỏi lịch sử`}
                         onClick={() => removeHistory(item.slug, item.canonicalKey)}
-                        className="grid size-11 shrink-0 place-items-center rounded-xl text-on-surface-variant hover:bg-white/10 hover:text-white">
+                        className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] outline-none hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]">
                         <X className="size-4" aria-hidden="true" />
                       </button>
                     </div>
@@ -427,7 +427,7 @@ export default function HistoryPage() {
             </div>
 
             {totalPages > 1 && (
-              <div className="mt-16 flex items-center justify-center gap-3 border-t border-white/5 pt-8">
+              <div className="mt-16 flex items-center justify-center gap-3 border-t border-[var(--theme-border)] pt-8">
                 <GlassButton
                   size="md"
                   material="tinted"
@@ -445,9 +445,9 @@ export default function HistoryPage() {
                     key={page}
                     type="button"
                     onClick={() => setCurrentPage(page)}
-                    className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-full font-bold text-xs transition-all cursor-pointer ${currentPage === page
-                        ? 'bg-white text-black'
-                        : 'bg-white/[0.04] border border-white/10 text-[#b8b8b8] hover:border-white/25 hover:text-white'
+                    className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-[var(--theme-radius-control)] font-bold text-xs outline-none transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${currentPage === page
+                        ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+                        : 'bg-white/[0.04] border border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text)]'
                       }`}
                   >
                     {page}
@@ -469,15 +469,15 @@ export default function HistoryPage() {
             )}
           </>
         ) : (
-          <div className="py-20 text-center flex flex-col items-center justify-center gap-3 rounded-2xl cinema-panel max-w-4xl mx-auto px-6 animate-in fade-in duration-300">
-            <HelpCircle className="w-10 h-10 text-[#808080]" />
-            <p className="text-[#808080] text-3xl md:text-5xl font-semibold uppercase tracking-tighter leading-none select-none">
+          <div className="py-20 text-center flex flex-col items-center justify-center gap-3 rounded-[var(--theme-radius-card)] cinema-panel max-w-4xl mx-auto px-6 animate-in fade-in duration-300">
+            <HelpCircle className="w-10 h-10 text-[var(--theme-text-muted)]" />
+            <p className="text-[var(--theme-text-muted)] text-3xl md:text-5xl font-semibold uppercase tracking-tighter leading-none select-none">
               Chưa có phim
             </p>
-            <p className="text-[#808080] font-semibold uppercase tracking-[0.2em] text-[10px] leading-relaxed max-w-md">
+            <p className="text-[var(--theme-text-muted)] font-semibold uppercase tracking-[0.18em] text-[11px] leading-relaxed max-w-md">
               Lịch sử xem hiện đang trống.
             </p>
-            <GlassButton asChild size="md" material="tinted" className="mt-4 bg-white text-black">
+            <GlassButton asChild size="md" material="tinted" className="mt-4 bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
               <Link href="/home">Khám phá ngay</Link>
             </GlassButton>
           </div>

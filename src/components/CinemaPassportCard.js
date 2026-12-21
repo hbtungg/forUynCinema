@@ -60,7 +60,7 @@ export default function CinemaPassportCard({
           <button
             type="button"
             onClick={handleCopyRecap}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+            className="glass-btn-surface inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white outline-none hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] transition-colors cursor-pointer"
           >
             <Copy className="size-3.5" aria-hidden="true" />
             <span>Chia sẻ tóm tắt</span>
@@ -98,7 +98,7 @@ export default function CinemaPassportCard({
         {/* Recent Movies of the Month */}
         {Array.isArray(monthlyRecap.recentMovies) && monthlyRecap.recentMovies.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/75">
               Dấu ấn phim gần đây
             </p>
             <div className="flex flex-wrap gap-2">
@@ -106,7 +106,7 @@ export default function CinemaPassportCard({
                 <Link
                   key={mv.slug}
                   href={`/movie/${mv.slug}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1 text-xs font-medium text-white/90 hover:bg-white/15 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-white/15 bg-white/[0.07] px-3 py-1 text-xs font-medium text-white/90 outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] transition-colors"
                 >
                   <span>🎬</span>
                   <span className="max-w-[180px] truncate">{mv.name}</span>
@@ -115,7 +115,7 @@ export default function CinemaPassportCard({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-white/55">
+          <p className="text-xs text-white/75">
             Chưa có bộ phim nào được ghi nhận trong tháng này. Bắt đầu xem một tập phim để lấp đầy hộ chiếu nhé!
           </p>
         )}

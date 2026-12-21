@@ -69,7 +69,7 @@ export function ThemeButtonGroup({
 
   const groupStyle =
     theme === 'netflix'
-      ? 'bg-[#222222]/95 border border-white/12 text-white'
+      ? 'bg-[var(--theme-surface-elevated)] border border-[var(--theme-border)] text-[var(--theme-text)]'
       : 'glass-btn-surface text-white';
 
   return (
@@ -110,7 +110,7 @@ export function ThemeButtonGroupItem({ children, reveal, className = '', ...rest
 export function ThemeButtonGroupSeparator({ className = '', ...rest }) {
   const { glassActive } = useContext(GroupModeContext);
   if (glassActive) return <LazyGlassButtonGroupSeparator className={className} {...rest} />;
-  return <ToolbarSeparator className={`h-5 w-px bg-white/15 ${className}`} {...rest} />;
+  return <ToolbarSeparator className={`h-5 w-px bg-[var(--theme-border)] ${className}`} {...rest} />;
 }
 
 export function ThemeButtonGroupText({ children, className = '', ...rest }) {
@@ -123,7 +123,7 @@ export function ThemeButtonGroupText({ children, className = '', ...rest }) {
     );
   }
   return (
-    <span className={`inline-flex items-center font-medium text-zinc-300 ${ITEM_SIZES[size] || ITEM_SIZES.md} ${className}`} {...rest}>
+    <span className={`inline-flex items-center font-medium text-[var(--theme-text-muted)] ${ITEM_SIZES[size] || ITEM_SIZES.md} ${className}`} {...rest}>
       {children}
     </span>
   );
