@@ -464,6 +464,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
   const [selectedServer, setSelectedServer] = useState(initialSelection.serverIndex);
   const [selectedEpisode, setSelectedEpisode] = useState(initialSelection.episodeIndex);
   const [activeChunk, setActiveChunk] = useState(() => Math.floor(initialSelection.episodeIndex / 20));
+  const [hostSwitchResume, setHostSwitchResume] = useState(null);
+  const pendingHostSwitchResumeRef = useRef(null);
+  const hostPendingProviderPatchRef = useRef(null);
 
   const [messages, setMessages] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -665,7 +668,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       }
     };
 
-    const persistProgress = (useKeepalive = false) => {
+    const persistProgress = (useKeepalive = false, { isPageUnload = false } = {}) => {
       if (!useKeepalive && saveInFlight) return;
       const track = wpHistoryRef.current;
       const snap = getPlaybackSnapshot();
@@ -724,13 +727,13 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 }
               } catch {}
             }
-          } else if (!useKeepalive) {
+          } else if (!isPageUnload) {
             track.lastSig = prevSig;
             if (deltaSeconds > 0) track.accSec += deltaSeconds;
           }
         })
         .catch(() => {
-          if (!useKeepalive) {
+          if (!isPageUnload) {
             track.lastSig = prevSig;
             if (deltaSeconds > 0) track.accSec += deltaSeconds;
           }
@@ -741,31 +744,35 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         });
     };
 
-    const flushProgress = () => {
+    const flushProgress = (isPageUnload = false) => {
       const snap = getPlaybackSnapshot();
       if (snap.positionSeconds > 0 || wpHistoryRef.current.accSec >= 5 || wpHistoryRef.current.lastSig !== '') {
-        persistProgress(true);
+        persistProgress(true, { isPageUnload });
       }
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') flushProgress();
+      if (document.visibilityState === 'hidden') flushProgress(false);
+    };
+
+    const handlePageHide = () => {
+      flushProgress(true);
     };
 
     const sampleTimer = window.setInterval(sampleProgress, 1000);
     const saveTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') persistProgress(false);
+      if (document.visibilityState === 'visible') persistProgress(false, { isPageUnload: false });
     }, 180000);
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', flushProgress);
+    window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       window.clearInterval(sampleTimer);
       window.clearInterval(saveTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', flushProgress);
-      flushProgress();
+      window.removeEventListener('pagehide', handlePageHide);
+      flushProgress(false);
     };
   }, [accountEmail, roomStatus, movie, currentEp, servers, selectedServer, selectedEpisode, playerMode, room?.movieSlug, room?.movieName, room?.serverName, room?.episodeSlug, shouldPauseAccrual, recordActivePlayback]);
 
@@ -854,11 +861,37 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         // Always prefer KKPhim HLS (with title-search fallback if NguonC slug differs) unless user explicitly forced nguonc.
         const preferred = selectedProvider === 'auto' ? null : selectedProvider;
         const detail = await getMovieDetailWithHls(slug, room?.movieName || '', preferred);
-        if (!active || !detail?.movie) return;
+        if (!active) return;
+        if (!detail?.movie) {
+          if (hostPendingProviderPatchRef.current) {
+            hostPendingProviderPatchRef.current = null;
+            pendingHostSwitchResumeRef.current = null;
+            setHostSwitchResume(null);
+            toast.error('Không thể tải phim từ nguồn đã chọn, vẫn giữ nguồn hiện tại.');
+          }
+          return;
+        }
         loadedRoomSlugRef.current = slug;
         primeMovieDetailCache(slug, detail);
         const mapped = mapMovieServers(detail.movie);
-        const resolved = resolveEpisodeSelection(mapped, room?.episodeSlug || '', room?.serverName || '');
+        const targetEpSlug = room?.episodeSlug || '';
+        const resolved = resolveEpisodeSelection(mapped, targetEpSlug, room?.serverName || '');
+
+        if (isHostRef.current && hostPendingProviderPatchRef.current) {
+          const resolvedItems = mapped[resolved.serverIndex]?.items || [];
+          const matchedTargetEp = targetEpSlug ? findEpisodeIndex(resolvedItems, targetEpSlug) !== -1 : true;
+          if (!matchedTargetEp) {
+            pendingHostSwitchResumeRef.current = null;
+            setHostSwitchResume(null);
+            setShouldAutoPlay(false);
+            hostPendingProviderPatchRef.current.episodeMissing = true;
+            const missingLabel = formatEpisodeLabel(targetEpSlug);
+            const fallbackLabel = formatEpisodeLabel(resolvedItems[resolved.episodeIndex]?.name || '1');
+            toast(`Nguồn mới chưa có ${missingLabel}, đã chuyển về ${fallbackLabel}.`);
+          }
+          hostPendingProviderPatchRef.current.ready = true;
+        }
+
         setMovie(detail.movie);
         setServers(mapped);
         setSelectedServer(resolved.serverIndex);
@@ -866,6 +899,12 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
         setActiveChunk(Math.floor(resolved.episodeIndex / 20));
       } catch (err) {
         console.error('[watch-party] Movie load error:', err);
+        if (active && hostPendingProviderPatchRef.current) {
+          hostPendingProviderPatchRef.current = null;
+          pendingHostSwitchResumeRef.current = null;
+          setHostSwitchResume(null);
+          toast.error('Lỗi kết nối khi đổi nguồn phim.');
+        }
       } finally {
         if (active) setIsLoadingMovie(false);
       }
@@ -1441,6 +1480,26 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     };
   }, [sessionStatus, roomCode, roomStatus]);
 
+  const captureHostPlaybackSnapshot = useCallback(() => {
+    const video = videoElRef.current;
+    const rawTime = video && Number.isFinite(video.currentTime)
+      ? video.currentTime
+      : Number(roomPlaybackRef.current?.currentTime);
+    const time = Number.isFinite(rawTime) && rawTime > 0 ? rawTime : 0;
+    const wasPlaying = Boolean(video && !video.paused && !video.ended);
+    const snapshot = { time, wasPlaying };
+    pendingHostSwitchResumeRef.current = snapshot;
+    setHostSwitchResume(snapshot);
+    return snapshot;
+  }, []);
+
+  const handleHostResumeApplied = useCallback(() => {
+    if (pendingHostSwitchResumeRef.current) {
+      pendingHostSwitchResumeRef.current = null;
+      setHostSwitchResume(null);
+    }
+  }, []);
+
   // Host episode & server handlers
   const handleEpisodeChange = useCallback((index, nextEpName, options = {}) => {
     if (!isHost || index === selectedEpisode) return;
@@ -1449,6 +1508,8 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       dismissAfkPrompt();
     }
     const autoPlayNext = Boolean(options.autoPlay);
+    pendingHostSwitchResumeRef.current = null;
+    setHostSwitchResume(null);
     setNextCountdownState(null);
     setShouldAutoPlay(autoPlayNext);
     setSelectedEpisode(index);
@@ -1530,20 +1591,36 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     if (!isHost || index === selectedServer) return;
     const server = servers[index];
     if (!server?.items.length) return;
+    resetAfkActivity();
+    dismissAfkPrompt();
     setNextCountdownState(null);
-    setShouldAutoPlay(false);
     const match = findEpisodeIndex(server.items, currentEp?.name);
     const episodeIndex = Math.max(0, match);
+    let nextTime = 0;
+    let nextPlaying = false;
+    if (match === -1) {
+      pendingHostSwitchResumeRef.current = null;
+      setHostSwitchResume(null);
+      setShouldAutoPlay(false);
+      const missingLabel = currentEp?.name ? formatEpisodeLabel(currentEp.name) : 'tập hiện tại';
+      const fallbackLabel = formatEpisodeLabel(server.items[episodeIndex]?.name || '1');
+      toast(`${server.server_name || 'Máy chủ mới'} chưa có ${missingLabel}, đã chuyển về ${fallbackLabel}.`);
+    } else {
+      const snap = captureHostPlaybackSnapshot();
+      nextTime = snap.time;
+      nextPlaying = snap.wasPlaying;
+      setShouldAutoPlay(snap.wasPlaying);
+    }
     setSelectedServer(index);
     setSelectedEpisode(episodeIndex);
     setActiveChunk(Math.floor(episodeIndex / 20));
     scheduleHostPatch({
       episodeSlug: server.items[episodeIndex]?.name || '',
       serverName: server.server_name || '',
-      currentTime: videoElRef.current?.currentTime || 0,
-      isPlaying: Boolean(videoElRef.current && !videoElRef.current.paused),
+      currentTime: nextTime,
+      isPlaying: nextPlaying,
     }, true);
-  }, [isHost, selectedServer, servers, currentEp?.name, scheduleHostPatch]);
+  }, [isHost, selectedServer, servers, currentEp, scheduleHostPatch, resetAfkActivity, dismissAfkPrompt, captureHostPlaybackSnapshot]);
 
   // Send chat / danmaku message with Optimistic UI (0ms local display, zero extra API calls)
   const handleSendMessage = useCallback(async (rawContent) => {
@@ -1692,31 +1769,68 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
     }
   }, [isHost, isClosingRoom, roomCode]);
 
-  // Host automatically syncs resolved HLS provider back to room so Viewers stay on HLS
+  // Host automatically syncs resolved HLS provider & serverName back to room so Viewers stay in sync
   useEffect(() => {
-    if (!isHost || roomStatus !== 'active' || !movie || !movieHasM3u8(movie)) return;
+    if (!isHost || roomStatus !== 'active' || !movie) return;
+    const resolvedServerName = servers[selectedServer]?.server_name || '';
+
+    if (hostPendingProviderPatchRef.current?.ready) {
+      const pending = hostPendingProviderPatchRef.current;
+      hostPendingProviderPatchRef.current = null;
+      const resolvedProvider = movie.provider || pending.requestedProvider;
+      const resolvedEpisodeSlug = servers[selectedServer]?.items?.[selectedEpisode]?.name || room?.episodeSlug || '';
+      syncedHostProviderRef.current = `${roomCode}:${resolvedProvider}:${resolvedServerName}`;
+      scheduleHostPatch({
+        provider: resolvedProvider,
+        serverName: resolvedServerName,
+        episodeSlug: resolvedEpisodeSlug,
+        currentTime: pending.episodeMissing ? 0 : pending.time,
+        isPlaying: pending.episodeMissing ? false : pending.wasPlaying,
+      }, true);
+      return;
+    }
+
+    if (!movieHasM3u8(movie)) return;
     const resolvedProvider = movie.provider;
     if (!['kkphim', 'nguonc'].includes(resolvedProvider)) return;
-    if (room?.provider === resolvedProvider) return;
-    const syncKey = `${roomCode}:${resolvedProvider}`;
+    if (room?.provider === resolvedProvider && (!resolvedServerName || room?.serverName === resolvedServerName)) return;
+    const syncKey = `${roomCode}:${resolvedProvider}:${resolvedServerName}`;
     if (syncedHostProviderRef.current === syncKey) return;
     syncedHostProviderRef.current = syncKey;
     scheduleHostPatch({
       provider: resolvedProvider,
-      serverName: servers[selectedServer]?.server_name || '',
+      serverName: resolvedServerName,
     }, true);
-  }, [isHost, roomStatus, movie, room?.provider, roomCode, servers, selectedServer, scheduleHostPatch]);
+  }, [isHost, roomStatus, movie, room?.provider, room?.serverName, room?.episodeSlug, roomCode, servers, selectedServer, selectedEpisode, scheduleHostPatch]);
 
   const handleProviderChange = useCallback((nextProvider) => {
-    setSelectedProvider(nextProvider);
+    if (nextProvider === selectedProvider) return;
+    resetAfkActivity();
+    dismissAfkPrompt();
+    setNextCountdownState(null);
     if (isHostRef.current && ['nguonc', 'kkphim', 'auto'].includes(nextProvider)) {
-      scheduleHostPatch({
-        provider: nextProvider,
-        currentTime: videoElRef.current?.currentTime || 0,
-        isPlaying: Boolean(videoElRef.current && !videoElRef.current.paused),
-      }, true);
+      const snap = captureHostPlaybackSnapshot();
+      setShouldAutoPlay(snap.wasPlaying);
+      hostPendingProviderPatchRef.current = {
+        requestedProvider: nextProvider,
+        time: snap.time,
+        wasPlaying: snap.wasPlaying,
+        ready: false,
+        episodeMissing: false,
+      };
     }
-  }, [scheduleHostPatch]);
+    setSelectedProvider(nextProvider);
+  }, [selectedProvider, resetAfkActivity, dismissAfkPrompt, captureHostPlaybackSnapshot]);
+
+  const handleQuickSwitchServer = useCallback(() => {
+    if (!isHost) return;
+    if (servers.length > 1) {
+      handleServerChange((selectedServer + 1) % servers.length);
+      return;
+    }
+    const altProvider = movie?.provider === 'kkphim' ? 'nguonc' : 'kkphim';
+    handleProviderChange(altProvider);
+  }, [isHost, servers.length, selectedServer, handleServerChange, movie?.provider, handleProviderChange]);
 
   const handleManualViewerSync = useCallback(async ({ unmute = false } = {}) => {
     if (isHostRef.current || isManualSyncing) return;
@@ -2315,7 +2429,9 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
                 currentEp={currentEp}
                 epName={epName}
                 loginHref={loginHref}
-                resumeSeconds={initialResumeSeconds}
+                resumeSeconds={isHost && hostSwitchResume ? hostSwitchResume.time : initialResumeSeconds}
+                onResumeApplied={isHost ? handleHostResumeApplied : undefined}
+                onSwitchServer={isHost ? handleQuickSwitchServer : undefined}
                 overlay={playerOverlay}
                 frameRef={playerFrameRef}
                 onVideoElement={handleVideoElement}

@@ -273,7 +273,12 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 .watch-frame { aspect-ratio: 16 / 9; }
 .watch-frame > :is(video, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-.watch-episode-controls button:not([data-glass-host]):not([data-glass-host] *):not([role="radio"]), .watch-episode-controls select { min-height: 44px; }
+@media (max-width: 639px) {
+  .watch-episode-controls button:not([data-glass-host]):not([data-glass-host] *):not([role="radio"]),
+  .watch-episode-controls select {
+    min-height: 44px;
+  }
+}
 
 /* Matte Dark Surface — shared flat panel styled via active theme tokens. */
 .cinema-panel {

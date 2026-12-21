@@ -22,7 +22,23 @@ export function sanitizeEmbedUrl(rawUrl) {
   }
 }
 
-function Playback({ stream, embed, title, onProgress, onEnded, autoPlay = false, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
+function Playback({
+  stream,
+  embed,
+  title,
+  onProgress,
+  onEnded,
+  autoPlay = false,
+  resumeSeconds,
+  onResumeApplied,
+  onSwitchServer,
+  isSwitchingSource = false,
+  overlay,
+  onVideoElement,
+  onPlayStateChange,
+  onModeChange,
+  frameRef,
+}) {
   const [mode, setMode] = useState(stream ? 'hls' : 'embed');
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState('loading');
@@ -45,14 +61,16 @@ function Playback({ stream, embed, title, onProgress, onEnded, autoPlay = false,
   const handleBuffering = useCallback(() => setState('buffering'), []);
 
   useEffect(() => {
-    if (!source || state !== 'loading') return;
+    if (!source || (state !== 'loading' && state !== 'buffering')) return;
+    const timeoutMs = state === 'buffering' ? 28000 : 20000;
     const timeout = setTimeout(() => {
       if (mode === 'hls' && embed) {
         setMode('embed');
+        setState('loading');
       } else {
         setState('error');
       }
-    }, 20000);
+    }, timeoutMs);
     return () => clearTimeout(timeout);
   }, [source, state, mode, embed, attempt]);
 
@@ -72,12 +90,19 @@ function Playback({ stream, embed, title, onProgress, onEnded, autoPlay = false,
         <div className="absolute inset-0 grid place-content-center gap-2 p-2 text-center">
           <p role="alert" className="text-sm">Không thể phát phim từ nguồn này.</p>
           <p className="text-xs text-on-surface-variant">Kiểm tra kết nối hoặc chọn máy chủ khác trong Tập phim.</p>
-          <GlassButton size="md" material="tinted" className="justify-self-center bg-white text-black" onClick={() => restart(stream ? 'hls' : 'embed')}>
-            Thử lại
-          </GlassButton>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <GlassButton size="md" material="tinted" className="bg-white text-black" onClick={() => restart(stream ? 'hls' : 'embed')}>
+              Thử lại
+            </GlassButton>
+            {typeof onSwitchServer === 'function' && (
+              <GlassButton size="md" material="clear" onClick={onSwitchServer}>
+                Đổi máy chủ khác
+              </GlassButton>
+            )}
+          </div>
         </div>
       ) : mode === 'hls' ? (
-        <DirectStreamPlayer key={attempt} url={source} title={title} resumeSeconds={resumeSeconds} onProgress={onProgress}
+        <DirectStreamPlayer key={attempt} url={source} title={title} resumeSeconds={resumeSeconds} onResumeApplied={onResumeApplied} onProgress={onProgress}
           onEnded={onEnded} autoPlay={autoPlay}
           onReady={handleReady} onBuffering={handleBuffering} onError={fail}
           onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} />
@@ -90,11 +115,11 @@ function Playback({ stream, embed, title, onProgress, onEnded, autoPlay = false,
 
       {overlay}
 
-      {(state === 'loading' || state === 'buffering') && (
+      {(isSwitchingSource || state === 'loading' || state === 'buffering') && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status">
           <span className="inline-flex items-center gap-2 rounded-full bg-black/85 px-4 py-2 text-xs">
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-            {state === 'loading' ? 'Đang tải video…' : 'Đang đệm video…'}
+            {isSwitchingSource ? 'Đang chuyển nguồn phim…' : state === 'loading' ? 'Đang tải video…' : 'Đang đệm video…'}
           </span>
         </div>
       )}
@@ -107,11 +132,31 @@ function Playback({ stream, embed, title, onProgress, onEnded, autoPlay = false,
   );
 }
 
-function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, onEnded, autoPlay = false, resumeSeconds, overlay, onVideoElement, onPlayStateChange, onModeChange, frameRef }) {
+function WatchPlayer({
+  movie,
+  currentEp,
+  epName,
+  loginHref,
+  onProgress,
+  onEnded,
+  autoPlay = false,
+  resumeSeconds,
+  onResumeApplied,
+  onSwitchServer,
+  isSwitchingSource = false,
+  overlay,
+  onVideoElement,
+  onPlayStateChange,
+  onModeChange,
+  frameRef,
+}) {
   const { data: session, status } = useSession();
   const stream = currentEp?.m3u8 || currentEp?.link_m3u8 || '';
   const embedUrl = sanitizeEmbedUrl(currentEp?.embed);
-  const embed = embedUrl ? embedUrl + (embedUrl.includes('?') ? '&' : '?') + 't=0&autoplay=1' : '';
+  const startSec = Number.isFinite(resumeSeconds) && resumeSeconds > 0 ? Math.floor(resumeSeconds) : 0;
+  const embed = embedUrl
+    ? `${embedUrl}${embedUrl.includes('?') ? '&' : '?'}t=${startSec}&autoplay=${autoPlay ? 1 : 0}`
+    : '';
   const title = [movie.name, epName].filter(Boolean).join(' · ');
 
   useEffect(() => { document.title = title + ' - Uynflix'; }, [title]);
@@ -131,9 +176,11 @@ function WatchPlayer({ movie, currentEp, epName, loginHref, onProgress, onEnded,
     );
   }
 
-  return <Playback key={JSON.stringify([stream, embed])} stream={stream} embed={embed} title={title}
-    onProgress={onProgress} onEnded={onEnded} autoPlay={autoPlay} resumeSeconds={resumeSeconds} overlay={overlay}
-    onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} onModeChange={onModeChange} frameRef={frameRef} />;
+  return <Playback key={JSON.stringify([stream, embedUrl])} stream={stream} embed={embed} title={title}
+    onProgress={onProgress} onEnded={onEnded} autoPlay={autoPlay} resumeSeconds={resumeSeconds}
+    onResumeApplied={onResumeApplied} onSwitchServer={onSwitchServer} isSwitchingSource={isSwitchingSource}
+    overlay={overlay} onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange}
+    onModeChange={onModeChange} frameRef={frameRef} />;
 }
 
 export default memo(WatchPlayer);

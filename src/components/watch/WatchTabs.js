@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Play, Layers } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Play, Layers, Server } from 'lucide-react';
 import MovieArtwork from '../MovieArtwork';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
@@ -99,26 +99,47 @@ function WatchTabs({
           options={PROVIDER_OPTIONS}
         />
 
-        {servers.length > 1 && (
+        {servers.length > 1 ? (
           <GlassDropdownMenu tempo="quick">
-            <GlassDropdownMenuTrigger aria-label="Đổi máy chủ phát" className="!h-9 !px-3.5 !text-xs">
+            <GlassDropdownMenuTrigger
+              aria-label="Đổi máy chủ phát"
+              className="!min-h-11 sm:!min-h-0 !h-11 sm:!h-9 !px-3.5 !text-xs"
+            >
               <span className="inline-flex items-center gap-1.5">
+                <Server className="size-3.5 opacity-70 shrink-0" aria-hidden="true" />
                 <span>{servers[selectedServer]?.server_name || `Mùa ${selectedServer + 1}`}</span>
-                <ChevronDown className="size-3.5 opacity-70" />
+                <ChevronDown className="size-3.5 opacity-70 shrink-0" />
               </span>
             </GlassDropdownMenuTrigger>
             <GlassDropdownMenuContent align="start">
-              {servers.map((s, i) => (
-                <GlassDropdownMenuItem key={i} onSelect={() => handleServerChange(i)}>
-                  <span className="flex w-full items-center justify-between gap-3">
-                    <span>{s.server_name || `Mùa ${i + 1}`}</span>
-                    {selectedServer === i && <span className="text-[8px]">●</span>}
-                  </span>
-                </GlassDropdownMenuItem>
-              ))}
+              {servers.map((s, i) => {
+                const isSelected = selectedServer === i;
+                return (
+                  <GlassDropdownMenuItem
+                    key={i}
+                    onSelect={() => handleServerChange(i)}
+                    className={isSelected ? 'bg-white/10 font-semibold text-white' : ''}
+                  >
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span className="truncate">{s.server_name || `Mùa ${i + 1}`}</span>
+                      {isSelected && (
+                        <Check className="size-3.5 shrink-0 text-[var(--theme-accent)]" aria-hidden="true" />
+                      )}
+                    </span>
+                  </GlassDropdownMenuItem>
+                );
+              })}
             </GlassDropdownMenuContent>
           </GlassDropdownMenu>
-        )}
+        ) : servers.length === 1 && servers[0]?.server_name ? (
+          <span
+            aria-label={`Máy chủ phát: ${servers[0].server_name}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.04] px-3 text-xs font-medium text-white/80"
+          >
+            <Server className="size-3.5 opacity-70 shrink-0" aria-hidden="true" />
+            <span className="truncate max-w-[160px]">{servers[0].server_name}</span>
+          </span>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {showAutoNext && typeof onToggleAutoNext === 'function' && (
@@ -128,7 +149,7 @@ function WatchTabs({
               aria-checked={autoNext}
               onClick={onToggleAutoNext}
               title={autoNextHint || 'Tự động chuyển sang tập tiếp theo khi xem hết tập'}
-              className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.09] cursor-pointer"
+              className="inline-flex min-h-11 sm:min-h-0 sm:h-9 items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.09] cursor-pointer"
             >
               <span>Tự động chuyển tập</span>
               <span

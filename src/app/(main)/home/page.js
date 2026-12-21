@@ -1,6 +1,7 @@
 import HomePageClient from './HomePageClient';
 import { getMovieDetail, getMovies, getMovieList, getMoviesByCountry, getMoviesByCategory } from '@/lib/movies';
 import { getGroupRecentlyWatched } from '@/lib/groupRecent';
+import { getTrendingMovies } from '@/lib/trendingMovies';
 
 export const revalidate = 1800;
 
@@ -48,8 +49,9 @@ async function enrichHeroSlides(items) {
 }
 
 export default async function HomePage() {
-  const [latest, series, single, korea, anime, groupRecent] = await Promise.allSettled([
+  const [latest, trending, series, single, korea, anime, groupRecent] = await Promise.allSettled([
     getMovies(1),
+    getTrendingMovies(10),
     getMovieList('phim-bo', 1),
     getMovieList('phim-le', 1),
     getMoviesByCountry('han-quoc', 1),
@@ -57,10 +59,12 @@ export default async function HomePage() {
     getGroupRecentlyWatched(10),
   ]);
 
-  const latestItems = await enrichHeroSlides(takeItems(latest, 17));
+  const latestItems = await enrichHeroSlides(takeItems(latest, 12));
+  const trendingItems = takeItems(trending, 10);
 
   const initialLists = {
     latest: latestItems,
+    trending: trendingItems,
     series: takeItems(series, 12),
     single: takeItems(single, 13),
     korea: takeItems(korea, 12),

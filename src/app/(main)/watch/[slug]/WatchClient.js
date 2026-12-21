@@ -149,6 +149,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const [movie, setMovie] = useState(() => (canUseInitial ? initialDetail.movie : null));
   const [servers, setServers] = useState(() => (canUseInitial ? mapMovieServers(initialDetail.movie) : []));
   const [isFetching, setIsFetching] = useState(() => !canUseInitial);
+  const [isSwitchingProvider, setIsSwitchingProvider] = useState(false);
   const [relatedMovies, setRelatedMovies] = useState(null);
   const isLg = useMediaQuery("(min-width: 1024px)");
 
@@ -164,6 +165,10 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const lastProgressWallMsRef = useRef(null);
   const watchedAccumulatorRef = useRef(0);
   const lastSavedSignatureRef = useRef("");
+  const loadedSlugRef = useRef(canUseInitial ? slug : null);
+  const relatedLoadedSlugRef = useRef(null);
+  const pendingSwitchResumeRef = useRef(null);
+  const [switchResume, setSwitchResume] = useState(null);
   const [resumeHistory, setResumeHistory] = useState(null);
   const accountEmail = session?.user?.email;
   const [retry, setRetry] = useState(0);
@@ -231,11 +236,14 @@ export default function WatchClient({ slug, initialDetail = null }) {
       ? nextCountdownState.seconds
       : null;
 
+  const hasMovie = Boolean(movie);
+  const movieCanonicalKey = movie?.canonicalKey || "";
+
   useEffect(() => {
-    if (!accountEmail || !slug || !movie) return;
+    if (!accountEmail || !slug || !hasMovie) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ slug });
-    if (movie?.canonicalKey) params.set("canonicalKey", movie.canonicalKey);
+    if (movieCanonicalKey) params.set("canonicalKey", movieCanonicalKey);
     fetch(`/api/history?${params.toString()}`, { signal: controller.signal })
       .then(response => (response.ok ? response.json() : null))
       .then(data => {
@@ -245,7 +253,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [accountEmail, slug, movie]);
+  }, [accountEmail, slug, hasMovie, movieCanonicalKey]);
 
   useEffect(() => {
     if (!movie?.name) return;
@@ -282,6 +290,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     async function fetchAll() {
       const { previousServerIndex, previousEpisodeIndex, previousEpisodeName, requestedEpisode, requestedServer, requestedServerName, requestedProvider } = getPreviousSelection();
 
+      const isProviderSwitchInPlace = Boolean(loadedSlugRef.current === slug);
       const useInitialNow = Boolean(
         retry === 0 &&
         initialDetail?.movie &&
@@ -289,13 +298,17 @@ export default function WatchClient({ slug, initialDetail = null }) {
       );
 
       if (!useInitialNow) {
-        setIsFetching(true);
-        setMovie(null);
-        setServers([]);
-        setSelectedServer(0);
-        setSelectedEpisode(0);
-        setActiveChunk(0);
-        setRelatedMovies(null);
+        if (isProviderSwitchInPlace) {
+          setIsSwitchingProvider(true);
+        } else {
+          setIsFetching(true);
+          setMovie(null);
+          setServers([]);
+          setSelectedServer(0);
+          setSelectedEpisode(0);
+          setActiveChunk(0);
+          setRelatedMovies(null);
+        }
       }
       try {
         const resDetail = useInitialNow
@@ -304,16 +317,23 @@ export default function WatchClient({ slug, initialDetail = null }) {
         if (!active) return;
 
         if (resDetail?.movie) {
+          loadedSlugRef.current = slug;
           primeMovieDetailCache(slug, resDetail);
           setMovie(resDetail.movie);
 
           const mappedServers = mapMovieServers(resDetail.movie);
           setServers(mappedServers);
 
-          const categorySlug = resDetail.movie.category?.["2"]?.list?.[0]?.slug || resDetail.movie.category?.["3"]?.list?.[0]?.slug || "hanh-dong";
-          getRelatedMovies(categorySlug, 6)
-            .then(items => { if (active) setRelatedMovies(items || []); })
-            .catch(() => { if (active) setRelatedMovies([]); });
+          if (relatedLoadedSlugRef.current !== slug) {
+            relatedLoadedSlugRef.current = slug;
+            const categorySlug = resDetail.movie.category?.["2"]?.list?.[0]?.slug || resDetail.movie.category?.["3"]?.list?.[0]?.slug || "hanh-dong";
+            getRelatedMovies(categorySlug, 6)
+              .then(items => { if (active) setRelatedMovies(items || []); })
+              .catch(() => { if (active) setRelatedMovies([]); });
+          }
+
+          let nextServerIndex = 0;
+          let nextEpisodeIndex = 0;
 
           if (requestedEpisode) {
             const sameProvider = (!requestedProvider || requestedProvider === resDetail.movie.provider)
@@ -337,6 +357,8 @@ export default function WatchClient({ slug, initialDetail = null }) {
             }
 
             if (matchedServer !== -1 && matchedEpisode !== -1) {
+              nextServerIndex = matchedServer;
+              nextEpisodeIndex = matchedEpisode;
               setSelectedServer(matchedServer);
               setSelectedEpisode(matchedEpisode);
               setActiveChunk(Math.floor(matchedEpisode / 20));
@@ -348,37 +370,88 @@ export default function WatchClient({ slug, initialDetail = null }) {
               const finalFallbackIndex = fallbackByName !== -1 ? fallbackByName : fallbackByIndex;
 
               if (fallbackItems[finalFallbackIndex]) {
+                nextServerIndex = fallbackServerIndex;
+                nextEpisodeIndex = finalFallbackIndex;
                 setSelectedServer(fallbackServerIndex);
                 setSelectedEpisode(finalFallbackIndex);
                 setActiveChunk(Math.floor(finalFallbackIndex / 20));
               }
+
+              if (isProviderSwitchInPlace && fallbackByName === -1) {
+                pendingSwitchResumeRef.current = null;
+                setSwitchResume(null);
+                const missingLabel = formatEpisodeLabel(requestedEpisode);
+                const fallbackLabel = formatEpisodeLabel(fallbackItems[finalFallbackIndex]?.name || "1");
+                toast(`Nguồn mới chưa có ${missingLabel}, đã chuyển về ${fallbackLabel}.`);
+              }
             }
           }
+
+          if (isProviderSwitchInPlace) {
+            const resolvedServer = mappedServers[nextServerIndex];
+            const resolvedEp = resolvedServer?.items?.[nextEpisodeIndex];
+            router.replace(
+              watchHref({
+                slug,
+                episode: resolvedEp?.name,
+                provider: resDetail.movie.provider,
+                serverIndex: nextServerIndex,
+                serverName: resolvedServer?.server_name,
+              }),
+              { scroll: false }
+            );
+          }
+        } else if (isProviderSwitchInPlace) {
+          pendingSwitchResumeRef.current = null;
+          setSwitchResume(null);
+          toast.error("Không thể tải phim từ nguồn đã chọn, vẫn giữ nguồn hiện tại.");
         }
       } catch (err) {
         console.error("WatchClient fetch error:", err);
+        if (active && isProviderSwitchInPlace) {
+          pendingSwitchResumeRef.current = null;
+          setSwitchResume(null);
+          toast.error("Lỗi kết nối khi đổi nguồn phim.");
+        }
       } finally {
-        if (active) setIsFetching(false);
+        if (active) {
+          setIsFetching(false);
+          setIsSwitchingProvider(false);
+        }
       }
     }
 
     fetchAll();
     return () => { active = false; };
-  }, [slug, selectedProvider, retry, initialDetail]);
+  }, [slug, selectedProvider, retry, initialDetail, router]);
+
+  const historyContextRef = useRef({ movie, servers, selectedServer, selectedEpisode, currentEp });
+  useEffect(() => {
+    historyContextRef.current = { movie, servers, selectedServer, selectedEpisode, currentEp };
+  }, [movie, servers, selectedServer, selectedEpisode, currentEp]);
 
   useEffect(() => {
-    if (!movie || !currentEp) return;
+    if (!hasMovie || !slug) return;
     lastSavedSignatureRef.current = "";
-    const serverName = servers[selectedServer]?.server_name;
-    const epNameValue = currentEp.name || "1";
 
     let saveInFlight = false;
-    const persistProgress = (useKeepalive = false) => {
+    const persistProgress = (useKeepalive = false, { isPageUnload = false } = {}) => {
       if (!useKeepalive && saveInFlight) return;
+      const {
+        movie: ctxMovie,
+        servers: ctxServers,
+        selectedServer: ctxServer,
+        selectedEpisode: ctxEpIndex,
+        currentEp: ctxEp,
+      } = historyContextRef.current;
+      if (!ctxMovie || !ctxEp) return;
+      const serverName = ctxServers[ctxServer]?.server_name;
+      const epNameValue = ctxEp.name || "1";
+
       const pos = Number.isFinite(playbackRef.current?.positionSeconds)
         ? Math.floor(playbackRef.current.positionSeconds)
         : -1;
-      const signature = `${slug}|${epNameValue}|${selectedServer}|${pos}`;
+      const signature = `${slug}|${epNameValue}|${ctxServer}|${pos}`;
       if (signature === lastSavedSignatureRef.current) return;
       const prevSignature = lastSavedSignatureRef.current;
       if (useKeepalive) {
@@ -387,18 +460,18 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
       const item = {
         slug,
-        provider: movie.provider || "nguonc",
-        providerSlug: movie.providerSlug || slug,
-        canonicalKey: movie.canonicalKey || `${movie.origin_name || movie.name || slug}-${movie.year || ""}`,
-        name: movie.name,
-        origin_name: movie.origin_name || movie.original_name || "",
-        year: movie.year || "",
-        thumb_url: movie.thumb_url || movie.poster_url,
-        poster_url: movie.poster_url || movie.thumb_url,
+        provider: ctxMovie.provider || "nguonc",
+        providerSlug: ctxMovie.providerSlug || slug,
+        canonicalKey: ctxMovie.canonicalKey || `${ctxMovie.origin_name || ctxMovie.name || slug}-${ctxMovie.year || ""}`,
+        name: ctxMovie.name,
+        origin_name: ctxMovie.origin_name || ctxMovie.original_name || "",
+        year: ctxMovie.year || "",
+        thumb_url: ctxMovie.thumb_url || ctxMovie.poster_url,
+        poster_url: ctxMovie.poster_url || ctxMovie.thumb_url,
         time: new Date().toLocaleDateString("vi-VN"),
         episode: epNameValue,
-        episodeIndex: selectedEpisode,
-        serverIndex: selectedServer,
+        episodeIndex: ctxEpIndex,
+        serverIndex: ctxServer,
         serverName,
         ...playbackRef.current,
       };
@@ -431,13 +504,13 @@ export default function WatchClient({ slug, initialDetail = null }) {
                   }
                 } catch {}
               }
-            } else if (!useKeepalive) {
+            } else if (!isPageUnload) {
               lastSavedSignatureRef.current = prevSignature;
               if (deltaSeconds > 0) watchedAccumulatorRef.current += deltaSeconds;
             }
           })
           .catch(() => {
-            if (!useKeepalive) {
+            if (!isPageUnload) {
               lastSavedSignatureRef.current = prevSignature;
               if (deltaSeconds > 0) watchedAccumulatorRef.current += deltaSeconds;
             }
@@ -449,31 +522,55 @@ export default function WatchClient({ slug, initialDetail = null }) {
       }
     };
 
-    const flushIfProgressed = () => {
+    const flushIfProgressed = (isPageUnload = false) => {
       const hasPosition = Number.isFinite(playbackRef.current?.positionSeconds) && playbackRef.current.positionSeconds > 0;
       if (hasPosition || lastSavedSignatureRef.current !== "") {
-        persistProgress(true);
+        persistProgress(true, { isPageUnload });
       }
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") flushIfProgressed();
+      if (document.visibilityState === "hidden") flushIfProgressed(false);
+    };
+
+    const handlePageHide = () => {
+      flushIfProgressed(true);
     };
 
     clearInterval(historyTimerRef.current);
     historyTimerRef.current = setInterval(() => {
-      if (document.visibilityState === "visible") persistProgress(false);
+      if (document.visibilityState === "visible") persistProgress(false, { isPageUnload: false });
     }, 180000);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("pagehide", flushIfProgressed);
+    window.addEventListener("pagehide", handlePageHide);
 
     return () => {
       clearInterval(historyTimerRef.current);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("pagehide", flushIfProgressed);
-      flushIfProgressed();
+      window.removeEventListener("pagehide", handlePageHide);
+      flushIfProgressed(false);
     };
-  }, [movie, slug, selectedEpisode, selectedServer, currentEp, accountEmail, servers]);
+  }, [hasMovie, slug, selectedEpisode, accountEmail]);
+
+  const capturePlaybackSnapshot = useCallback(() => {
+    const video = videoElRef.current;
+    const rawTime = video && Number.isFinite(video.currentTime)
+      ? video.currentTime
+      : Number(playbackRef.current?.positionSeconds);
+    const time = Number.isFinite(rawTime) && rawTime > 0 ? rawTime : 0;
+    const wasPlaying = Boolean(video && !video.paused && !video.ended);
+    const snapshot = { time, wasPlaying };
+    pendingSwitchResumeRef.current = snapshot;
+    setSwitchResume(snapshot);
+    return snapshot;
+  }, []);
+
+  const handleResumeApplied = useCallback(() => {
+    if (pendingSwitchResumeRef.current) {
+      pendingSwitchResumeRef.current = null;
+      setSwitchResume(null);
+    }
+  }, []);
 
   const handleEpisodeChange = useCallback((index, epName, options = {}) => {
     if (index === selectedEpisode) return;
@@ -481,6 +578,8 @@ export default function WatchClient({ slug, initialDetail = null }) {
       resetAfkActivity();
       dismissAfkPrompt();
     }
+    pendingSwitchResumeRef.current = null;
+    setSwitchResume(null);
     setNextCountdownState(null);
     setShouldAutoPlay(Boolean(options.autoPlay));
     setSelectedEpisode(index);
@@ -565,16 +664,47 @@ export default function WatchClient({ slug, initialDetail = null }) {
     if (index === selectedServer) return;
     const server = servers[index];
     if (!server?.items.length) return;
+    resetAfkActivity();
+    dismissAfkPrompt();
     setNextCountdownState(null);
-    setShouldAutoPlay(false);
     const match = findEpisodeIndex(server.items, currentEp?.name);
     const episodeIndex = Math.max(0, match);
+    if (match === -1) {
+      pendingSwitchResumeRef.current = null;
+      setSwitchResume(null);
+      setShouldAutoPlay(false);
+      const missingLabel = currentEp?.name ? formatEpisodeLabel(currentEp.name) : "tập hiện tại";
+      const fallbackLabel = formatEpisodeLabel(server.items[episodeIndex]?.name || "1");
+      toast(`${server.server_name || "Máy chủ mới"} chưa có ${missingLabel}, đã chuyển về ${fallbackLabel}.`);
+    } else {
+      const snap = capturePlaybackSnapshot();
+      setShouldAutoPlay(snap.wasPlaying);
+    }
     setSelectedServer(index);
     setSelectedEpisode(episodeIndex);
     setActiveChunk(Math.floor(episodeIndex / 20));
     router.replace(watchHref({ slug, episode: server.items[episodeIndex].name, provider: movie?.provider,
       serverIndex: index, serverName: server.server_name }), { scroll: false });
-  }, [selectedServer, servers, currentEp?.name, movie?.provider, router, slug]);
+  }, [selectedServer, servers, currentEp, movie?.provider, router, slug, resetAfkActivity, dismissAfkPrompt, capturePlaybackSnapshot]);
+
+  const handleProviderChange = useCallback((nextProvider) => {
+    if (nextProvider === selectedProvider) return;
+    resetAfkActivity();
+    dismissAfkPrompt();
+    setNextCountdownState(null);
+    const snap = capturePlaybackSnapshot();
+    setShouldAutoPlay(snap.wasPlaying);
+    setSelectedProvider(nextProvider);
+  }, [selectedProvider, resetAfkActivity, dismissAfkPrompt, capturePlaybackSnapshot]);
+
+  const handleQuickSwitchServer = useCallback(() => {
+    if (servers.length > 1) {
+      handleServerChange((selectedServer + 1) % servers.length);
+      return;
+    }
+    const altProvider = movie?.provider === "kkphim" ? "nguonc" : "kkphim";
+    handleProviderChange(altProvider);
+  }, [servers.length, selectedServer, handleServerChange, movie?.provider, handleProviderChange]);
 
   const epName = currentEp?.name;
   const currentServerName = servers[selectedServer]?.server_name;
@@ -666,7 +796,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
   const genre = movie.category?.["2"]?.list?.[0]?.name || "";
   const country = movie.category?.["4"]?.list?.[0]?.name || "";
   const targetEpMatchKey = normalizeEpisodeMatchKey(epName);
-  const resumeSeconds = resumeHistory && resumeHistory.email === accountEmail
+  const historyResumeSeconds = resumeHistory && resumeHistory.email === accountEmail
     ? Number(
         resumeHistory.items.find(
           item =>
@@ -676,6 +806,9 @@ export default function WatchClient({ slug, initialDetail = null }) {
         )?.positionSeconds
       ) || 0
     : 0;
+  const resumeSeconds = switchResume && switchResume.time > 0
+    ? switchResume.time
+    : historyResumeSeconds;
 
   const nextEpisodeLabel = nextEpisode ? formatEpisodeLabel(nextEpisode.name) : "";
   const autoNextOverlay = nextCountdown !== null && nextEpisode ? (
@@ -852,6 +985,9 @@ export default function WatchClient({ slug, initialDetail = null }) {
               onModeChange={setPlayerMode}
               overlay={stillWatchingOverlay || autoNextOverlay}
               resumeSeconds={resumeSeconds}
+              onResumeApplied={handleResumeApplied}
+              onSwitchServer={handleQuickSwitchServer}
+              isSwitchingSource={isSwitchingProvider}
             />
           </div>
           <div className="watch-episode-controls">
@@ -869,7 +1005,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
               movie={movie}
               selectedProvider={selectedProvider}
               activeProvider={movie.provider}
-              setSelectedProvider={setSelectedProvider}
+              setSelectedProvider={handleProviderChange}
               autoNext={autoNext}
               onToggleAutoNext={handleToggleAutoNext}
               showAutoNext={currentEpisodes.length > 1}

@@ -31,11 +31,21 @@ const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), 
 });
 
 const TTL = 5 * 60 * 1000;
-const STORAGE_PREFIX = 'uynflix.home.v3.';
+const STORAGE_PREFIX = 'uynflix.home.v4.';
 const HERO_SLIDE_COUNT = 6;
 
+async function fetchTrendingMoviesClient() {
+  const res = await fetch('/api/trending?limit=10');
+  if (!res.ok) return { items: [], source: 'empty' };
+  const data = await res.json();
+  if (!Array.isArray(data?.items) || data.items.length === 0) {
+    return { items: [], source: 'empty' };
+  }
+  return data;
+}
+
 const ROW_CONFIGS = {
-  latest: ['latest', 'Top 10 mới cập nhật', '/danh-sach?type=phim-moi-cap-nhat', () => getMovies(1), 17],
+  trending: ['trending', 'Top 10 Đang thịnh hành', '/danh-sach?type=phim-moi-cap-nhat', fetchTrendingMoviesClient, 10],
   series: ['series', 'Phim bộ mới', '/danh-sach?type=phim-bo', () => getMovieList('phim-bo', 1), 12],
   single: ['single', 'Phim lẻ tuyển chọn', '/danh-sach?type=phim-le', () => getMovieList('phim-le', 1), 13],
   korea: ['korea', 'Phim Hàn Quốc', '/danh-sach?type=han-quoc', () => getMoviesByCountry('han-quoc', 1), 12],
@@ -132,6 +142,16 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
     genreRailRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' });
   };
 
+  useEffect(() => {
+    if (featured?.length) return;
+    let active = true;
+    loadList('latest', () => getMovies(1), 12).then(
+      (items) => { if (active) setFeatured(items); },
+      () => { if (active) setFeatured(null); }
+    );
+    return () => { active = false; };
+  }, [featured]);
+
   const heroKeys = useMemo(
     () => new Set((featured || []).slice(0, HERO_SLIDE_COUNT).map(movie => movie.canonicalKey || movie.slug)),
     [featured]
@@ -162,14 +182,12 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
         {/* 1. Nhóm mình vừa xem (16:9 + Avatar thành viên) */}
         <GroupWatchingSection items={initialGroupRecent} />
 
-        {/* 3. Top 10 mới cập nhật (Số thứ tự lớn 1-10 + poster 2:3) */}
+        {/* 3. Top 10 Đang thịnh hành (TMDB Trending toàn cầu map sang kho phim phát được) */}
         <HomeRow
-          config={ROW_CONFIGS.latest}
-          initialItems={initialLists.latest}
-          excludeKeys={heroKeys}
+          config={ROW_CONFIGS.trending}
+          initialItems={initialLists.trending}
           maxCount={10}
           variant="ranked"
-          onLoad={setFeatured}
         />
 
         {/* 4. Khám phá theo gu — 6 chủ đề tuyển chọn + 1 thẻ Xem thêm (chuẩn 2 theme, không gradient sặc sỡ) */}

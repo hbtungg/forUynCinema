@@ -12,6 +12,7 @@ export default function DirectStreamPlayer({
   onEnded,
   autoPlay = false,
   resumeSeconds = 0,
+  onResumeApplied,
   onVideoElement,
   onPlayStateChange,
 }) {
@@ -46,6 +47,7 @@ export default function DirectStreamPlayer({
       applyingResumeSeekRef.current = true;
       video.currentTime = resumeSeconds;
     }
+    onResumeApplied?.();
   }
 
   const applyResume = useEffectEvent(() => resume(videoRef.current));
@@ -124,6 +126,7 @@ export default function DirectStreamPlayer({
       hls?.destroy();
       video.pause();
       video.removeAttribute('src');
+      video.load();
     };
   }, [url]);
 
