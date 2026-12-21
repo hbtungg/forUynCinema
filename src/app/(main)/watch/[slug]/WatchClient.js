@@ -277,6 +277,9 @@ export default function WatchClient({ slug, initialDetail = null }) {
     previousServerIndex: selectedServer,
     previousEpisodeIndex: selectedEpisode,
     previousEpisodeName: currentEp?.name || epFromUrl || "",
+    previousMovieName: movie?.name || "",
+    previousMovieOriginName: movie?.origin_name || movie?.original_name || "",
+    previousProvider: movie?.provider || "auto",
     requestedEpisode: epFromUrl || currentEp?.name,
     requestedServer: Number(searchParams.get("server") ?? -1),
     requestedServerName: searchParams.get("serverName"),
@@ -288,9 +291,23 @@ export default function WatchClient({ slug, initialDetail = null }) {
     let active = true;
 
     async function fetchAll() {
-      const { previousServerIndex, previousEpisodeIndex, previousEpisodeName, requestedEpisode, requestedServer, requestedServerName, requestedProvider } = getPreviousSelection();
+      const {
+        previousServerIndex,
+        previousEpisodeIndex,
+        previousEpisodeName,
+        previousMovieName,
+        previousMovieOriginName,
+        previousProvider,
+        requestedEpisode,
+        requestedServer,
+        requestedServerName,
+        requestedProvider,
+      } = getPreviousSelection();
 
       const isProviderSwitchInPlace = Boolean(loadedSlugRef.current === slug);
+      const isExplicitProviderSwitch = Boolean(
+        isProviderSwitchInPlace && (selectedProvider === "nguonc" || selectedProvider === "kkphim")
+      );
       const useInitialNow = Boolean(
         retry === 0 &&
         initialDetail?.movie &&
@@ -313,10 +330,19 @@ export default function WatchClient({ slug, initialDetail = null }) {
       try {
         const resDetail = useInitialNow
           ? initialDetail
-          : await getMovieDetail(slug, selectedProvider === "auto" ? null : selectedProvider);
+          : await getMovieDetail(
+              slug,
+              selectedProvider === "auto" ? null : selectedProvider,
+              isExplicitProviderSwitch
+                ? {
+                    strictProvider: true,
+                    titleHints: [previousMovieName, previousMovieOriginName].filter(Boolean),
+                  }
+                : undefined
+            );
         if (!active) return;
 
-        if (resDetail?.movie) {
+        if (resDetail?.movie && (!isExplicitProviderSwitch || resDetail.movie.provider === selectedProvider)) {
           loadedSlugRef.current = slug;
           primeMovieDetailCache(slug, resDetail);
           setMovie(resDetail.movie);
@@ -404,13 +430,20 @@ export default function WatchClient({ slug, initialDetail = null }) {
         } else if (isProviderSwitchInPlace) {
           pendingSwitchResumeRef.current = null;
           setSwitchResume(null);
-          toast.error("Không thể tải phim từ nguồn đã chọn, vẫn giữ nguồn hiện tại.");
+          const targetLabel = selectedProvider === "nguonc" ? "Nguồn C" : selectedProvider === "kkphim" ? "KKPhim" : "nguồn đã chọn";
+          if (previousProvider && previousProvider !== selectedProvider) {
+            setSelectedProvider(previousProvider);
+          }
+          toast.error(`${targetLabel} hiện chưa có phim này hoặc đang bận, vẫn giữ nguồn hiện tại.`);
         }
       } catch (err) {
         console.error("WatchClient fetch error:", err);
         if (active && isProviderSwitchInPlace) {
           pendingSwitchResumeRef.current = null;
           setSwitchResume(null);
+          if (previousProvider && previousProvider !== selectedProvider) {
+            setSelectedProvider(previousProvider);
+          }
           toast.error("Lỗi kết nối khi đổi nguồn phim.");
         }
       } finally {
