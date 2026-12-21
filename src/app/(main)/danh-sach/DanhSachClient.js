@@ -10,6 +10,7 @@ import { getMovieList } from '@/lib/movies';
 import { ThemeButton as GlassButton, ThemeSelect as GlassSelect } from '@/components/theme';
 
 export const DANH_SACH_CATEGORIES = [
+  { id: 'dang-thinh-hanh', label: 'Đang thịnh hành' },
   { id: 'phim-moi-cap-nhat', label: 'Mới cập nhật' },
   { id: 'phim-le', label: 'Phim Lẻ' },
   { id: 'phim-bo', label: 'Phim Bộ' },
@@ -95,7 +96,11 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
     if (hasInitialMatch) return;
 
     let active = true;
-    getMovieList(currentCategory, currentPage)
+    const loader = currentCategory === 'dang-thinh-hanh'
+      ? fetch('/api/trending?limit=24').then((res) => (res.ok ? res.json() : { items: [], source: 'empty' }))
+      : getMovieList(currentCategory, currentPage);
+
+    loader
       .then((providerData) => {
         if (!active) return;
         if (!providerData || providerData.source === 'empty') {
@@ -149,7 +154,7 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
   };
 
   return (
-    <div data-glass-lite="" className="mx-auto w-full max-w-[1600px] flex flex-col items-center bg-transparent text-[var(--theme-text)]">
+    <div data-glass-lite="" className="w-full flex flex-col items-center bg-transparent text-[var(--theme-text)]">
       {/* ── KHU VỰC HEADER DANH MỤC ── */}
       <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-[var(--theme-border)] pb-8 relative">
         <div className="space-y-4 text-left">

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieArtwork from './MovieArtwork';
 import SectionHeader from './SectionHeader';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { scrollRailByPage } from '@/lib/scrollRail';
 import {
   ThemeButtonGroup as GlassButtonGroup,
   ThemeButtonGroupItem as GlassButtonGroupItem,
@@ -53,7 +54,7 @@ export default function GroupWatchingSection({ items }) {
 
   const { canScrollLeft, canScrollRight } = scrollState;
   const scrollRail = (direction) => {
-    scrollRef.current?.scrollBy({ left: direction * scrollRef.current.clientWidth, behavior: 'smooth' });
+    scrollRailByPage(scrollRef.current, direction);
   };
 
   return (

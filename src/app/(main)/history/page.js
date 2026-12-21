@@ -286,7 +286,7 @@ export default function HistoryPage() {
 
   return (
     <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[var(--theme-text)]">
-      <div className="mx-auto w-full max-w-[1600px] py-2 md:py-6">
+      <div className="w-full py-2 md:py-6">
 
         <Link
           href="/home"

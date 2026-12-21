@@ -141,20 +141,42 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   :root { --app-header-height: 48px; }
 }
 .cinema-hero {
-  height: clamp(430px, 92vw, 520px);
-  width: 100%;
-  margin: 0;
-  border-radius: var(--theme-radius-shell);
+  height: clamp(460px, 128vw, 76svh);
+  width: calc(100% + var(--rail-offset) + var(--hero-edge-left) + var(--hero-edge-right));
+  margin-top: calc(var(--hero-top-bleed) * -1);
+  margin-left: calc((var(--rail-offset) + var(--hero-edge-left)) * -1);
+  margin-right: calc(var(--hero-edge-right) * -1);
+  border-radius: 0;
 }
 .cinema-hero-scrim {
   background: var(--theme-hero-scrim-mobile);
 }
+.cinema-hero-backdrop {
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 58%,
+    rgb(0 0 0 / 0.78) 72%,
+    rgb(0 0 0 / 0.4) 84%,
+    rgb(0 0 0 / 0.12) 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 58%,
+    rgb(0 0 0 / 0.78) 72%,
+    rgb(0 0 0 / 0.4) 84%,
+    rgb(0 0 0 / 0.12) 93%,
+    transparent 100%
+  );
+}
 .hero-controls {
-  right: 16px;
+  right: clamp(16px, 3vw, 48px);
 }
 @media (min-width: 768px) {
   .cinema-hero {
-    height: clamp(480px, 50vw, 660px);
+    height: clamp(460px, 56.25vw, 94svh);
   }
   .cinema-hero-scrim {
     background: var(--theme-hero-scrim-desktop);
@@ -291,9 +313,26 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 .welcome-screen {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: env(safe-area-inset-top, 0px) max(var(--cinema-gutter), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(var(--cinema-gutter), env(safe-area-inset-left, 0px));
+  padding:
+    max(12px, env(safe-area-inset-top, 0px))
+    max(clamp(16px, 3vw, 48px), env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(clamp(16px, 3vw, 48px), env(safe-area-inset-left, 0px));
 }
 .welcome-scrim { background: var(--theme-welcome-scrim); }
+@keyframes welcome-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.welcome-reveal {
+  animation: welcome-fade-up 520ms var(--ease-refined) both;
+}
 
 /* The hero is part of the page, so its artwork is the backdrop for the fixed chrome. */
 .app-shell {
@@ -374,11 +413,16 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   }
 }
 .cinema-hero-copy {
-  padding: clamp(20px, 3vw, 44px) clamp(16px, 4vw, 48px) 48px;
+  padding:
+    calc(var(--header-clearance) + 20px)
+    clamp(16px, 4vw, 56px)
+    56px
+    calc(var(--rail-offset) + clamp(16px, 4vw, 56px));
 }
 @media (min-width: 768px) {
   .cinema-hero-copy {
-    padding-bottom: 44px;
+    padding-top: calc(var(--header-clearance) + 28px);
+    padding-bottom: 72px;
   }
 }
 
@@ -405,9 +449,6 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 .app-sidebar :focus-visible { outline-offset: -3px; }
 html { scroll-padding-bottom: var(--app-dock-clearance); }
 @media (min-width: 768px) { html { scroll-padding-bottom: 12px; } }
-@media (max-width: 639px) {
-  .cinema-hero { height: clamp(380px, 108vw, 480px); }
-}
 
 /* Watch Party — Douyin-style Danmaku overlay (GPU-composited container-query flow). */
 .danmaku-stage {

@@ -6,6 +6,7 @@ import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
 import ProfileCardFrameOverlay from '@/components/ProfileCardFrameOverlay';
+import { ThemeButton, ThemeInput, ThemeTabs } from '@/components/theme';
 import {
   AVATAR_FRAMES,
   NAME_COLORS,
@@ -20,8 +21,8 @@ import {
 } from '@/lib/gamification';
 
 const FILTER_OPTIONS = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'unlocked', label: 'Đã mở khóa' },
+  { value: 'all', label: 'Tất cả' },
+  { value: 'unlocked', label: 'Đã mở khóa' },
 ];
 
 export default function AccountCosmeticsTab({
@@ -367,72 +368,65 @@ export default function AccountCosmeticsTab({
       </div>
 
       {/* BIO / QUOTE EDITOR FOR PROFILE CARD */}
-      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-4 sm:p-5">
-        <form onSubmit={handleSaveBio} className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex-1 min-w-0 space-y-1">
-            <label htmlFor="account-profile-bio" className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--theme-text)]">
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5">
+        <form onSubmit={handleSaveBio} className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <label htmlFor="account-profile-bio" className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--theme-text)]">
               <span className="inline-flex items-center gap-1.5">
-                <Quote className="size-3.5 text-cyan-400" aria-hidden="true" />
+                <Quote className="size-3.5 text-[var(--theme-text-muted)]" aria-hidden="true" />
                 Câu giới thiệu trên thẻ hồ sơ (Bio)
               </span>
-              <span className="font-mono text-[10px] font-normal text-[var(--theme-text-muted)]">
+              <span className="text-[11px] text-[var(--theme-text-muted)] tabular-nums">
                 {currentBioText.length}/120
               </span>
             </label>
-            <input
+            <ThemeInput
               id="account-profile-bio"
-              type="text"
+              size="md"
               value={currentBioText}
-              onChange={(e) => setDraftBio(e.target.value.slice(0, 120))}
+              onValueChange={(val) => setDraftBio(val.slice(0, 120))}
               maxLength={120}
-              placeholder="Ví dụ: Mọt phim hành động & anime xuyên đêm 🍿"
+              clearable={false}
+              placeholder="Ví dụ: Thích phim tâm lý, sci-fi và điện ảnh châu Âu"
               disabled={savingKey === 'bio'}
-              className="h-9 w-full rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-[var(--theme-surface-container)] px-3.5 text-xs text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)]/70 focus:border-[var(--theme-accent)] focus:outline-none"
             />
           </div>
-          <button
+          <ThemeButton
             type="submit"
+            size="md"
+            material="tinted"
             disabled={!bioChanged || savingKey === 'bio'}
-            className="sm:self-end h-9 shrink-0 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] px-4 text-xs font-semibold text-[var(--theme-on-accent)] hover:brightness-110 transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="shrink-0 bg-[var(--theme-accent)] text-[var(--theme-on-accent)] disabled:opacity-45"
           >
             {savingKey === 'bio' ? 'Đang lưu…' : 'Lưu Bio'}
-          </button>
+          </ThemeButton>
         </form>
       </section>
 
       {/* Filter bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[var(--theme-text-muted)]">
-          Màu tên, danh hiệu và khung avatar hiển thị đồng bộ trên Hồ sơ, Blog 360°, Bảng xếp hạng, Watch Party và Bình luận.
+          Màu tên, danh hiệu và khung avatar hiển thị đồng bộ trên Hồ sơ, 360° Wall, Bảng xếp hạng và Bình luận.
         </p>
-        <div className="inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-[var(--theme-surface-container)] p-1">
-          {FILTER_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setFilter(opt.id)}
-              className={`rounded-[var(--theme-radius-control)] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                filter === opt.id
-                  ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
-                  : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <ThemeTabs
+          aria-label="Lọc trang bị"
+          options={FILTER_OPTIONS}
+          value={filter}
+          onValueChange={setFilter}
+          size="sm"
+        />
       </div>
 
       {/* 0. KHO KHUNG & NỀN THẺ HỒ SƠ (POPUP BXH / CỘNG ĐỒNG) */}
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base sm:text-lg font-bold text-[var(--theme-text)]">
-              <LayoutTemplate className="size-5 text-violet-400" aria-hidden="true" />
-              Kho Khung &amp; Nền Thẻ Hồ Sơ ({unlockedCardThemeCount}/{visibleCardThemes.length})
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)] tabular-nums">
+              <LayoutTemplate className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
+              Khung &amp; Nền Thẻ Hồ Sơ ({unlockedCardThemeCount}/{visibleCardThemes.length})
             </h2>
             <p className="text-xs text-[var(--theme-text-muted)] mt-0.5">
-              Hiển thị khi người khác bấm xem hồ sơ của bạn trên Bảng Xếp Hạng, Bình luận hoặc Watch Party. Bấm thẻ bất kỳ để xem thử.
+              Hiển thị khi người khác xem hồ sơ của bạn trên Bảng Xếp Hạng, Bình luận hoặc Watch Party. Chọn thẻ bất kỳ để xem thử.
             </p>
           </div>
           {equippedCardThemeId && equippedCardThemeId !== 'card_midnight' && (
@@ -540,8 +534,8 @@ export default function AccountCosmeticsTab({
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base sm:text-lg font-bold text-[var(--theme-text)]">
-              <Palette className="size-5 text-cyan-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)] tabular-nums">
+              <Palette className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
               Kho Màu Tên ({unlockedNameColorCount}/{allNameColors.length})
             </h2>
             <p className="text-xs text-[var(--theme-text-muted)] mt-0.5">
@@ -668,8 +662,8 @@ export default function AccountCosmeticsTab({
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base sm:text-lg font-bold text-[var(--theme-text)]">
-              <Sparkles className="size-5 text-amber-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)] tabular-nums">
+              <Sparkles className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
               Kho Danh Hiệu ({unlockedTitleCount}/{visibleTitles.length})
             </h2>
             <p className="text-xs text-[var(--theme-text-muted)] mt-0.5">
@@ -771,8 +765,8 @@ export default function AccountCosmeticsTab({
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-base sm:text-lg font-bold text-[var(--theme-text)]">
-              <Frame className="size-5 text-pink-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)] tabular-nums">
+              <Frame className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
               Kho Khung Avatar ({unlockedFrameCount}/{visibleFrames.length})
             </h2>
             <p className="text-xs text-[var(--theme-text-muted)] mt-0.5">

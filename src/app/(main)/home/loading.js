@@ -4,7 +4,7 @@ export default function HomeLoading() {
       {/* Hero skeleton */}
       <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />
 
-      <div className="mx-auto mt-5 w-full max-w-[1600px] space-y-5 md:mt-8 md:space-y-8">
+      <div className="mt-5 w-full space-y-5 md:mt-8 md:space-y-8">
         {/* ContinueWatching skeleton */}
         <section className="space-y-3" aria-hidden="true">
           <div className="h-6 w-40 animate-pulse rounded bg-surface-container md:h-7 md:w-48" />

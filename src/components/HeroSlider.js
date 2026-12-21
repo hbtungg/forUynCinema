@@ -84,20 +84,24 @@ function refreshGlassChrome() {
 
 function HeroArtwork({ movie, priority }) {
   const [failed, setFailed] = useState(false);
-  const portrait = getMovieArtwork(movie);
-  const landscape = getMovieArtwork(movie, true);
+  const portrait = movie.tmdb_poster_url || getMovieArtwork(movie);
+  const landscape = movie.backdrop_url || getMovieArtwork(movie, true);
   if (!portrait && !landscape) return null;
-  const sizes = '(min-width: 1600px) 1550px, 95vw';
+  const sizes = '100vw';
   const mobile = getArtworkProps(portrait || landscape, sizes, 480, 720);
   const desktop = getArtworkProps(landscape || portrait, sizes, 1280, 720);
+  const desktopSrcSet =
+    movie.backdrop_url && movie.backdrop_original_url
+      ? `${movie.backdrop_url} 1280w, ${movie.backdrop_original_url} 1920w`
+      : desktop.srcSet || desktop.src;
 
   return (
     <picture className="absolute inset-0 block h-full w-full">
-      {!failed && <source media="(min-width: 768px)" srcSet={desktop.srcSet || desktop.src} sizes={desktop.sizes} />}
+      {!failed && <source media="(min-width: 768px)" srcSet={desktopSrcSet} sizes={sizes} />}
       <img
-        {...(failed ? { src: portrait || landscape } : mobile)}
+        {...(failed ? { src: getMovieArtwork(movie, true) || getMovieArtwork(movie) || portrait || landscape } : mobile)}
         alt=""
-        className="h-full w-full object-cover object-[center_26%]"
+        className="h-full w-full object-cover object-top"
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         onLoad={() => {
@@ -113,7 +117,7 @@ function HeroArtwork({ movie, priority }) {
 }
 
 function SlideThumb({ movie, active, index, isNetflix, onClick }) {
-  const src = getMovieArtwork(movie, true) || getMovieArtwork(movie);
+  const src = movie.backdrop_url || getMovieArtwork(movie, true) || getMovieArtwork(movie);
   return (
     <button
       type="button"
@@ -203,7 +207,7 @@ export default function HeroSlider({ movies }) {
 
   return (
     <section
-      className="cinema-hero relative overflow-hidden bg-surface-container"
+      className="cinema-hero relative overflow-hidden bg-transparent"
       aria-label="Phim nổi bật"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -248,8 +252,10 @@ export default function HeroSlider({ movies }) {
                 reduceMotion ? '' : 'transition-opacity duration-350 ease-out'
               } ${isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'}`}
             >
-              {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
-              <div className="cinema-hero-scrim absolute inset-0" aria-hidden="true" />
+              <div className="cinema-hero-backdrop pointer-events-none absolute inset-0" aria-hidden="true">
+                {(isActive || loadedSlides.has(index)) && <HeroArtwork movie={movie} priority={index === 0} />}
+                <div className="cinema-hero-scrim absolute inset-0" />
+              </div>
 
               <div className="relative w-full max-w-xl space-y-2.5 md:space-y-3.5">
                 {/* Eyebrow glass badge + slide index */}
@@ -258,7 +264,7 @@ export default function HeroSlider({ movies }) {
                     aria-hidden="true"
                     className="size-1.5 rounded-full bg-[var(--theme-accent)]"
                   />
-                  <span>Phim nổi bật</span>
+                  <span>Đang thịnh hành</span>
                   {total > 1 && (
                     <span className="border-l border-white/20 pl-2 font-mono text-[10px] tracking-normal text-white/65">
                       {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
@@ -390,7 +396,7 @@ export default function HeroSlider({ movies }) {
           </div>
 
           {/* Tablet / Desktop (>= 768px): Dải thumbnail 16:9 gọn gàng + Nút điều khiển */}
-          <div className="hero-controls absolute bottom-4 z-10 hidden md:flex items-center gap-2.5">
+          <div className="hero-controls absolute bottom-7 z-10 hidden md:flex items-center gap-2.5">
             <div
               className="flex items-center gap-1.5 rounded-2xl border border-white/14 bg-black/40 p-1.5 backdrop-blur-md"
               role="tablist"

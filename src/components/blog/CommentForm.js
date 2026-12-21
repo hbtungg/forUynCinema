@@ -27,15 +27,15 @@ export default function CommentForm({ onSubmit, autoFocus = false }) {
 
   if (status !== 'authenticated') {
     return (
-      <div className="rounded-[var(--theme-radius-btn)] px-3 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 bg-[var(--theme-surface-elevated)]/60 border border-dashed border-[var(--theme-border)]">
+      <div className="rounded-xl px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 bg-white/[0.03] border border-[var(--theme-border)]">
         <span className="text-[var(--theme-text-muted)]">
           Bạn cần đăng nhập để viết bình luận vào bài viết này.
         </span>
         <Link
           href={authHref('/login', pathname || '/home')}
-          className="px-3 py-1 rounded-[var(--theme-radius-btn)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-[11px] font-semibold transition hover:opacity-90"
+          className="inline-flex min-h-[32px] items-center px-3 rounded-[var(--theme-radius-control)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-medium transition hover:opacity-90"
         >
-          Đăng nhập ngay
+          Đăng nhập
         </Link>
       </div>
     );
@@ -90,16 +90,16 @@ export default function CommentForm({ onSubmit, autoFocus = false }) {
       {error && <p className="text-[11px] font-semibold text-rose-400">{error}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="text-[var(--theme-text-muted)] font-mono">
-          {content.length}/{BLOG_LIMITS.commentContent} ký tự • Ctrl+Enter để gửi
+        <span className="text-[var(--theme-text-muted)] tabular-nums">
+          {content.length}/{BLOG_LIMITS.commentContent} ký tự · Ctrl+Enter để gửi
         </span>
         <button
           type="submit"
           disabled={submitting || trimmedLen === 0 || isTooLong}
-          className="inline-flex items-center gap-1.5 rounded-[var(--theme-radius-btn)] px-3 py-1 bg-[var(--theme-accent)] text-[var(--theme-on-accent)] font-semibold transition hover:opacity-90 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3.5 bg-[var(--theme-accent)] text-[var(--theme-on-accent)] text-xs font-medium transition hover:opacity-90 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <Send className="size-3" aria-hidden="true" />
-          <span>{submitting ? 'Đang gửi...' : 'Gửi'}</span>
+          <span>{submitting ? 'Đang gửi…' : 'Gửi'}</span>
         </button>
       </div>
     </form>

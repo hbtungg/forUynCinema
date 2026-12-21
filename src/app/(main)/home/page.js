@@ -59,8 +59,10 @@ export default async function HomePage() {
     getGroupRecentlyWatched(10),
   ]);
 
-  const latestItems = await enrichHeroSlides(takeItems(latest, 12));
-  const trendingItems = takeItems(trending, 10);
+  const rawTrending = takeItems(trending, 10);
+  const rawLatest = takeItems(latest, 12);
+  const trendingItems = rawTrending?.length ? await enrichHeroSlides(rawTrending) : rawTrending;
+  const latestItems = !trendingItems?.length && rawLatest?.length ? await enrichHeroSlides(rawLatest) : rawLatest;
 
   const initialLists = {
     latest: latestItems,

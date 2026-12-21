@@ -130,12 +130,12 @@ export default function CommentSection({
   };
 
   return (
-    <div className="mt-3 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)]/75 border border-[var(--theme-border)] p-3 sm:p-3.5 space-y-3">
+    <div className="mt-3.5 rounded-2xl bg-white/[0.025] border border-[var(--theme-border)] p-3.5 sm:p-4 space-y-3.5">
       {composerOpen && (
         <div
           className={
             visibleComments.length > 0
-              ? 'pb-3 border-b border-dashed border-[var(--theme-border)]'
+              ? 'pb-3.5 border-b border-[var(--theme-border)]'
               : ''
           }
         >

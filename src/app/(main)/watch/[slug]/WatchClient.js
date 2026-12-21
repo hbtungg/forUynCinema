@@ -105,7 +105,7 @@ function findEpisodeIndex(items = [], target = "") {
 function WatchSkeleton() {
   return (
     <div className="w-full min-h-dvh bg-transparent text-[#ffffff] py-6 font-sans">
-      <div className="max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_340px] gap-6">
         <div className="space-y-4">
           <div className="w-full aspect-video bg-white/[0.04] border border-white/5 rounded-2xl animate-pulse" />
           <div className="space-y-3">
@@ -950,7 +950,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[var(--theme-text)] antialiased pb-8 md:pb-12">
 
       {/* THANH TIÊU ĐỀ GỌN GÀNG TRÊN ĐỈNH (KHÔNG TRÙNG CỤM NÚT HEADER BÊN PHẢI) */}
-      <div className="max-w-[1720px] mx-auto pt-2 pb-4 flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
+      <div className="w-full pt-2 pb-4 flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
         <GlassButton asChild size="sm" material="clear" icon={<ArrowLeft className="size-4" />} iconPosition="start">
           <Link href={`/movie/${encodeURIComponent(slug)}`}>Chi tiết</Link>
         </GlassButton>
@@ -967,7 +967,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
       </div>
 
       {/* KHUNG KHỐI CHÍNH TĂNG ĐỘ RỘNG CHUẨN ĐIỆN ẢNH (2 CỘT TỪ TABLET NGANG 1024px) */}
-      <div className="w-full max-w-[1720px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
 
         {/* KHỐI TRÁI: PLAYER CHÍNH VÀ METADATA TẬP PHIM */}
         <div className="min-w-0 w-full space-y-5">

@@ -4,38 +4,31 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import Link from 'next/link';
 import {
   Clock,
-  Crown,
-  Film,
-  Flame,
   Hourglass,
-  Medal,
   Search,
   Sparkles,
   TrendingUp,
-  Trophy,
   User,
-  Users,
-  X,
 } from 'lucide-react';
 import TitleBadge from '@/components/TitleBadge';
 import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
 import UserProfileModal from '@/components/UserProfileModal';
-import { ThemeButton as GlassButton, useTheme } from '@/components/theme';
+import { ThemeButton, ThemeInput, ThemeTabs, useTheme } from '@/components/theme';
 import { computeRankUpHint, formatWatchDuration } from '@/lib/gamification';
 
 const PERIODS = [
-  { id: 'week', label: 'Tuần này' },
-  { id: 'month', label: 'Tháng này' },
-  { id: 'all', label: 'Mọi thời đại' },
+  { value: 'week', label: 'Tuần này' },
+  { value: 'month', label: 'Tháng này' },
+  { value: 'all', label: 'Mọi thời đại' },
 ];
-const VALID_PERIODS = new Set(PERIODS.map((p) => p.id));
+const VALID_PERIODS = new Set(PERIODS.map((p) => p.value));
 
 const METRICS = [
-  { id: 'watchSeconds', label: 'Top Cày Phim', icon: Clock },
-  { id: 'xp', label: 'Top XP & Level', icon: Sparkles },
+  { value: 'watchSeconds', label: 'Top Thời lượng xem', icon: <Clock className="size-3.5" aria-hidden="true" /> },
+  { value: 'xp', label: 'Top Level & XP', icon: <Sparkles className="size-3.5" aria-hidden="true" /> },
 ];
-const VALID_METRICS = new Set(METRICS.map((m) => m.id));
+const VALID_METRICS = new Set(METRICS.map((m) => m.value));
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -112,6 +105,27 @@ function getMetricRaw(entry, metric) {
   if (!entry) return 0;
   return metric === 'xp' ? entry.xp || 0 : entry.watchSeconds || 0;
 }
+
+const PODIUM_META = {
+  1: {
+    label: 'Hạng 1',
+    accentVar: 'var(--medal-gold)',
+    borderVar: 'var(--medal-gold-border)',
+    elevation: 'sm:min-h-[264px]',
+  },
+  2: {
+    label: 'Hạng 2',
+    accentVar: 'var(--medal-silver)',
+    borderVar: 'var(--medal-silver-border)',
+    elevation: 'sm:min-h-[242px]',
+  },
+  3: {
+    label: 'Hạng 3',
+    accentVar: 'var(--medal-bronze)',
+    borderVar: 'var(--medal-bronze-border)',
+    elevation: 'sm:min-h-[234px]',
+  },
+};
 
 export default function LeaderboardPage() {
   const { noelEventEnabled } = useTheme();
@@ -212,7 +226,7 @@ export default function LeaderboardPage() {
     return entries.filter((item) => normalizeSearchText(item.name).includes(normalizedQuery));
   }, [entries, normalizedQuery]);
 
-  // Arrange Olympic podium order on desktop: #2 (left), #1 (center elevated), #3 (right)
+  // Desktop podium order: #2 (left), #1 (center), #3 (right)
   const podiumOrder =
     top3.length === 3
       ? [
@@ -222,164 +236,181 @@ export default function LeaderboardPage() {
         ]
       : top3.map((entry, idx) => ({ entry, place: idx + 1 }));
 
-  return (
-    <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12 space-y-6">
-      {/* HERO HEADER + FILTERS */}
-      <section className="relative rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-        >
-          <div className="absolute -top-24 right-0 h-56 w-80 rounded-full bg-amber-400/12 blur-3xl" />
-          <div className="absolute -bottom-24 left-0 h-48 w-72 rounded-full bg-fuchsia-500/10 blur-3xl" />
+  const renderRankingRow = (entry, keyPrefix = '') => {
+    const pct = Math.max(4, Math.min(100, Math.round((getMetricRaw(entry, metric) / leaderScore) * 100)));
+    return (
+      <div
+        key={`${keyPrefix}${entry.rank}-${entry.name}`}
+        role="button"
+        tabIndex={0}
+        onClick={() => setProfileTarget({ name: entry.name })}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setProfileTarget({ name: entry.name });
+          }
+        }}
+        className={`flex items-center justify-between sm:grid sm:grid-cols-[52px_minmax(0,1fr)_88px_144px] gap-3 px-4 sm:px-5 py-3.5 text-sm transition-colors cursor-pointer outline-none focus-visible:bg-white/[0.08] last:rounded-b-[calc(var(--theme-radius-card)-1px)] ${
+          entry.isMe ? 'leaderboard-row-me' : 'hover:bg-white/[0.035]'
+        }`}
+      >
+        <span className="w-9 sm:w-auto shrink-0 text-center text-xs font-semibold text-[var(--theme-text-muted)] tabular-nums">
+          #{entry.rank}
+        </span>
+
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <UserAvatar
+            name={entry.name}
+            avatarUrl={entry.avatarUrl || null}
+            frameId={entry.equippedFrameId || null}
+            size="sm"
+            isAdmin={entry.isAdmin}
+          />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--theme-text)] min-w-0 max-w-full">
+                <UserDisplayName
+                  name={entry.name}
+                  colorId={entry.equippedNameColorId || null}
+                  className="truncate"
+                />
+                {entry.isMe && (
+                  <span className="shrink-0 rounded-full border border-[var(--theme-border-strong)] bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-[var(--theme-text)]">
+                    Bạn
+                  </span>
+                )}
+              </span>
+              {entry.equippedTitleId && (
+                <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
+              )}
+              {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
+                <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+              )}
+            </div>
+            <div className="hidden sm:block h-1 w-full max-w-[420px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]/45">
+              <div
+                className="h-full rounded-full bg-[var(--theme-progress-fill)]/75 transition-all duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="hidden sm:flex justify-center">
+          <span className="text-xs font-medium text-[var(--theme-text-muted)] tabular-nums">
+            Lv.{entry.level}
+          </span>
+        </div>
+
+        <div className="shrink-0 text-right">
+          <p className="text-xs sm:text-sm font-semibold text-[var(--theme-text)] tabular-nums">
+            {formatMetricValue(entry, metric)}
+          </p>
+          <p className="sm:hidden text-[11px] text-[var(--theme-text-muted)] tabular-nums">
+            Lv.{entry.level}
+          </p>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="w-full py-2 md:py-4 pb-12 space-y-6">
+      {/* HEADER & SEGMENTED CONTROLS */}
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-400 dark:text-amber-300 shadow-[0_0_20px_rgba(250,204,21,0.2)]">
-                <Trophy className="size-5" />
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--theme-text)]">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--theme-text)]">
                 Bảng Xếp Hạng
               </h1>
-              {noelEventEnabled && (
-                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500 dark:text-emerald-300">
-                  🎄 Đang x2 XP Noel
+              {countdownLabel && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium text-[var(--theme-text-muted)] tabular-nums">
+                  <Hourglass className="size-3 shrink-0 opacity-75" aria-hidden="true" />
+                  {countdownLabel}
                 </span>
               )}
-              {countdownLabel && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-400/12 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
-                  <Hourglass className="size-3 shrink-0" aria-hidden="true" />
-                  {countdownLabel}
+              {noelEventEnabled && (
+                <span className="inline-flex items-center rounded-full border border-[var(--theme-border-strong)] bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-[var(--theme-text)]">
+                  Sự kiện Noel · x2 XP
                 </span>
               )}
             </div>
             <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] flex flex-wrap items-center gap-1.5">
-              <span>Top 1 Cày Phim hoặc Top 1 XP Tuần tự động mở khóa danh hiệu độc quyền</span>
+              <span>Top 1 Thời lượng xem hoặc Top 1 XP Tuần tự động mở khóa danh hiệu</span>
               <TitleBadge titleId="weekly_king" size="xs" showTooltip />
             </p>
           </div>
 
-          {/* FILTERS */}
+          {/* METRIC & PERIOD SEGMENTED CONTROLS */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex rounded-[var(--theme-radius-control)] bg-[var(--theme-surface-elevated)]/65 p-1 border border-[var(--theme-border)]">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handlePeriodChange(p.id)}
-                  className={`rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
-                    period === p.id
-                      ? 'bg-[var(--theme-surface-hover)] text-[var(--theme-text)] border-[var(--theme-border-strong)] shadow-sm'
-                      : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)]/50'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
+            <div className="overflow-x-auto max-w-full">
+              <ThemeTabs
+                aria-label="Chọn tiêu chí xếp hạng"
+                options={METRICS}
+                value={metric}
+                onValueChange={handleMetricChange}
+                size="sm"
+              />
             </div>
-
-            <div className="inline-flex rounded-[var(--theme-radius-control)] bg-[var(--theme-surface-elevated)]/65 p-1 border border-[var(--theme-border)]">
-              {METRICS.map((m) => {
-                const Icon = m.icon;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => handleMetricChange(m.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer border ${
-                      metric === m.id
-                        ? 'bg-amber-400 text-black border-amber-300/60 shadow-[0_0_16px_rgba(250,204,21,0.24)]'
-                        : 'border-transparent text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-surface-hover)]/50'
-                    }`}
-                  >
-                    <Icon className="size-3.5" />
-                    {m.label}
-                  </button>
-                );
-              })}
+            <div className="overflow-x-auto max-w-full">
+              <ThemeTabs
+                aria-label="Chọn khoảng thời gian"
+                options={PERIODS}
+                value={period}
+                onValueChange={handlePeriodChange}
+                size="sm"
+              />
             </div>
           </div>
         </div>
-      </section>
 
-      {/* COMMUNITY PULSE + SEARCH BAR */}
-      {!loading && entries.length > 0 && (
-        <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-3 items-center">
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl border border-[var(--theme-border)] cinema-panel px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/12 text-cyan-500 dark:text-cyan-300">
-                <Users className="size-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] truncate">
+        {/* UNIFIED COMMUNITY STATS STRIP + SEARCH */}
+        {!loading && entries.length > 0 && (
+          <div className="pt-4 border-t border-[var(--theme-border)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="grid grid-cols-3 divide-x divide-[var(--theme-border)] flex-1 max-w-xl">
+              <div className="pr-3 sm:pr-5 min-w-0">
+                <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">
                   Ghi danh
                 </p>
-                <p className="font-mono text-sm font-extrabold text-[var(--theme-text)] tabular-nums truncate">
-                  {communityStats.membersCount} người
+                <p className="mt-0.5 text-sm sm:text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
+                  {communityStats.membersCount.toLocaleString('vi-VN')}
                 </p>
               </div>
-            </div>
-
-            <div className="rounded-xl border border-[var(--theme-border)] cinema-panel px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-500 dark:text-amber-300">
-                <Clock className="size-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] truncate">
-                  Tổng giờ cả rạp
+              <div className="px-3 sm:px-5 min-w-0">
+                <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">
+                  Tổng giờ xem
                 </p>
-                <p className="font-mono text-sm font-extrabold text-[var(--theme-text)] tabular-nums truncate">
+                <p className="mt-0.5 text-sm sm:text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
                   {formatWatchDuration(communityStats.totalWatchSeconds)}
                 </p>
               </div>
-            </div>
-
-            <div className="rounded-xl border border-[var(--theme-border)] cinema-panel px-3.5 py-2.5 flex items-center gap-2.5 min-w-0">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-fuchsia-500/12 text-fuchsia-500 dark:text-fuchsia-300">
-                <Film className="size-4" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)] truncate">
+              <div className="pl-3 sm:pl-5 min-w-0">
+                <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">
                   Hoàn thành
                 </p>
-                <p className="font-mono text-sm font-extrabold text-[var(--theme-text)] tabular-nums truncate">
+                <p className="mt-0.5 text-sm sm:text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
                   {communityStats.totalCompleted.toLocaleString('vi-VN')} {period === 'all' ? 'phim' : 'tập'}
                 </p>
               </div>
             </div>
-          </div>
 
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[var(--theme-text-muted)]"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm thành viên trên bảng…"
-              aria-label="Tìm thành viên trên bảng xếp hạng"
-              className="h-11 w-full rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/65 pl-9 pr-9 text-xs text-[var(--theme-text)] placeholder:text-[var(--theme-text-muted)] transition-[border-color,box-shadow] focus:border-[var(--theme-focus-ring)] focus:ring-2 focus:ring-[var(--theme-focus-ring)]/40 focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label="Xóa từ khóa tìm kiếm"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none hover:bg-[var(--theme-surface-hover)] hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] cursor-pointer"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
+            <div className="w-full lg:w-[290px] shrink-0">
+              <ThemeInput
+                size="md"
+                value={searchQuery}
+                onValueChange={setSearchQuery}
+                placeholder="Tìm thành viên trên bảng…"
+                aria-label="Tìm thành viên trên bảng xếp hạng"
+                start={<Search className="size-4" aria-hidden="true" />}
+              />
+            </div>
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* MAIN 2-COLUMN BALANCED GRID */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         {/* LEFT COLUMN: PODIUM + RANKING LIST */}
         <div className="min-w-0 space-y-6">
           {loading ? (
@@ -392,126 +423,48 @@ export default function LeaderboardPage() {
                   />
                 ))}
               </div>
-              <div className="h-52 rounded-[var(--theme-radius-card)] cinema-panel animate-pulse" />
+              <div className="h-56 rounded-[var(--theme-radius-card)] cinema-panel animate-pulse" />
             </div>
           ) : entries.length === 0 ? (
-            <div className="rounded-[var(--theme-radius-card)] cinema-panel p-12 text-center space-y-2.5">
-              <Flame className="size-9 text-amber-400 mx-auto opacity-85" />
-              <p className="text-base font-bold text-[var(--theme-text)]">Chưa có ai ghi danh trong bảng này!</p>
+            <div className="rounded-[var(--theme-radius-card)] cinema-panel p-12 text-center space-y-2">
+              <p className="text-base font-semibold text-[var(--theme-text)]">
+                Chưa có thành viên nào ghi danh trong bảng này
+              </p>
               <p className="text-xs text-[var(--theme-text-muted)]">
-                Hãy xem phim ngay để trở thành người đầu tiên chiếm ngôi Top 1.
+                Bắt đầu xem phim để trở thành người đầu tiên xuất hiện trên bảng xếp hạng.
               </p>
             </div>
           ) : normalizedQuery ? (
-            <section className="rounded-[var(--theme-radius-card)] cinema-panel">
-              <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/35 rounded-t-[calc(var(--theme-radius-card)-1px)]">
-                <span className="text-xs font-semibold text-[var(--theme-text)]">
-                  Kết quả tìm kiếm cho “{searchQuery.trim()}” ({filteredEntries.length})
+            <section className="rounded-[var(--theme-radius-card)] cinema-panel overflow-hidden">
+              <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[var(--theme-border)]">
+                <span className="text-xs font-medium text-[var(--theme-text)] tabular-nums">
+                  Kết quả cho &ldquo;{searchQuery.trim()}&rdquo; ({filteredEntries.length})
                 </span>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-xs font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 cursor-pointer"
+                  className="text-xs font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 cursor-pointer"
                 >
-                  Xem lại toàn bộ
+                  Xem toàn bộ
                 </button>
               </div>
               {filteredEntries.length === 0 ? (
                 <div className="p-10 text-center text-xs text-[var(--theme-text-muted)]">
-                  Không tìm thấy thành viên nào khớp với “{searchQuery.trim()}” trong bảng này.
+                  Không tìm thấy thành viên nào khớp với &ldquo;{searchQuery.trim()}&rdquo;.
                 </div>
               ) : (
-                <div className="divide-y divide-[var(--theme-border)]/70">
-                  {filteredEntries.map((entry) => {
-                    const pct = Math.max(6, Math.min(100, Math.round((getMetricRaw(entry, metric) / leaderScore) * 100)));
-                    return (
-                      <div
-                        key={`search-${entry.rank}-${entry.name}`}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setProfileTarget({ name: entry.name })}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setProfileTarget({ name: entry.name });
-                          }
-                        }}
-                        className={`flex items-center justify-between sm:grid sm:grid-cols-[44px_minmax(0,1fr)_84px_136px] gap-3 px-4 py-3.5 text-sm transition-colors cursor-pointer last:rounded-b-[calc(var(--theme-radius-card)-1px)] ${
-                          entry.isMe ? 'bg-amber-400/[0.09]' : 'hover:bg-[var(--theme-surface-elevated)]/45'
-                        }`}
-                      >
-                        <span className="w-8 sm:w-auto shrink-0 text-center font-mono text-xs font-black text-amber-500 dark:text-amber-300">
-                          #{entry.rank}
-                        </span>
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <UserAvatar
-                            name={entry.name}
-                            avatarUrl={entry.avatarUrl || null}
-                            frameId={entry.equippedFrameId || null}
-                            size="sm"
-                            isAdmin={entry.isAdmin}
-                          />
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-text)] min-w-0 max-w-full">
-                                <UserDisplayName
-                                  name={entry.name}
-                                  colorId={entry.equippedNameColorId || null}
-                                  className="truncate"
-                                />
-                                {entry.isMe && <span className="shrink-0 text-xs text-amber-500 dark:text-amber-300">(Bạn)</span>}
-                              </span>
-                              {entry.equippedTitleId && (
-                                <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
-                              )}
-                            </div>
-                            <div className="hidden sm:block h-1.5 w-full max-w-[480px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-amber-400/85 to-pink-400/85"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                        <div className="hidden sm:flex justify-center">
-                          <span className="rounded bg-[var(--theme-surface-elevated)]/80 border border-[var(--theme-border)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--theme-text-muted)]">
-                            Lv.{entry.level}
-                          </span>
-                        </div>
-                        <div className="shrink-0 text-right font-mono">
-                          <p className="text-xs sm:text-sm font-bold text-[var(--theme-text)] tabular-nums">
-                            {formatMetricValue(entry, metric)}
-                          </p>
-                          <p className="sm:hidden text-[10px] text-[var(--theme-text-muted)]">Lv.{entry.level}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="divide-y divide-[var(--theme-border)]">
+                  {filteredEntries.map((entry) => renderRankingRow(entry, 'search-'))}
                 </div>
               )}
             </section>
           ) : (
             <>
-              {/* TOP 3 OLYMPIC PODIUM */}
+              {/* TOP 1-2-3 EDITORIAL PODIUM */}
               <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:items-end">
                 {podiumOrder.map(({ entry, place }) => {
                   const isFirst = place === 1;
-                  const isSecond = place === 2;
-                  const cardTheme = isFirst
-                    ? 'border-amber-300/65 bg-gradient-to-b from-amber-400/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_32px_rgba(250,204,21,0.16)] sm:min-h-[268px]'
-                    : isSecond
-                      ? 'border-slate-300/45 bg-gradient-to-b from-slate-200/[0.12] to-transparent sm:min-h-[240px]'
-                      : 'border-orange-400/45 bg-gradient-to-b from-orange-500/[0.12] to-transparent sm:min-h-[232px]';
-                  const medalColor = isFirst
-                    ? 'text-amber-400 dark:text-amber-300'
-                    : isSecond
-                      ? 'text-slate-300 dark:text-slate-200'
-                      : 'text-orange-400 dark:text-orange-300';
-                  const medalBg = isFirst
-                    ? 'bg-amber-400/20 border-amber-300/45'
-                    : isSecond
-                      ? 'bg-slate-300/15 border-slate-300/35'
-                      : 'bg-orange-400/15 border-orange-400/35';
+                  const meta = PODIUM_META[place] || PODIUM_META[3];
 
                   return (
                     <div
@@ -525,18 +478,38 @@ export default function LeaderboardPage() {
                           setProfileTarget({ name: entry.name });
                         }
                       }}
-                      className={`relative rounded-[var(--theme-radius-card)] border p-5 flex flex-col items-center text-center gap-3 transition-transform duration-200 hover:-translate-y-1 cursor-pointer ${cardTheme} ${
-                        entry.isMe ? 'ring-2 ring-amber-300/75' : ''
-                      } ${isFirst ? 'order-first sm:order-none' : ''}`}
+                      style={{ borderColor: meta.borderVar }}
+                      className={`relative rounded-[var(--theme-radius-card)] cinema-panel border p-5 flex flex-col items-center text-center gap-3.5 transition-colors duration-200 hover:bg-white/[0.04] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${meta.elevation} ${
+                        isFirst ? 'order-first sm:order-none' : ''
+                      }`}
                     >
+                      {/* Top hairline metallic accent */}
                       <div
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[11px] font-black uppercase tracking-widest ${medalColor} ${medalBg}`}
-                      >
-                        {isFirst ? <Crown className="size-3.5" /> : <Medal className="size-3.5" />}
-                        Top #{entry.rank}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-6 top-0 h-px opacity-80"
+                        style={{
+                          background: `linear-gradient(90deg, transparent, ${meta.accentVar}, transparent)`,
+                        }}
+                      />
+
+                      <div className="flex items-center justify-between w-full text-xs">
+                        <span
+                          className="font-semibold tabular-nums"
+                          style={{ color: meta.accentVar }}
+                        >
+                          #{entry.rank}
+                        </span>
+                        <span className="text-[11px] font-medium text-[var(--theme-text-muted)] tabular-nums">
+                          Lv.{entry.level}
+                        </span>
                       </div>
 
-                      <div className="pt-1">
+                      <div
+                        className="rounded-full p-[2px]"
+                        style={{
+                          boxShadow: `0 0 0 1px ${meta.borderVar}`,
+                        }}
+                      >
                         <UserAvatar
                           name={entry.name}
                           avatarUrl={entry.avatarUrl || null}
@@ -546,139 +519,62 @@ export default function LeaderboardPage() {
                         />
                       </div>
 
-                      <div className="space-y-1.5 min-w-0 w-full">
-                        <p className={`flex items-center justify-center gap-1 font-bold text-[var(--theme-text)] min-w-0 ${isFirst ? 'text-base' : 'text-sm'}`}>
+                      <div className="space-y-1 min-w-0 w-full">
+                        <p className={`flex items-center justify-center gap-1.5 font-semibold text-[var(--theme-text)] min-w-0 ${isFirst ? 'text-base' : 'text-sm'}`}>
                           <UserDisplayName
                             name={entry.name}
                             colorId={entry.equippedNameColorId || null}
                             className="truncate"
                           />
-                          {entry.isMe && <span className="shrink-0 text-[11px] text-amber-400 dark:text-amber-300">(Bạn)</span>}
+                          {entry.isMe && (
+                            <span className="shrink-0 rounded-full border border-[var(--theme-border-strong)] bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[var(--theme-text)]">
+                              Bạn
+                            </span>
+                          )}
                         </p>
-                        <div className="flex flex-wrap items-center justify-center gap-1.5">
-                          {entry.equippedTitleId && (
-                            <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
-                          )}
-                          {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
-                            <TitleBadge titleId="weekly_king" size="xs" showTooltip />
-                          )}
-                        </div>
+                        {(entry.equippedTitleId || (entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king')) && (
+                          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                            {entry.equippedTitleId && (
+                              <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
+                            )}
+                            {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
+                              <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+                            )}
+                          </div>
+                        )}
                       </div>
 
-                      {/* PRIMARY METRIC FOCAL BLOCK */}
-                      <div className="w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-container)]/70 px-3 py-2">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
-                          {metric === 'xp' ? 'Điểm XP' : 'Thời lượng xem'}
-                        </p>
+                      <div className="mt-auto pt-3 w-full border-t border-[var(--theme-border)] space-y-0.5">
                         <p
-                          className={`mt-0.5 font-mono font-black tracking-tight tabular-nums ${
-                            isFirst
-                              ? 'text-xl sm:text-2xl text-amber-500 dark:text-amber-300'
-                              : isSecond
-                                ? 'text-lg sm:text-xl text-[var(--theme-text)]'
-                                : 'text-base sm:text-lg text-[var(--theme-text)]'
+                          className={`font-semibold tracking-tight tabular-nums ${
+                            isFirst ? 'text-xl sm:text-2xl' : 'text-lg'
                           }`}
+                          style={isFirst ? { color: meta.accentVar } : undefined}
                         >
                           {formatMetricValue(entry, metric)}
                         </p>
-                      </div>
-
-                      <div className="mt-auto pt-2.5 w-full border-t border-[var(--theme-border)] flex items-center justify-between text-xs font-mono">
-                        <span className="rounded bg-[var(--theme-surface-elevated)] px-2 py-0.5 text-[11px] font-bold text-[var(--theme-text-muted)]">
-                          Lv.{entry.level}
-                        </span>
-                        <span className="text-[11px] font-semibold text-[var(--theme-text-muted)] tabular-nums">
+                        <p className="text-[11px] text-[var(--theme-text-muted)] tabular-nums">
                           {metric === 'xp'
                             ? formatWatchDuration(entry.watchSeconds || 0)
                             : `${(entry.xp || 0).toLocaleString('vi-VN')} XP`}
-                        </span>
+                        </p>
                       </div>
                     </div>
                   );
                 })}
               </section>
 
-              {/* RANK #4+ LIST */}
+              {/* RANK #4+ FLAT HAIRLINE TABLE */}
               {rest.length > 0 && (
-                <section className="rounded-[var(--theme-radius-card)] cinema-panel">
-                  <div className="hidden sm:grid sm:grid-cols-[44px_minmax(0,1fr)_84px_136px] items-center gap-3 px-4 py-2.5 rounded-t-[calc(var(--theme-radius-card)-1px)] border-b border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/35 text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
+                <section className="rounded-[var(--theme-radius-card)] cinema-panel overflow-hidden">
+                  <div className="hidden sm:grid sm:grid-cols-[52px_minmax(0,1fr)_88px_144px] items-center gap-3 px-4 sm:px-5 py-2.5 border-b border-[var(--theme-border)] text-xs font-medium text-[var(--theme-text-muted)]">
                     <span className="text-center">Hạng</span>
                     <span>Thành viên</span>
                     <span className="text-center">Cấp độ</span>
                     <span className="text-right">{metric === 'xp' ? 'Kinh nghiệm' : 'Thời lượng xem'}</span>
                   </div>
-                  <div className="divide-y divide-[var(--theme-border)]/70">
-                    {rest.map((entry) => {
-                      const pct = Math.max(6, Math.min(100, Math.round((getMetricRaw(entry, metric) / leaderScore) * 100)));
-                      return (
-                        <div
-                          key={`${entry.rank}-${entry.name}`}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => setProfileTarget({ name: entry.name })}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              setProfileTarget({ name: entry.name });
-                            }
-                          }}
-                          className={`flex items-center justify-between sm:grid sm:grid-cols-[44px_minmax(0,1fr)_84px_136px] gap-3 px-4 py-3.5 text-sm transition-colors cursor-pointer last:rounded-b-[calc(var(--theme-radius-card)-1px)] ${
-                            entry.isMe ? 'bg-amber-400/[0.09]' : 'hover:bg-[var(--theme-surface-elevated)]/45'
-                          }`}
-                        >
-                          <span className="w-8 sm:w-auto shrink-0 text-center font-mono text-xs font-black text-[var(--theme-text-muted)]">
-                            #{entry.rank}
-                          </span>
-
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <UserAvatar
-                              name={entry.name}
-                              avatarUrl={entry.avatarUrl || null}
-                              frameId={entry.equippedFrameId || null}
-                              size="sm"
-                              isAdmin={entry.isAdmin}
-                            />
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 font-semibold text-[var(--theme-text)] min-w-0 max-w-full">
-                                  <UserDisplayName
-                                    name={entry.name}
-                                    colorId={entry.equippedNameColorId || null}
-                                    className="truncate"
-                                  />
-                                  {entry.isMe && <span className="shrink-0 text-xs text-amber-400 dark:text-amber-300">(Bạn)</span>}
-                                </span>
-                                {entry.equippedTitleId && (
-                                  <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
-                                )}
-                                {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
-                                  <TitleBadge titleId="weekly_king" size="xs" showTooltip />
-                                )}
-                              </div>
-                              <div className="hidden sm:block h-1.5 w-full max-w-[480px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-r from-amber-400/85 to-pink-400/85"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="hidden sm:flex justify-center">
-                            <span className="rounded bg-[var(--theme-surface-elevated)]/80 border border-[var(--theme-border)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--theme-text-muted)]">
-                              Lv.{entry.level}
-                            </span>
-                          </div>
-
-                          <div className="shrink-0 text-right font-mono">
-                            <p className="text-xs sm:text-sm font-bold text-[var(--theme-text)] tabular-nums">
-                              {formatMetricValue(entry, metric)}
-                            </p>
-                            <p className="sm:hidden text-[10px] text-[var(--theme-text-muted)]">Lv.{entry.level}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="divide-y divide-[var(--theme-border)]">
+                    {rest.map((entry) => renderRankingRow(entry))}
                   </div>
                 </section>
               )}
@@ -686,16 +582,15 @@ export default function LeaderboardPage() {
           )}
         </div>
 
-        {/* RIGHT STICKY SIDEBAR: MY STANDING + REWARD RULES */}
+        {/* RIGHT STICKY SIDEBAR: MY STANDING + RULES */}
         <aside className="xl:sticky xl:top-[calc(var(--header-clearance)+20px)] space-y-5">
-          {/* MY STANDING CARD */}
           {myStanding ? (
-            <section className="rounded-[var(--theme-radius-card)] border border-amber-300/40 bg-gradient-to-b from-amber-400/[0.12] via-amber-400/[0.04] to-transparent cinema-panel p-5 space-y-4">
+            <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-amber-400 dark:text-amber-300">
+                <h2 className="text-sm font-semibold text-[var(--theme-text)]">
                   Thứ hạng của bạn
                 </h2>
-                <span className="rounded-lg bg-amber-400/20 border border-amber-300/35 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300">
+                <span className="rounded-full border border-[var(--theme-border-strong)] bg-white/[0.06] px-2.5 py-0.5 text-xs font-semibold text-[var(--theme-text)] tabular-nums">
                   {myStanding.hidden ? 'Đang ẩn' : myStanding.rank ? `#${myStanding.rank}` : 'Chưa xếp hạng'}
                 </span>
               </div>
@@ -709,7 +604,7 @@ export default function LeaderboardPage() {
                   isAdmin={myStanding.isAdmin}
                 />
                 <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-bold text-[var(--theme-text)] min-w-0">
+                  <p className="text-sm font-semibold text-[var(--theme-text)] min-w-0">
                     <UserDisplayName
                       name={myStanding.name}
                       colorId={myStanding.equippedNameColorId || null}
@@ -724,32 +619,32 @@ export default function LeaderboardPage() {
                       <TitleBadge titleId="weekly_king" size="xs" showTooltip />
                     )}
                   </div>
-                  <p className="text-[11px] text-[var(--theme-text-muted)]">
-                    Lv.{myStanding.level} • {myStanding.rankName || 'Thành viên'}
+                  <p className="text-xs text-[var(--theme-text-muted)] tabular-nums">
+                    Lv.{myStanding.level} · {myStanding.rankName || 'Thành viên'}
                   </p>
                 </div>
               </div>
 
               {myStanding.hidden && (
-                <p className="rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-200/90">
-                  Bạn đang bật chế độ ẩn khỏi BXH công khai trong phần Cài đặt tài khoản.
+                <p className="rounded-xl border border-[var(--theme-border)] bg-white/[0.03] px-3 py-2 text-xs text-[var(--theme-text-muted)]">
+                  Bạn đang bật chế độ ẩn khỏi BXH công khai trong Cài đặt tài khoản.
                 </p>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/55 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
+              <div className="grid grid-cols-2 divide-x divide-[var(--theme-border)] border-y border-[var(--theme-border)] py-3">
+                <div className="pr-3">
+                  <p className="text-[11px] font-medium text-[var(--theme-text-muted)]">
                     {metric === 'xp' ? 'Điểm XP' : 'Thời lượng'}
                   </p>
-                  <p className="mt-1 font-mono text-sm font-extrabold text-amber-400 dark:text-amber-200">
+                  <p className="mt-0.5 text-sm font-semibold text-[var(--theme-text)] tabular-nums">
                     {formatMetricValue(myStanding, metric)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/55 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
+                <div className="pl-3">
+                  <p className="text-[11px] font-medium text-[var(--theme-text-muted)]">
                     {metric === 'xp' ? 'Thời lượng' : 'Điểm XP'}
                   </p>
-                  <p className="mt-1 font-mono text-sm font-bold text-[var(--theme-text)]">
+                  <p className="mt-0.5 text-sm font-semibold text-[var(--theme-text)] tabular-nums">
                     {metric === 'xp'
                       ? formatWatchDuration(myStanding.watchSeconds || 0)
                       : `${(myStanding.xp || 0).toLocaleString('vi-VN')} XP`}
@@ -758,40 +653,30 @@ export default function LeaderboardPage() {
               </div>
 
               {rankUpHint && (
-                <div
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${
-                    rankUpHint.isLeader
-                      ? 'border-amber-300/35 bg-amber-400/10 text-amber-200 font-semibold'
-                      : 'border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 text-[var(--theme-text-muted)]'
-                  }`}
-                >
-                  {rankUpHint.isLeader ? (
-                    <Crown className="size-3.5 shrink-0 text-amber-300" aria-hidden="true" />
-                  ) : (
-                    <TrendingUp className="size-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-                  )}
-                  <span className="leading-snug">{rankUpHint.text}</span>
+                <div className="flex items-start gap-2 text-xs text-[var(--theme-text-muted)]">
+                  <TrendingUp className="size-3.5 mt-0.5 shrink-0 opacity-75" aria-hidden="true" />
+                  <span className="leading-snug tabular-nums">{rankUpHint.text}</span>
                 </div>
               )}
 
-              <GlassButton
+              <ThemeButton
                 asChild
                 size="sm"
-                material="tinted"
-                className="w-full justify-center bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)]"
+                material="clear"
+                className="w-full justify-center"
                 icon={<User className="size-3.5" />}
                 iconPosition="start"
               >
-                <Link href="/account?tab=cosmetics">Hồ sơ &amp; Khung của tôi</Link>
-              </GlassButton>
+                <Link href="/account?tab=cosmetics">Hồ sơ &amp; Trang bị</Link>
+              </ThemeButton>
             </section>
           ) : (
             <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 space-y-3.5">
-              <h2 className="text-sm font-bold text-[var(--theme-text)]">Ghi danh Bảng Xếp Hạng</h2>
+              <h2 className="text-sm font-semibold text-[var(--theme-text)]">Ghi danh Bảng Xếp Hạng</h2>
               <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
-                Đăng nhập để lưu tiến độ cày phim, tích lũy XP và cạnh tranh danh hiệu độc quyền hàng tuần.
+                Đăng nhập để lưu tiến độ xem phim, tích lũy XP và cạnh tranh danh hiệu hàng tuần.
               </p>
-              <GlassButton
+              <ThemeButton
                 asChild
                 size="sm"
                 material="tinted"
@@ -799,39 +684,38 @@ export default function LeaderboardPage() {
                 icon={<User className="size-3.5" />}
                 iconPosition="start"
               >
-                <Link href="/account?tab=cosmetics">Hồ sơ &amp; Khung của tôi</Link>
-              </GlassButton>
+                <Link href="/account?tab=cosmetics">Đăng nhập để tham gia</Link>
+              </ThemeButton>
             </section>
           )}
 
           {/* REWARDS & RULES CARD */}
-          <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 space-y-3.5">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--theme-text)]">
-              <Crown className="size-4 text-amber-400" aria-hidden="true" />
+          <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 space-y-3">
+            <h2 className="text-sm font-semibold text-[var(--theme-text)]">
               Phần thưởng &amp; Thể lệ
             </h2>
             <ul className="space-y-2.5 text-xs text-[var(--theme-text-muted)] leading-relaxed">
-              <li className="flex items-start gap-2">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-amber-400" />
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[var(--theme-text-muted)]/60" />
                 <span>
-                  Top 1 Cày Phim hoặc Top 1 XP mỗi tuần tự động nhận danh hiệu độc quyền{' '}
+                  Top 1 Thời lượng xem hoặc Top 1 XP mỗi tuần tự động nhận danh hiệu{' '}
                   <span className="inline-flex align-middle">
                     <TitleBadge titleId="weekly_king" size="xs" showTooltip />
                   </span>
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-cyan-400" />
-                <span>Thời lượng xem và XP được cộng tự động khi bạn xem phim và hoàn thành tập mới.</span>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[var(--theme-text-muted)]/60" />
+                <span>Thời lượng xem và XP được cập nhật tự động khi bạn xem phim và hoàn thành tập mới.</span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-fuchsia-400" />
-                <span>Bấm vào bất kỳ thành viên nào trên bảng để xem nhanh hồ sơ, khung và thành tựu của họ.</span>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[var(--theme-text-muted)]/60" />
+                <span>Chọn bất kỳ thành viên nào trên bảng để xem nhanh hồ sơ và thành tựu của họ.</span>
               </li>
             </ul>
             {noelEventEnabled && (
-              <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-300">
-                🎄 Sự kiện Noel đang diễn ra: Tất cả XP nhận được khi xem phim đều được nhân đôi!
+              <div className="pt-2.5 border-t border-[var(--theme-border)] text-xs text-[var(--theme-text)]/85">
+                Sự kiện Noel đang diễn ra: toàn bộ XP nhận được khi xem phim đều được nhân đôi.
               </div>
             )}
           </section>

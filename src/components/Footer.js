@@ -22,7 +22,7 @@ function Footer() {
 
   return (
     <footer className="w-full pt-4 pb-6 md:pb-8 select-none">
-      <div className="mx-auto w-full max-w-[1600px] border-t border-[var(--theme-border)] pt-5">
+      <div className="w-full border-t border-[var(--theme-border)] pt-5">
         {/* Hàng 1: Thương hiệu + Link thiết yếu + Nút lên đầu trang */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex items-center gap-3 min-w-0">

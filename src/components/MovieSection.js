@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import MovieCard from './MovieCard';
 import SectionHeader from './SectionHeader';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { scrollRailByPage } from '@/lib/scrollRail';
 import {
   ThemeButton as GlassButton,
   ThemeButtonGroup as GlassButtonGroup,
@@ -16,7 +17,7 @@ export default function MovieSection({ title, movies, viewAllLink, onRetry, vari
   const rail = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
   const [scrollState, setScrollState] = useState({ canScrollLeft: false, canScrollRight: false });
-  const scroll = direction => rail.current?.scrollBy({ left: direction * rail.current.clientWidth, behavior: 'smooth' });
+  const scroll = (direction) => scrollRailByPage(rail.current, direction);
   const isRanked = variant === 'ranked';
   const isLandscape = variant === 'landscape';
   const railClass = isLandscape

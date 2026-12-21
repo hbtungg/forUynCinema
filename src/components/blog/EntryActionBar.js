@@ -64,23 +64,23 @@ export default function EntryActionBar({
   };
 
   return (
-    <div className="mt-4 pt-3 flex flex-wrap items-center gap-2 text-xs border-t border-dashed border-[var(--theme-border)]">
+    <div className="mt-4 pt-3.5 flex flex-wrap items-center gap-2 text-xs border-t border-[var(--theme-border)]">
       {/* Like Button */}
       <button
         type="button"
         onClick={handleToggleLike}
         aria-pressed={liked}
-        className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-btn)] px-3 py-1.5 font-semibold border transition-all cursor-pointer active:scale-[0.98] ${
+        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3.5 font-medium border transition-colors cursor-pointer active:scale-[0.98] ${
           liked
-            ? 'border-[var(--theme-border-strong)] bg-[var(--theme-surface-elevated)] text-[var(--theme-accent)] shadow-sm'
-            : 'border-[var(--theme-border)] bg-[var(--theme-surface-container)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+            ? 'border-[var(--theme-border-strong)] bg-white/[0.1] text-[var(--theme-text)]'
+            : 'border-[var(--theme-border)] bg-white/[0.03] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
         }`}
       >
         <Heart
-          className={`size-3.5 transition-transform ${liked ? 'scale-110 fill-current' : ''}`}
+          className={`size-3.5 transition-transform ${liked ? 'scale-105 fill-current text-rose-400' : ''}`}
           aria-hidden="true"
         />
-        <span>Thích ({likeCount})</span>
+        <span className="tabular-nums">Thích ({likeCount})</span>
       </button>
 
       {/* Comment Composer Toggle Button */}
@@ -88,14 +88,14 @@ export default function EntryActionBar({
         type="button"
         onClick={onToggleComposer}
         aria-expanded={composerOpen}
-        className={`inline-flex items-center gap-1.5 rounded-[var(--theme-radius-btn)] px-3 py-1.5 font-semibold border transition-all cursor-pointer active:scale-[0.98] ${
+        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--theme-radius-control)] px-3.5 font-medium border transition-colors cursor-pointer active:scale-[0.98] ${
           composerOpen
-            ? 'border-[var(--theme-border-strong)] bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
-            : 'border-[var(--theme-border)] bg-[var(--theme-surface-container)] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
+            ? 'border-[var(--theme-border-strong)] bg-white/[0.12] text-[var(--theme-text)]'
+            : 'border-[var(--theme-border)] bg-white/[0.03] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)]'
         }`}
       >
         <MessageSquare className="size-3.5" aria-hidden="true" />
-        <span>Bình luận ({commentCount})</span>
+        <span className="tabular-nums">Bình luận ({commentCount})</span>
       </button>
     </div>
   );

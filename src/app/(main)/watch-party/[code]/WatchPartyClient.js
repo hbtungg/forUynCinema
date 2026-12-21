@@ -347,7 +347,7 @@ function resolveEpisodeSelection(mappedServers, targetEpisode, targetServerName)
 
 function WatchPartySkeleton() {
   return (
-    <div className="w-full min-h-[75dvh] max-w-[1720px] mx-auto pt-2 pb-6 space-y-4">
+    <div className="w-full min-h-[75dvh] pt-2 pb-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="h-11 w-28 rounded-full bg-white/[0.06] border border-white/10 animate-pulse" />
@@ -2241,7 +2241,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       )}
 
       {/* COMPACT CINEMA TOP BAR (SINGLE UNIFIED ROW ON DESKTOP — MAXIMIZES VIDEO AREA) */}
-      <div className="max-w-[1720px] mx-auto pt-1 pb-2.5 md:pb-3">
+      <div className="w-full pt-1 pb-2.5 md:pb-3">
         <div className="hidden md:flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <GlassButton
@@ -2414,7 +2414,7 @@ export default function WatchPartyClient({ roomCode, initialRoomMeta = null, ini
       </div>
 
       {/* MAIN RESPONSIVE GRID: DESKTOP 2-COL | TABLET LANDSCAPE 2-COL | MOBILE & TABLET PORTRAIT STICKY VIDEO + CHAT */}
-      <div className="wp-main-grid w-full max-w-[1720px] mx-auto" data-chat-open={chatOpen ? 'true' : 'false'}>
+      <div className="wp-main-grid w-full" data-chat-open={chatOpen ? 'true' : 'false'}>
         {/* LEFT / TOP COLUMN: STICKY VIDEO + MOBILE THUMB BAR + COLLAPSED QUICK DANMAKU + EPISODES */}
         <div className="min-w-0 w-full space-y-3 md:space-y-3.5">
           <div className="wp-player-sticky rounded-xl bg-black shadow-[0_12px_32px_rgba(0,0,0,0.45)]">

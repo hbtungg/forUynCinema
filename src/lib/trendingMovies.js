@@ -1,4 +1,5 @@
 const TMDB_API_BASE = 'https://api.themoviedb.org/3';
+const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p';
 const KKPHIM_API_BASE = 'https://phimapi.com';
 const KKPHIM_CDN_BASE = 'https://phimimg.com';
 const FETCH_TIMEOUT_MS = 4000;
@@ -49,6 +50,16 @@ function normalizeKkphimItem(item = {}, cdnBase = KKPHIM_CDN_BASE, tmdbMeta = nu
   const voteAvg = Number(tmdbMeta?.vote_average ?? item.tmdb?.vote_average);
   const year = item.year || (tmdbMeta?.release_date || tmdbMeta?.first_air_date || '').slice(0, 4) || '';
 
+  const tmdbBackdrop = tmdbMeta?.backdrop_path
+    ? `${TMDB_IMG_BASE}/w1280${tmdbMeta.backdrop_path}`
+    : '';
+  const tmdbBackdropOriginal = tmdbMeta?.backdrop_path
+    ? `${TMDB_IMG_BASE}/original${tmdbMeta.backdrop_path}`
+    : '';
+  const tmdbPoster = tmdbMeta?.poster_path
+    ? `${TMDB_IMG_BASE}/w780${tmdbMeta.poster_path}`
+    : '';
+
   return {
     ...item,
     provider: 'kkphim',
@@ -60,6 +71,9 @@ function normalizeKkphimItem(item = {}, cdnBase = KKPHIM_CDN_BASE, tmdbMeta = nu
     year,
     thumb_url: resolveImageUrl(rawThumb, cdnBase),
     poster_url: resolveImageUrl(rawPoster, cdnBase),
+    backdrop_url: tmdbBackdrop,
+    backdrop_original_url: tmdbBackdropOriginal,
+    tmdb_poster_url: tmdbPoster,
     episode_current: item.episode_current || 'Full',
     current_episode: item.episode_current || 'Full',
     quality: item.quality || '',
@@ -264,21 +278,15 @@ async function computeTrendingMovies(limit = 10) {
   const seenKeys = new Set();
   const results = [];
   let source = 'hybrid';
+  const maxPages = limit > 12 ? 4 : 2;
 
   if (auth) {
-    const page1 = await fetchTmdbTrendingPage(1, auth);
-    if (page1.length > 0) {
-      const fromPage1 = await mapTmdbBatch(page1, limit, seenKeys);
-      results.push(...fromPage1);
+    for (let page = 1; page <= maxPages && results.length < limit; page += 1) {
+      const tmdbItems = await fetchTmdbTrendingPage(page, auth);
+      if (tmdbItems.length === 0) break;
+      const matched = await mapTmdbBatch(tmdbItems, limit - results.length, seenKeys);
+      results.push(...matched);
       if (results.length > 0) source = 'tmdb';
-
-      if (results.length < limit) {
-        const page2 = await fetchTmdbTrendingPage(2, auth);
-        if (page2.length > 0) {
-          const fromPage2 = await mapTmdbBatch(page2, limit - results.length, seenKeys);
-          results.push(...fromPage2);
-        }
-      }
     }
   }
 
@@ -300,7 +308,7 @@ async function computeTrendingMovies(limit = 10) {
  * recent KKPhim releases when TMDB is unconfigured or unavailable.
  */
 export async function getTrendingMovies(limit = 10) {
-  const safeLimit = Math.max(1, Math.min(20, Number(limit) || 10));
+  const safeLimit = Math.max(1, Math.min(30, Number(limit) || 10));
   const now = Date.now();
 
   if (cachedResult && now - cachedResult.time < CACHE_TTL_MS && cachedResult.data.items.length >= safeLimit) {
@@ -311,7 +319,8 @@ export async function getTrendingMovies(limit = 10) {
   }
 
   if (!inFlightPromise) {
-    inFlightPromise = computeTrendingMovies(Math.max(10, safeLimit))
+    const fetchTarget = Math.max(24, safeLimit);
+    inFlightPromise = computeTrendingMovies(fetchTarget)
       .then((data) => {
         if (data.items.length > 0) {
           cachedResult = { time: Date.now(), data };

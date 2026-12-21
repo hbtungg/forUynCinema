@@ -6,15 +6,11 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   Camera,
-  Clock,
   Crown,
-  Film,
-  Flame,
   History,
   LayoutGrid,
   Loader2,
   LogOut,
-  Quote,
   RefreshCw,
   Settings,
   Sparkles,
@@ -288,17 +284,19 @@ export default function AccountPage() {
   // 2. Unauthenticated
   if (!session) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] min-h-[60vh] flex items-center justify-center py-8">
-        <section className="w-full max-w-xl space-y-4 rounded-[var(--theme-radius-card)] cinema-panel p-6 sm:p-8">
-          <h1 className="text-2xl font-semibold text-[var(--theme-text)]">Hồ sơ Uynflix</h1>
-          <p className="text-sm text-[var(--theme-text-muted)]">
-            Đăng nhập để tích lũy XP, giữ chuỗi ngày xem, mở khóa thành tựu và đeo danh hiệu chớp màu siêu chất trên Bảng Xếp Hạng &amp; Watch Party.
+      <div className="w-full min-h-[60vh] flex items-center justify-center py-8">
+        <section className="w-full max-w-lg space-y-4 rounded-[var(--theme-radius-card)] cinema-panel p-6 sm:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--theme-text)]">
+            Tài khoản Uynflix
+          </h1>
+          <p className="text-sm text-[var(--theme-text-muted)] leading-relaxed">
+            Đăng nhập để lưu tiến độ xem phim, tích lũy XP, mở khóa thành tựu và quản lý nhật ký 360° Wall của bạn.
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <ThemeButton asChild size="md" material="tinted" className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
               <Link href={authHref('/login', '/account')}>Đăng nhập</Link>
             </ThemeButton>
-            <ThemeButton asChild size="md" material="tinted" className="bg-[var(--theme-surface-elevated)] text-[var(--theme-text)]">
+            <ThemeButton asChild size="md" material="clear">
               <Link href={authHref('/register', '/account')}>Đăng ký</Link>
             </ThemeButton>
           </div>
@@ -307,7 +305,7 @@ export default function AccountPage() {
     );
   }
 
-  // 3. Initial profile loading skeleton (prevents Lv.1 / 0 XP flash)
+  // 3. Initial profile loading skeleton
   if (loadingProfile && !profile) {
     return <AccountSkeleton />;
   }
@@ -315,16 +313,16 @@ export default function AccountPage() {
   // 4. Profile load failure with Retry
   if (profileError && !profile) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] min-h-[60vh] flex items-center justify-center py-8">
-        <section className="w-full max-w-xl space-y-4 rounded-[var(--theme-radius-card)] cinema-panel p-6 sm:p-8 text-center">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-rose-500/15 text-rose-400">
-            <AlertTriangle className="size-6" aria-hidden="true" />
+      <div className="w-full min-h-[60vh] flex items-center justify-center py-8">
+        <section className="w-full max-w-lg space-y-4 rounded-[var(--theme-radius-card)] cinema-panel p-6 sm:p-8 text-center">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-rose-400">
+            <AlertTriangle className="size-5" aria-hidden="true" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-lg font-bold text-[var(--theme-text)]">Không thể tải hồ sơ</h1>
+            <h1 className="text-lg font-semibold text-[var(--theme-text)]">Không thể tải hồ sơ</h1>
             <p className="text-sm text-[var(--theme-text-muted)]">{profileError}</p>
           </div>
-          <div className="flex justify-center">
+          <div className="flex justify-center pt-1">
             <ThemeButton
               size="sm"
               material="tinted"
@@ -368,326 +366,295 @@ export default function AccountPage() {
   const unlockedNameColorIds = Array.isArray(profile?.unlockedNameColorIds) ? profile.unlockedNameColorIds : [];
   const unlockedCardThemeIds = Array.isArray(profile?.unlockedCardThemeIds) ? profile.unlockedCardThemeIds : [];
 
-  // Mirror live preview from Cosmetics tab directly onto the sticky Profile Sidebar Card!
-  const sidebarTitleId = activeTab === 'cosmetics' && livePreview?.titleId !== undefined ? livePreview.titleId : equippedTitleId;
-  const sidebarFrameId = activeTab === 'cosmetics' && livePreview?.frameId !== undefined ? livePreview.frameId : equippedFrameId;
-  const sidebarNameColorId =
+  // Mirror live preview from Cosmetics tab directly onto the Profile Header
+  const headerTitleId = activeTab === 'cosmetics' && livePreview?.titleId !== undefined ? livePreview.titleId : equippedTitleId;
+  const headerFrameId = activeTab === 'cosmetics' && livePreview?.frameId !== undefined ? livePreview.frameId : equippedFrameId;
+  const headerNameColorId =
     activeTab === 'cosmetics' && livePreview?.nameColorId !== undefined ? livePreview.nameColorId : equippedNameColorId;
-  const sidebarCardThemeId =
+  const headerCardThemeId =
     activeTab === 'cosmetics' && livePreview?.cardThemeId !== undefined ? livePreview.cardThemeId : equippedCardThemeId;
-  const sidebarCardTheme = getProfileCardThemeById(sidebarCardThemeId);
-  const isSidebarCustomCard = Boolean(sidebarCardThemeId && sidebarCardThemeId !== 'card_midnight');
+  const headerCardTheme = getProfileCardThemeById(headerCardThemeId);
+  const isCustomCardTheme = Boolean(headerCardThemeId && headerCardThemeId !== 'card_midnight');
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12">
-      <div className="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
-        {/* LEFT COLUMN: STICKY PROFILE SIDEBAR CARD (Synced with Equipped / Previewed Card Theme) */}
-        <aside className="xl:sticky xl:top-[calc(var(--header-clearance)+20px)] space-y-5">
-          <div className="relative">
-            <ProfileCardFrameOverlay cardThemeId={sidebarCardTheme.id} />
-            <section
-              className={`relative overflow-hidden rounded-[var(--theme-radius-card)] border text-white transition-all duration-300 ${sidebarCardTheme.cardClass}`}
-            >
-            {/* Ambient corner glows */}
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute -right-12 -top-12 size-44 rounded-full blur-3xl ${sidebarCardTheme.glowPrimary}`}
-            />
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute -bottom-16 -left-12 size-44 rounded-full blur-3xl ${sidebarCardTheme.glowSecondary}`}
-            />
+    <div className="w-full py-2 md:py-4 pb-12 space-y-6">
+      {/* APPLE ACCOUNT STYLE PROFILE HEADER + UNIFIED HORIZONTAL STAT STRIP */}
+      <div className="relative">
+        {isCustomCardTheme && <ProfileCardFrameOverlay cardThemeId={headerCardTheme.id} />}
+        <section
+          className={`relative overflow-hidden rounded-[var(--theme-radius-card)] transition-colors duration-300 ${
+            isCustomCardTheme
+              ? `border text-white ${headerCardTheme.cardClass}`
+              : 'cinema-panel text-[var(--theme-text)]'
+          }`}
+        >
+          {/* Top Identity & Quick Actions */}
+          <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+              {/* Clean circular Avatar with subtle upload trigger */}
+              <div className="relative shrink-0 group">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleAvatarSelected}
+                  className="hidden"
+                  aria-label="Chọn ảnh đại diện mới"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Đổi ảnh đại diện"
+                  title="Đổi ảnh đại diện"
+                  className="relative block rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
+                >
+                  <UserAvatar
+                    name={displayName}
+                    avatarUrl={avatarUrl}
+                    frameId={headerFrameId}
+                    size="xl"
+                    isAdmin={isAdmin}
+                  />
+                  <span className="absolute inset-0 z-20 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+                    {uploadingAvatar ? (
+                      <Loader2 className="size-5 animate-spin text-white" />
+                    ) : (
+                      <Camera className="size-5 text-white" />
+                    )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 right-0 z-30 flex size-7 items-center justify-center rounded-full border border-[var(--theme-border-strong)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] shadow-sm"
+                  >
+                    {uploadingAvatar ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Camera className="size-3.5" />
+                    )}
+                  </span>
+                </button>
+              </div>
 
-            {/* Personalized Card Banner */}
-            <div className={`relative h-20 w-full overflow-hidden ${sidebarCardTheme.bannerClass}`}>
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(255,255,255,0.22),transparent_55%),radial-gradient(circle_at_85%_75%,rgba(0,0,0,0.35),transparent_55%)]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/55 to-transparent"
-              />
-              {isSidebarCustomCard && (
-                <span className="absolute right-3 top-2.5 z-10 rounded-full border border-white/20 bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white/85 backdrop-blur-md">
-                  {sidebarCardTheme.label}
-                </span>
-              )}
-            </div>
-
-            <div className="relative z-10 px-5 pb-5 sm:px-6 sm:pb-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 xl:flex-col xl:items-center xl:text-center -mt-10">
-                <div className="flex items-end gap-4 min-w-0 xl:flex-col xl:items-center xl:gap-3">
-                  <div className={`relative shrink-0 group rounded-full p-1 bg-[#101018] ring-2 ${sidebarCardTheme.ringClass} shadow-xl`}>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/gif"
-                      onChange={handleAvatarSelected}
-                      className="hidden"
-                      aria-label="Chọn ảnh đại diện mới"
+              {/* Name, Rank, Email, Bio */}
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--theme-text)] min-w-0 max-w-full">
+                    <UserDisplayName
+                      name={displayName}
+                      colorId={headerNameColorId}
+                      className="truncate"
                     />
-                    <button
-                      type="button"
-                      disabled={uploadingAvatar}
-                      onClick={() => fileInputRef.current?.click()}
-                      aria-label="Đổi ảnh đại diện"
-                      title="Đổi ảnh đại diện"
-                      className="relative block rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]"
-                    >
-                      <UserAvatar
-                        name={displayName}
-                        avatarUrl={avatarUrl}
-                        frameId={sidebarFrameId}
-                        size="xl"
-                        isAdmin={isAdmin}
-                      />
-                      <span className="absolute inset-0 z-20 flex items-center justify-center rounded-full bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
-                        {uploadingAvatar ? (
-                          <Loader2 className="size-5 animate-spin text-white" />
-                        ) : (
-                          <Camera className="size-5 text-white" />
-                        )}
-                      </span>
-                      {/* Always-visible compact camera pill for touch/mobile */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute -top-0.5 -right-0.5 z-30 flex size-7 items-center justify-center rounded-full border border-white/25 bg-[#181824] text-white shadow-sm"
-                      >
-                        {uploadingAvatar ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <Camera className="size-3.5" />
-                        )}
-                      </span>
-                    </button>
-                    <span className="absolute -bottom-0.5 -right-0.5 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-black shadow">
-                      Lv.{levelInfo.level}
-                    </span>
-                  </div>
+                  </h1>
+                  <span className="inline-flex items-center rounded-full border border-[var(--theme-border-strong)] bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-[var(--theme-text)] tabular-nums">
+                    Lv.{levelInfo.level}
+                  </span>
+                  {headerTitleId && <TitleBadge titleId={headerTitleId} size="sm" />}
+                </div>
 
-                  <div className="min-w-0 space-y-1 xl:w-full pt-10 sm:pt-0">
-                    <div className="flex flex-wrap items-center gap-2 xl:justify-center">
-                      <h1 className="text-xl sm:text-2xl font-bold text-white min-w-0 max-w-full">
-                        <UserDisplayName
-                          name={displayName}
-                          colorId={sidebarNameColorId}
-                          className="truncate"
-                        />
-                      </h1>
-                      {sidebarTitleId && <TitleBadge titleId={sidebarTitleId} size="sm" />}
-                    </div>
-                    <p className="text-xs text-white/65 truncate">
-                      <span className={`font-semibold ${sidebarCardTheme.accentTextClass}`}>{levelInfo.rankName}</span> •{' '}
-                      {session.user?.email}
-                    </p>
-                    {(uploadingAvatar || avatarUrl) && (
-                      <div className="flex flex-wrap items-center gap-3 pt-0.5 xl:justify-center">
-                        {uploadingAvatar && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-white/70">
-                            <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                            Đang tải ảnh…
-                          </span>
-                        )}
-                        {avatarUrl && !uploadingAvatar && (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteOpen(true)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="size-3" aria-hidden="true" />
-                            Gỡ ảnh
-                          </button>
-                        )}
-                      </div>
+                <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] truncate">
+                  <span className="font-medium text-[var(--theme-text)]/85">{levelInfo.rankName}</span>
+                  {session.user?.email ? ` · ${session.user.email}` : ''}
+                </p>
+
+                {profileBio && (
+                  <p className="text-xs text-[var(--theme-text)]/80 leading-relaxed max-w-2xl break-words pt-0.5">
+                    {profileBio}
+                  </p>
+                )}
+
+                {(uploadingAvatar || avatarUrl) && (
+                  <div className="flex flex-wrap items-center gap-3 pt-0.5">
+                    {uploadingAvatar && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-muted)]">
+                        <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                        Đang tải ảnh…
+                      </span>
+                    )}
+                    {avatarUrl && !uploadingAvatar && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteOpen(true)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--theme-text-muted)] hover:text-rose-400 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="size-3" aria-hidden="true" />
+                        Gỡ ảnh đại diện
+                      </button>
                     )}
                   </div>
-                </div>
-
-                {/* Primary Navigation Actions (inline on <xl, compact 2-column grid on xl) */}
-                <div className="flex flex-wrap items-center gap-2 xl:grid xl:grid-cols-2 xl:w-full">
-                  <ThemeButton
-                    asChild
-                    size="sm"
-                    material="tinted"
-                    className="bg-white/10 text-white border border-white/15 hover:bg-white/15 xl:w-full justify-center"
-                    icon={<History className="size-4 text-cyan-300" />}
-                  >
-                    <Link href="/history">Lịch sử</Link>
-                  </ThemeButton>
-                  <ThemeButton
-                    asChild
-                    size="sm"
-                    material="tinted"
-                    className="bg-amber-400/20 text-amber-200 border border-amber-400/35 hover:bg-amber-400/30 xl:w-full justify-center"
-                    icon={<Trophy className="size-4" />}
-                  >
-                    <Link href="/leaderboard">Bảng xếp hạng</Link>
-                  </ThemeButton>
-                </div>
-              </div>
-
-              {/* Bio quote if set */}
-              {profileBio && (
-                <div className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs text-white/85 ${sidebarCardTheme.statClass}`}>
-                  <Quote className={`size-3.5 mt-0.5 shrink-0 opacity-75 ${sidebarCardTheme.accentTextClass}`} aria-hidden="true" />
-                  <p className="leading-relaxed break-words">{profileBio}</p>
-                </div>
-              )}
-
-              {/* XP PROGRESS BAR */}
-              <div className={`rounded-xl border p-3.5 space-y-2 ${sidebarCardTheme.statClass}`}>
-                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-                  <span className="font-semibold text-white">
-                    Cấp {levelInfo.level} — <span className={sidebarCardTheme.accentTextClass}>{levelInfo.rankName}</span>
-                  </span>
-                  <span className="font-mono text-[11px] text-white/70">
-                    {levelInfo.xp.toLocaleString('vi-VN')} XP
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-amber-300 transition-all duration-500"
-                    style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
-                  />
-                </div>
-                <p className="text-[11px] font-mono text-white/65 text-right">
-                  Còn {levelInfo.xpNeededForNext.toLocaleString('vi-VN')} XP lên Lv.{levelInfo.level + 1}
-                </p>
-              </div>
-
-              {/* 4 OVERALL STAT CARDS (2x2 on mobile & xl sidebar, 4-across on tablet/laptop) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2.5">
-                <StatCard
-                  icon={<Clock className="size-4 text-cyan-400" />}
-                  label="Tổng thời lượng"
-                  value={formatWatchDuration(stats.totalWatchSeconds)}
-                  cardClass={sidebarCardTheme.statClass}
-                />
-                <StatCard
-                  icon={<Film className="size-4 text-fuchsia-400" />}
-                  label="Phim hoàn thành"
-                  value={`${stats.completedMoviesCount} bộ`}
-                  cardClass={sidebarCardTheme.statClass}
-                />
-                <StatCard
-                  icon={<Flame className="size-4 text-orange-400" />}
-                  label="Chuỗi ngày"
-                  value={`${stats.currentStreak} ngày`}
-                  sub={`Kỷ lục: ${stats.longestStreak} ngày`}
-                  cardClass={sidebarCardTheme.statClass}
-                />
-                <StatCard
-                  icon={<Trophy className="size-4 text-amber-400" />}
-                  label="Thành tựu"
-                  value={`${stats.unlockedCount}/${stats.totalAchievements || totalAchievementsFallback}`}
-                  cardClass={sidebarCardTheme.statClass}
-                />
-              </div>
-
-              {/* SIGN OUT (placed cleanly at card footer to prevent accidental taps) */}
-              <div className="pt-4 border-t border-white/10">
-                <ThemeButton
-                  size="sm"
-                  material="tinted"
-                  className="w-full justify-center bg-white/[0.06] text-white/75 hover:text-white border border-white/15 hover:bg-white/10"
-                  icon={<LogOut className="size-4" />}
-                  onClick={() => signOut({ callbackUrl: '/home' })}
-                >
-                  Đăng xuất
-                </ThemeButton>
+                )}
               </div>
             </div>
-            </section>
-          </div>
-        </aside>
 
-        {/* RIGHT COLUMN: TABS & WORKSPACE PANELS */}
-        <div className="min-w-0 space-y-5">
-          {/* NAVIGATION TABS */}
-          <div className="overflow-x-auto pb-1 -mx-1 px-1">
-            <ThemeTabs
-              aria-label="Mục hồ sơ tài khoản"
-              options={ACCOUNT_TABS}
-              value={activeTab}
-              onValueChange={handleTabChange}
-              size="md"
-            />
-          </div>
-
-          {/* TAB PANELS */}
-          {activeTab === 'overview' && (
-            <div className="space-y-5">
-              {/* Blog 360° hiển thị trực tiếp ngay khi vào trang Account */}
-              <BlogPageClient username={displayName} embedded />
-
-              {/* Hộ Chiếu Điện Ảnh bung full width thẳng hàng với khung Blog 360° */}
-              {profile?.monthlyRecap && (
-                <CinemaPassportCard
-                  userName={displayName}
-                  levelInfo={levelInfo}
-                  stats={stats}
-                  monthlyRecap={profile.monthlyRecap}
-                />
-              )}
+            {/* Compact Uniform Quick Actions */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <ThemeButton
+                asChild
+                size="sm"
+                material="clear"
+                icon={<History className="size-3.5" />}
+                iconPosition="start"
+              >
+                <Link href="/history">Lịch sử</Link>
+              </ThemeButton>
+              <ThemeButton
+                asChild
+                size="sm"
+                material="clear"
+                icon={<Trophy className="size-3.5" />}
+                iconPosition="start"
+              >
+                <Link href="/leaderboard">Bảng xếp hạng</Link>
+              </ThemeButton>
+              <ThemeButton
+                size="sm"
+                material="clear"
+                icon={<LogOut className="size-3.5" />}
+                iconPosition="start"
+                onClick={() => signOut({ callbackUrl: '/home' })}
+              >
+                Đăng xuất
+              </ThemeButton>
             </div>
-          )}
+          </div>
 
-          {activeTab === 'cosmetics' && (
-            <AccountCosmeticsTab
+          {/* Unified Horizontal Stat Strip (Hairline-divided, zero nested square boxes) */}
+          <div className="border-t border-[var(--theme-border)] grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[var(--theme-border)]">
+            {/* Level & XP Progress */}
+            <div className="col-span-2 md:col-span-1 px-5 py-3.5 space-y-1.5 min-w-0">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[11px] font-medium text-[var(--theme-text-muted)]">Kinh nghiệm</span>
+                <span className="text-xs font-semibold text-[var(--theme-text)] tabular-nums">
+                  {levelInfo.xp.toLocaleString('vi-VN')} XP
+                </span>
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--theme-progress-track)]/45">
+                <div
+                  className="h-full rounded-full bg-[var(--theme-progress-fill)] transition-all duration-500"
+                  style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-[var(--theme-text-muted)] tabular-nums truncate">
+                Còn {levelInfo.xpNeededForNext.toLocaleString('vi-VN')} XP lên Lv.{levelInfo.level + 1}
+              </p>
+            </div>
+
+            <div className="px-5 py-3.5 min-w-0">
+              <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">Tổng thời lượng</p>
+              <p className="mt-1 text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
+                {formatWatchDuration(stats.totalWatchSeconds)}
+              </p>
+            </div>
+
+            <div className="px-5 py-3.5 min-w-0 border-l md:border-l-0 border-[var(--theme-border)]">
+              <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">Phim hoàn thành</p>
+              <p className="mt-1 text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
+                {stats.completedMoviesCount.toLocaleString('vi-VN')} bộ
+              </p>
+            </div>
+
+            <div className="px-5 py-3.5 min-w-0">
+              <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">Chuỗi ngày</p>
+              <p className="mt-1 text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
+                {stats.currentStreak} ngày
+              </p>
+              <p className="text-[11px] text-[var(--theme-text-muted)] tabular-nums truncate">
+                Kỷ lục {stats.longestStreak} ngày
+              </p>
+            </div>
+
+            <div className="px-5 py-3.5 min-w-0 border-l md:border-l-0 border-[var(--theme-border)]">
+              <p className="text-[11px] font-medium text-[var(--theme-text-muted)] truncate">Thành tựu</p>
+              <p className="mt-1 text-base font-semibold text-[var(--theme-text)] tabular-nums truncate">
+                {stats.unlockedCount}/{stats.totalAchievements || totalAchievementsFallback}
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* NAVIGATION TABS */}
+      <div className="overflow-x-auto pb-1 -mx-1 px-1">
+        <ThemeTabs
+          aria-label="Mục hồ sơ tài khoản"
+          options={ACCOUNT_TABS}
+          value={activeTab}
+          onValueChange={handleTabChange}
+          size="md"
+        />
+      </div>
+
+      {/* TAB PANELS */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          {/* 360° Wall Journal */}
+          <BlogPageClient username={displayName} embedded />
+
+          {/* Monthly Cinema Passport */}
+          {profile?.monthlyRecap && (
+            <CinemaPassportCard
               userName={displayName}
-              avatarUrl={avatarUrl}
-              isAdmin={isAdmin}
-              level={levelInfo.level}
-              equippedTitleId={equippedTitleId}
-              unlockedTitleIds={unlockedTitleIds}
-              equippedFrameId={equippedFrameId}
-              unlockedFrameIds={unlockedFrameIds}
-              equippedNameColorId={equippedNameColorId}
-              unlockedNameColorIds={unlockedNameColorIds}
-              equippedCardThemeId={equippedCardThemeId}
-              unlockedCardThemeIds={unlockedCardThemeIds}
-              profileBio={profileBio}
-              savingKey={savingKey}
-              onUpdateSettings={updateSettings}
-              onPreviewChange={setLivePreview}
-            />
-          )}
-
-          {activeTab === 'achievements' && (
-            <AccountAchievementsTab
-              achievements={profile?.achievements || []}
-              equippedTitleId={equippedTitleId}
-              savingKey={savingKey}
-              onEquipTitle={(titleId, label) =>
-                updateSettings(
-                  { equippedTitleId: titleId },
-                  `ach-title:${titleId}`,
-                  `Đã đeo danh hiệu "${label}"!`
-                )
-              }
-            />
-          )}
-
-          {activeTab === 'settings' && (
-            <AccountSettingsTab
-              initialName={displayName}
-              email={session.user?.email || ''}
-              createdAt={profile?.user?.createdAt || null}
-              hideFromLeaderboard={Boolean(profile?.hideFromLeaderboard)}
-              savingPrivacy={savingKey === 'privacy'}
-              onTogglePrivacy={() =>
-                updateSettings(
-                  { hideFromLeaderboard: !profile?.hideFromLeaderboard },
-                  'privacy',
-                  !profile?.hideFromLeaderboard ? 'Đã ẩn khỏi BXH công khai' : 'Đã hiện lại trên BXH'
-                )
-              }
-              onNameUpdated={handleNameUpdated}
+              levelInfo={levelInfo}
+              stats={stats}
+              monthlyRecap={profile.monthlyRecap}
             />
           )}
         </div>
-      </div>
+      )}
+
+      {activeTab === 'cosmetics' && (
+        <AccountCosmeticsTab
+          userName={displayName}
+          avatarUrl={avatarUrl}
+          isAdmin={isAdmin}
+          level={levelInfo.level}
+          equippedTitleId={equippedTitleId}
+          unlockedTitleIds={unlockedTitleIds}
+          equippedFrameId={equippedFrameId}
+          unlockedFrameIds={unlockedFrameIds}
+          equippedNameColorId={equippedNameColorId}
+          unlockedNameColorIds={unlockedNameColorIds}
+          equippedCardThemeId={equippedCardThemeId}
+          unlockedCardThemeIds={unlockedCardThemeIds}
+          profileBio={profileBio}
+          savingKey={savingKey}
+          onUpdateSettings={updateSettings}
+          onPreviewChange={setLivePreview}
+        />
+      )}
+
+      {activeTab === 'achievements' && (
+        <AccountAchievementsTab
+          achievements={profile?.achievements || []}
+          equippedTitleId={equippedTitleId}
+          savingKey={savingKey}
+          onEquipTitle={(titleId, label) =>
+            updateSettings(
+              { equippedTitleId: titleId },
+              `ach-title:${titleId}`,
+              `Đã đeo danh hiệu "${label}"!`
+            )
+          }
+        />
+      )}
+
+      {activeTab === 'settings' && (
+        <AccountSettingsTab
+          initialName={displayName}
+          email={session.user?.email || ''}
+          createdAt={profile?.user?.createdAt || null}
+          hideFromLeaderboard={Boolean(profile?.hideFromLeaderboard)}
+          savingPrivacy={savingKey === 'privacy'}
+          onTogglePrivacy={() =>
+            updateSettings(
+              { hideFromLeaderboard: !profile?.hideFromLeaderboard },
+              'privacy',
+              !profile?.hideFromLeaderboard ? 'Đã ẩn khỏi BXH công khai' : 'Đã hiện lại trên BXH'
+            )
+          }
+          onNameUpdated={handleNameUpdated}
+        />
+      )}
 
       {/* CONFIRM DELETE AVATAR DIALOG */}
       <ThemeDialog alert open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
@@ -713,46 +680,31 @@ export default function AccountPage() {
   );
 }
 
-function StatCard({ icon, label, value, sub, cardClass = 'border-white/10 bg-white/[0.04]' }) {
-  return (
-    <div className={`rounded-xl border p-3 space-y-1 ${cardClass}`}>
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/65">
-        {icon}
-        <span className="truncate">{label}</span>
-      </div>
-      <p className="text-base font-bold text-white tabular-nums">{value}</p>
-      {sub && <p className="text-[11px] text-white/60 truncate">{sub}</p>}
-    </div>
-  );
-}
-
 function AccountSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1600px] py-2 md:py-4 pb-12 animate-pulse" role="status" aria-label="Đang tải hồ sơ tài khoản">
-      <div className="grid grid-cols-1 xl:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
-        <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-5">
-          <div className="flex items-center gap-4 xl:flex-col">
+    <div className="w-full py-2 md:py-4 pb-12 space-y-6 animate-pulse" role="status" aria-label="Đang tải hồ sơ tài khoản">
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
             <div className="size-16 rounded-full bg-[var(--theme-surface-elevated)]" />
-            <div className="space-y-2 xl:items-center xl:flex xl:flex-col">
-              <div className="h-6 w-36 rounded-md bg-[var(--theme-surface-elevated)]" />
-              <div className="h-3.5 w-48 rounded-md bg-[var(--theme-surface-elevated)]" />
+            <div className="space-y-2">
+              <div className="h-6 w-44 rounded-md bg-[var(--theme-surface-elevated)]" />
+              <div className="h-4 w-56 rounded-md bg-[var(--theme-surface-elevated)]" />
             </div>
           </div>
-          <div className="h-16 w-full rounded-xl bg-[var(--theme-surface-elevated)]" />
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2.5">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="h-20 rounded-xl bg-[var(--theme-surface-elevated)]" />
-            ))}
-          </div>
-        </section>
-        <div className="space-y-5">
-          <div className="h-10 w-80 max-w-full rounded-[var(--theme-radius-control)] bg-[var(--theme-surface-elevated)]" />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="h-64 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
-            <div className="h-64 rounded-[var(--theme-radius-card)] bg-[var(--theme-surface-elevated)]" />
+          <div className="flex gap-2">
+            <div className="h-8 w-24 rounded-full bg-[var(--theme-surface-elevated)]" />
+            <div className="h-8 w-28 rounded-full bg-[var(--theme-surface-elevated)]" />
           </div>
         </div>
-      </div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 pt-4 border-t border-[var(--theme-border)]">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <div key={idx} className="h-12 rounded-lg bg-[var(--theme-surface-elevated)]" />
+          ))}
+        </div>
+      </section>
+      <div className="h-10 w-80 max-w-full rounded-[var(--theme-radius-control)] bg-[var(--theme-surface-elevated)]" />
+      <div className="h-72 rounded-[var(--theme-radius-card)] cinema-panel" />
     </div>
   );
 }

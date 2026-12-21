@@ -288,7 +288,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
 
   if (isLoading) {
     return (
-      <div aria-busy="true" aria-label="Đang tải thông tin phim" className="mx-auto max-w-[1600px] py-6 space-y-8">
+      <div aria-busy="true" aria-label="Đang tải thông tin phim" className="w-full py-6 space-y-8">
         <div className="h-10 w-28 rounded-full bg-[var(--theme-surface-container)] animate-pulse" />
         <div className="flex flex-col sm:flex-row gap-6 md:gap-10">
           <div className="aspect-[2/3] w-36 sm:w-48 md:w-56 shrink-0 animate-pulse rounded-[var(--theme-radius-poster)] bg-[var(--theme-surface-container)]" />
@@ -409,7 +409,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
       </div>
 
       {/* ── 2. BACK NAVIGATION ── */}
-      <div className="relative z-20 mx-auto max-w-[1600px] pt-2 md:pt-4">
+      <div className="relative z-20 w-full pt-2 md:pt-4">
         <GlassButton
           size="sm"
           material="clear"
@@ -422,7 +422,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
       </div>
 
       {/* ── 3. HERO OVERVIEW ── */}
-      <section className="relative z-10 mx-auto max-w-[1600px] pt-5 sm:pt-7 md:pt-10 lg:pt-12">
+      <section className="relative z-10 w-full pt-5 sm:pt-7 md:pt-10 lg:pt-12">
         <div className="flex flex-col sm:flex-row items-start gap-5 sm:gap-7 md:gap-10 lg:gap-12">
           {/* Poster */}
           <div className="relative w-32 sm:w-44 md:w-52 lg:w-60 shrink-0 overflow-hidden rounded-[var(--theme-radius-poster)] border border-white/15 bg-[var(--theme-surface-container)] shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
@@ -561,7 +561,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
       </section>
 
       {/* ── 4. MAIN BODY: SYNOPSIS, EPISODES, CAST & INFO SIDEBAR ── */}
-      <section className="relative z-10 mx-auto mt-10 md:mt-14 grid max-w-[1600px] grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+      <section className="relative z-10 mt-10 md:mt-14 grid w-full grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Left Column (8 cols) */}
         <div className="lg:col-span-8 space-y-9 md:space-y-11 min-w-0">
           {/* Episodes (priority right after Hero for quick playback) */}
@@ -651,7 +651,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
 
       {/* ── 5. RELATED MOVIES (Full-width row aligned with homepage) ── */}
       {relatedMovies.length > 0 && (
-        <section className="relative z-10 mx-auto mt-12 md:mt-16 max-w-[1600px] space-y-4">
+        <section className="relative z-10 mt-12 md:mt-16 w-full space-y-4">
           <SectionHeader
             id="heading-related"
             title="Phim tương tự"
@@ -668,7 +668,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
 
       {/* ── 6. COMMUNITY COMMENTS (Aligned flush with container) ── */}
       {movie?.slug && (
-        <div className="relative z-10 mx-auto mt-12 md:mt-16 max-w-[1600px]">
+        <div className="relative z-10 mt-12 md:mt-16 w-full">
           <MovieCommunity key={movie.slug} movieSlug={movie.slug} />
         </div>
       )}

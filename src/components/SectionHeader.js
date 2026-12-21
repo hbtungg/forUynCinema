@@ -19,20 +19,22 @@ export default function SectionHeader({
           <Link
             href={href}
             prefetch={false}
-            className="group/heading inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md"
+            className="group/heading inline-flex min-h-11 min-w-0 items-center rounded-md"
           >
-            <h2
-              id={id}
-              className="truncate text-xl font-bold leading-[1.3] tracking-[-0.015em] text-white/95 transition-colors group-hover/heading:text-white md:text-2xl md:leading-[1.25]"
-            >
-              {title}
-            </h2>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-white/55 transition-colors group-hover/heading:text-white/95 md:text-[13px]">
-              <span className="hidden sm:inline">{hrefLabel}</span>
-              <ChevronRight
-                aria-hidden="true"
-                className="size-4 transition-transform duration-200 group-hover/heading:translate-x-0.5"
-              />
+            <span className="inline-flex min-w-0 items-baseline gap-2.5">
+              <h2
+                id={id}
+                className="truncate text-xl font-bold leading-[1.25] tracking-[-0.015em] text-white/95 transition-colors group-hover/heading:text-white md:text-2xl md:leading-[1.2]"
+              >
+                {title}
+              </h2>
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium leading-none text-white/55 transition-colors group-hover/heading:text-white/95 md:text-[13px]">
+                <span className="hidden sm:inline">{hrefLabel}</span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-3.5 translate-y-[1px] transition-transform duration-200 group-hover/heading:translate-x-0.5"
+                />
+              </span>
             </span>
           </Link>
         ) : (

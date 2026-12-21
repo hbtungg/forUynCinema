@@ -11,7 +11,7 @@ function DanhSachSkeleton() {
     <div
       aria-busy="true"
       aria-label="Đang tải danh mục phim"
-      className="mx-auto w-full max-w-[1600px] flex flex-col items-center bg-transparent text-[#ffffff]"
+      className="w-full flex flex-col items-center bg-transparent text-[#ffffff]"
     >
       <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-white/5 pb-8">
         <div className="space-y-4">

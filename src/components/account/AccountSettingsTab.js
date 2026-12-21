@@ -153,8 +153,8 @@ export default function AccountSettingsTab({
       {/* 1. THÔNG TIN CÁ NHÂN */}
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 flex flex-col gap-4">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
-            <User className="size-4 text-cyan-400" aria-hidden="true" />
+          <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)]">
+            <User className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
             Thông tin cá nhân
           </h2>
           <p className="text-xs text-[var(--theme-text-muted)]">
@@ -164,11 +164,12 @@ export default function AccountSettingsTab({
 
         <form onSubmit={handleSaveName} className="flex flex-1 flex-col gap-3.5">
           <div className="space-y-1.5">
-            <label htmlFor="account-display-name" className="block text-xs font-semibold text-[var(--theme-text)]">
+            <label htmlFor="account-display-name" className="block text-xs font-medium text-[var(--theme-text)]">
               Tên hiển thị
             </label>
             <ThemeInput
               id="account-display-name"
+              size="md"
               value={displayName}
               onValueChange={setDraftName}
               placeholder="Nhập tên hiển thị (2 - 40 ký tự)"
@@ -179,7 +180,7 @@ export default function AccountSettingsTab({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="account-email" className="block text-xs font-semibold text-[var(--theme-text-muted)]">
+            <label htmlFor="account-email" className="block text-xs font-medium text-[var(--theme-text-muted)]">
               Email đăng nhập
             </label>
             <input
@@ -188,13 +189,13 @@ export default function AccountSettingsTab({
               value={email}
               disabled
               readOnly
-              className="h-10 w-full rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-[var(--theme-surface-container)] px-4 text-sm text-[var(--theme-text-muted)] opacity-75 cursor-not-allowed"
+              className="h-10 w-full rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.03] px-4 text-sm text-[var(--theme-text-muted)] opacity-75 cursor-not-allowed"
             />
           </div>
 
           {createdAt && formatJoinDate(createdAt) && (
-            <p className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-muted)]">
-              <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+            <p className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-muted)] tabular-nums">
+              <CalendarDays className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
               Tham gia Uynflix từ ngày {formatJoinDate(createdAt)}
             </p>
           )}
@@ -202,10 +203,10 @@ export default function AccountSettingsTab({
           <div className="mt-auto pt-2">
             <ThemeButton
               type="submit"
-              size="sm"
+              size="md"
               material="tinted"
               disabled={savingName || !nameChanged || trimmedName.length < 2}
-              className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)] disabled:opacity-50"
+              className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)] disabled:opacity-45"
               icon={savingName ? <Loader2 className="size-4 animate-spin" /> : undefined}
             >
               {savingName ? 'Đang lưu…' : 'Lưu tên hiển thị'}
@@ -218,8 +219,8 @@ export default function AccountSettingsTab({
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
-              <KeyRound className="size-4 text-amber-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)]">
+              <KeyRound className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
               Đổi mật khẩu
             </h2>
             <p className="text-xs text-[var(--theme-text-muted)]">
@@ -229,7 +230,7 @@ export default function AccountSettingsTab({
           <button
             type="button"
             onClick={() => setShowPasswords((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] cursor-pointer shrink-0"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.04] px-3 text-xs font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:border-[var(--theme-border-strong)] cursor-pointer shrink-0 transition-colors"
           >
             {showPasswords ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
             {showPasswords ? 'Ẩn' : 'Hiện'}
@@ -238,11 +239,12 @@ export default function AccountSettingsTab({
 
         <form onSubmit={handleChangePassword} className="flex flex-1 flex-col gap-3">
           <div className="space-y-1">
-            <label htmlFor="account-current-pw" className="block text-xs font-semibold text-[var(--theme-text)]">
+            <label htmlFor="account-current-pw" className="block text-xs font-medium text-[var(--theme-text)]">
               Mật khẩu hiện tại
             </label>
             <ThemeInput
               id="account-current-pw"
+              size="md"
               type={showPasswords ? 'text' : 'password'}
               value={currentPassword}
               onValueChange={setCurrentPassword}
@@ -254,11 +256,12 @@ export default function AccountSettingsTab({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="account-new-pw" className="block text-xs font-semibold text-[var(--theme-text)]">
+            <label htmlFor="account-new-pw" className="block text-xs font-medium text-[var(--theme-text)]">
               Mật khẩu mới
             </label>
             <ThemeInput
               id="account-new-pw"
+              size="md"
               type={showPasswords ? 'text' : 'password'}
               value={newPassword}
               onValueChange={setNewPassword}
@@ -270,11 +273,12 @@ export default function AccountSettingsTab({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="account-confirm-pw" className="block text-xs font-semibold text-[var(--theme-text)]">
+            <label htmlFor="account-confirm-pw" className="block text-xs font-medium text-[var(--theme-text)]">
               Xác nhận mật khẩu mới
             </label>
             <ThemeInput
               id="account-confirm-pw"
+              size="md"
               type={showPasswords ? 'text' : 'password'}
               value={confirmPassword}
               onValueChange={setConfirmPassword}
@@ -288,10 +292,10 @@ export default function AccountSettingsTab({
           <div className="mt-auto pt-2">
             <ThemeButton
               type="submit"
-              size="sm"
+              size="md"
               material="tinted"
               disabled={savingPassword || !currentPassword || !newPassword || !confirmPassword}
-              className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)] disabled:opacity-50"
+              className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)] disabled:opacity-45"
               icon={savingPassword ? <Loader2 className="size-4 animate-spin" /> : undefined}
             >
               {savingPassword ? 'Đang cập nhật…' : 'Cập nhật mật khẩu'}
@@ -301,10 +305,10 @@ export default function AccountSettingsTab({
       </section>
 
       {/* 3. QUYỀN RIÊNG TƯ & PHÁT PHIM */}
-      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
+      <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-3">
         <div className="space-y-1">
-          <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
-            <Shield className="size-4 text-emerald-400" aria-hidden="true" />
+          <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)]">
+            <Shield className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
             Quyền riêng tư &amp; Trải nghiệm xem
           </h2>
           <p className="text-xs text-[var(--theme-text-muted)]">
@@ -312,59 +316,61 @@ export default function AccountSettingsTab({
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3.5">
-          <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-[var(--theme-text)]">
-              Ẩn khỏi Bảng Xếp Hạng công khai
-            </p>
-            <p className="text-[11px] text-[var(--theme-text-muted)]">
-              Bạn vẫn tích lũy XP và mở khóa thành tựu bình thường nhưng sẽ không hiện tên trên BXH tuần/tháng.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={savingPrivacy}
-            onClick={onTogglePrivacy}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-50 ${
-              hideFromLeaderboard ? 'bg-amber-400' : 'bg-[var(--theme-progress-track)]'
-            }`}
-            role="switch"
-            aria-checked={Boolean(hideFromLeaderboard)}
-            aria-label="Ẩn khỏi bảng xếp hạng"
-          >
-            <span
-              className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
-                hideFromLeaderboard ? 'translate-x-6' : 'translate-x-1'
+        <div className="divide-y divide-[var(--theme-border)]">
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-sm font-medium text-[var(--theme-text)]">
+                Ẩn khỏi Bảng Xếp Hạng công khai
+              </p>
+              <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                Bạn vẫn tích lũy XP và mở khóa thành tựu bình thường nhưng sẽ không hiện tên trên BXH tuần/tháng.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={savingPrivacy}
+              onClick={onTogglePrivacy}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:opacity-50 ${
+                hideFromLeaderboard ? 'bg-emerald-500' : 'bg-[var(--theme-progress-track)]'
               }`}
-            />
-          </button>
-        </div>
+              role="switch"
+              aria-checked={Boolean(hideFromLeaderboard)}
+              aria-label="Ẩn khỏi bảng xếp hạng"
+            >
+              <span
+                className={`inline-block size-5 transform rounded-full bg-white shadow transition-transform ${
+                  hideFromLeaderboard ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/45 p-3.5">
-          <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-[var(--theme-text)]">
-              Tự động chuyển tập tiếp theo
-            </p>
-            <p className="text-[11px] text-[var(--theme-text-muted)]">
-              Tự đếm ngược và phát tập kế tiếp khi xem hết tập hiện tại (đồng bộ với trình phát).
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleToggleAutoNext}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-              autoNext ? 'bg-emerald-500' : 'bg-[var(--theme-progress-track)]'
-            }`}
-            role="switch"
-            aria-checked={autoNext}
-            aria-label="Tự động chuyển tập tiếp theo"
-          >
-            <span
-              className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
-                autoNext ? 'translate-x-6' : 'translate-x-1'
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-sm font-medium text-[var(--theme-text)]">
+                Tự động chuyển tập tiếp theo
+              </p>
+              <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                Tự đếm ngược và phát tập kế tiếp khi xem hết tập hiện tại (đồng bộ với trình phát).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleAutoNext}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                autoNext ? 'bg-emerald-500' : 'bg-[var(--theme-progress-track)]'
               }`}
-            />
-          </button>
+              role="switch"
+              aria-checked={autoNext}
+              aria-label="Tự động chuyển tập tiếp theo"
+            >
+              <span
+                className={`inline-block size-5 transform rounded-full bg-white shadow transition-transform ${
+                  autoNext ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -372,8 +378,8 @@ export default function AccountSettingsTab({
       <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 sm:p-6 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-base font-bold text-[var(--theme-text)]">
-              <Palette className="size-4 text-fuchsia-400" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--theme-text)]">
+              <Palette className="size-4 text-[var(--theme-text-muted)]" aria-hidden="true" />
               Giao diện hiển thị
             </h2>
             <p className="text-xs text-[var(--theme-text-muted)]">
@@ -387,7 +393,7 @@ export default function AccountSettingsTab({
                 resetTheme();
                 toast('Đã khôi phục giao diện mặc định.');
               }}
-              className="inline-flex items-center gap-1 rounded-[var(--theme-radius-btn)] border border-[var(--theme-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] cursor-pointer"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.04] px-3 text-xs font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] cursor-pointer transition-colors"
             >
               <RotateCcw className="size-3" aria-hidden="true" />
               Mặc định
@@ -395,7 +401,7 @@ export default function AccountSettingsTab({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {themes.map((item) => {
             const selected = theme === item.id;
             const isSystemDefault = defaultTheme === item.id;
@@ -407,10 +413,10 @@ export default function AccountSettingsTab({
                   setTheme(item.id);
                   toast(`Đã chuyển sang giao diện ${item.label}`);
                 }}
-                className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                className={`flex min-h-[56px] items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors cursor-pointer ${
                   selected
-                    ? 'border-[var(--theme-accent)] bg-[var(--theme-surface-hover)]'
-                    : 'border-[var(--theme-border)] bg-[var(--theme-surface-elevated)]/40 hover:border-[var(--theme-border-strong)]'
+                    ? 'border-[var(--theme-border-strong)] bg-white/[0.07]'
+                    : 'border-[var(--theme-border)] bg-white/[0.02] hover:border-[var(--theme-border-strong)]'
                 }`}
               >
                 <span
@@ -427,10 +433,10 @@ export default function AccountSettingsTab({
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-[var(--theme-text)]">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--theme-text)]">
                     <span className="truncate">{item.label}</span>
                     {isSystemDefault && (
-                      <span className="rounded bg-[var(--theme-surface-container)] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--theme-text-muted)]">
+                      <span className="rounded-full border border-[var(--theme-border)] bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-[var(--theme-text-muted)]">
                         Mặc định
                       </span>
                     )}

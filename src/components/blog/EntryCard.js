@@ -99,16 +99,10 @@ export default function EntryCard({
   };
 
   return (
-    <article
-      className={
-        !isLast
-          ? 'pb-5 mb-5 border-b border-[var(--theme-border)]'
-          : 'pb-1'
-      }
-    >
-      {/* Author strip with framed UserAvatar + UserDisplayName + TitleBadge + Owner actions */}
+    <article className="py-6">
+      {/* Author strip with UserAvatar + UserDisplayName + TitleBadge + Owner actions */}
       <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           {owner && (
             <div className="shrink-0">
               <UserAvatar
@@ -125,31 +119,30 @@ export default function EntryCard({
               <UserDisplayName
                 name={owner?.name || 'Thành viên'}
                 colorId={owner?.equippedNameColorId || null}
-                className="text-xs font-bold text-[var(--theme-text)] truncate"
+                className="text-sm font-semibold text-[var(--theme-text)] truncate"
               />
               {owner?.equippedTitleId && <TitleBadge titleId={owner.equippedTitleId} size="xs" />}
             </div>
-            <p className="text-[11px] text-zinc-300/90">
+            <p className="text-xs text-[var(--theme-text-muted)] tabular-nums">
               {formatBlogDateTime(entry.createdAt)}
             </p>
           </div>
         </div>
 
         {isOwner && !confirmingDelete && (
-          <div className="flex items-center gap-2 shrink-0 text-[11px]">
+          <div className="flex items-center gap-1 shrink-0 text-xs">
             <button
               type="button"
               onClick={() => onEdit(entry)}
-              className="inline-flex items-center gap-1 font-semibold text-zinc-300 hover:text-white hover:underline cursor-pointer transition-colors"
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-[var(--theme-radius-control)] px-2.5 font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/[0.06] cursor-pointer transition-colors"
             >
               <Pencil className="size-3" aria-hidden="true" />
               Sửa
             </button>
-            <span className="text-zinc-500">|</span>
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex items-center gap-1 font-semibold text-rose-400 hover:text-rose-300 hover:underline cursor-pointer"
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-[var(--theme-radius-control)] px-2.5 font-medium text-[var(--theme-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors"
             >
               <Trash2 className="size-3" aria-hidden="true" />
               Xóa
@@ -159,40 +152,40 @@ export default function EntryCard({
       </div>
 
       {/* Entry Title */}
-      <h3 className="mt-3 text-base sm:text-[17px] font-extrabold leading-snug text-[var(--theme-text)] break-words">
+      <h3 className="mt-3.5 text-base sm:text-lg font-semibold leading-snug text-[var(--theme-text)] break-words">
         {entry.title}
       </h3>
 
-      {/* Clean Category Badge + Mood */}
-      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="inline-flex items-center gap-1 rounded-[var(--theme-radius-badge)] px-2 py-0.5 font-semibold bg-[var(--theme-surface-elevated)] border border-[var(--theme-border)] text-[var(--theme-text-muted)]">
+      {/* Clean Category Pill + Mood */}
+      <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs">
+        <span className="inline-flex items-center rounded-[var(--theme-radius-control)] px-2.5 py-0.5 font-medium bg-white/[0.05] border border-[var(--theme-border)] text-[var(--theme-text)]/85">
           {category.label}
         </span>
         <span className="text-[var(--theme-text-muted)]">
-          <strong className="text-[var(--theme-text)]/85">Tâm trạng:</strong> {mood.emoji} {mood.label}
+          Tâm trạng: <span className="text-[var(--theme-text)]/90">{mood.emoji} {mood.label}</span>
         </span>
       </div>
 
       {/* Inline delete confirmation */}
       {isOwner && confirmingDelete && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-[var(--theme-radius-btn)] bg-[var(--theme-surface-container)] border border-dashed border-rose-500/70 text-xs">
-          <span className="font-semibold text-[var(--theme-text)]">
-            Bạn chắc chắn muốn xóa entry này?
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-rose-500/45 text-xs">
+          <span className="font-medium text-[var(--theme-text)]">
+            Bạn chắc chắn muốn xóa bài viết này?
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={deleting}
               onClick={handleConfirmDelete}
-              className="px-2.5 py-1 rounded-[var(--theme-radius-badge)] bg-rose-600 text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+              className="min-h-[32px] px-3 rounded-[var(--theme-radius-control)] bg-rose-600 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
             >
-              {deleting ? 'Đang xóa...' : 'Xác nhận xóa'}
+              {deleting ? 'Đang xóa…' : 'Xác nhận xóa'}
             </button>
             <button
               type="button"
               disabled={deleting}
               onClick={() => setConfirmingDelete(false)}
-              className="px-2.5 py-1 rounded-[var(--theme-radius-badge)] bg-[var(--theme-surface-elevated)] text-[var(--theme-text)] border border-[var(--theme-border)] text-[11px] font-semibold cursor-pointer"
+              className="min-h-[32px] px-3 rounded-[var(--theme-radius-control)] bg-white/[0.06] text-[var(--theme-text)] border border-[var(--theme-border)] text-xs font-medium cursor-pointer"
             >
               Hủy
             </button>
@@ -201,7 +194,7 @@ export default function EntryCard({
       )}
 
       {/* Entry body */}
-      <div className="mt-3 space-y-1 text-[13px]">
+      <div className="mt-3.5 space-y-1.5 text-sm leading-relaxed">
         {lines.map((line, idx) => renderFormattedLine(line, idx))}
       </div>
 

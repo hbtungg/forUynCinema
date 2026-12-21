@@ -31,7 +31,7 @@ const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), 
 });
 
 const TTL = 5 * 60 * 1000;
-const STORAGE_PREFIX = 'uynflix.home.v4.';
+const STORAGE_PREFIX = 'uynflix.home.v5.';
 const HERO_SLIDE_COUNT = 6;
 
 async function fetchTrendingMoviesClient() {
@@ -45,7 +45,7 @@ async function fetchTrendingMoviesClient() {
 }
 
 const ROW_CONFIGS = {
-  trending: ['trending', 'Top 10 Đang thịnh hành', '/danh-sach?type=phim-moi-cap-nhat', fetchTrendingMoviesClient, 10],
+  trending: ['trending', 'Top 10 Đang thịnh hành', '/danh-sach?type=dang-thinh-hanh', fetchTrendingMoviesClient, 10],
   series: ['series', 'Phim bộ mới', '/danh-sach?type=phim-bo', () => getMovieList('phim-bo', 1), 12],
   single: ['single', 'Phim lẻ tuyển chọn', '/danh-sach?type=phim-le', () => getMovieList('phim-le', 1), 13],
   korea: ['korea', 'Phim Hàn Quốc', '/danh-sach?type=han-quoc', () => getMoviesByCountry('han-quoc', 1), 12],
@@ -134,7 +134,9 @@ function HomeRow({ config, initialItems, excludeKeys, maxCount = 12, variant = '
 }
 
 export default function HomePageClient({ initialLists = {}, initialGroupRecent = [] }) {
-  const [featured, setFeatured] = useState(initialLists.latest);
+  const [featured, setFeatured] = useState(
+    initialLists.trending?.length ? initialLists.trending : initialLists.latest
+  );
   const [singleList, setSingleList] = useState(initialLists.single);
   const genreRailRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
@@ -145,10 +147,12 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
   useEffect(() => {
     if (featured?.length) return;
     let active = true;
-    loadList('latest', () => getMovies(1), 12).then(
-      (items) => { if (active) setFeatured(items); },
-      () => { if (active) setFeatured(null); }
-    );
+    loadList('trending', fetchTrendingMoviesClient, 10)
+      .catch(() => loadList('latest', () => getMovies(1), 12))
+      .then(
+        (items) => { if (active) setFeatured(items); },
+        () => { if (active) setFeatured(null); }
+      );
     return () => { active = false; };
   }, [featured]);
 
@@ -172,13 +176,11 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
   return (
     <>
       <h1 className="sr-only">Khám phá phim trên Uynflix</h1>
-      <div className="mx-auto w-full max-w-[1600px]">
-        {featured?.length ? <HeroSlider movies={featured} /> : featured === undefined && (
-          <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />
-        )}
-      </div>
+      {featured?.length ? <HeroSlider movies={featured} /> : featured === undefined && (
+        <div className="cinema-hero animate-pulse bg-surface-container" aria-hidden="true" />
+      )}
 
-      <div className="mx-auto mt-5 w-full max-w-[1600px] space-y-6 md:mt-8 md:space-y-10">
+      <div className="mt-3 w-full space-y-6 md:mt-5 md:space-y-10">
         {/* 1. Nhóm mình vừa xem (16:9 + Avatar thành viên) */}
         <GroupWatchingSection items={initialGroupRecent} />
 

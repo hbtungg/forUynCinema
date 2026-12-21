@@ -29,15 +29,21 @@ export async function GET(request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const limit = Math.max(1, Math.min(20, parseInt(searchParams.get('limit') || '10', 10) || 10));
+  const limit = Math.max(1, Math.min(30, parseInt(searchParams.get('limit') || '10', 10) || 10));
 
   try {
     const data = await getTrendingMovies(limit);
-    return NextResponse.json(data, {
-      headers: {
-        'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600',
+    return NextResponse.json(
+      {
+        ...data,
+        paginate: { current_page: 1, total_pages: 1, total_page: 1 },
       },
-    });
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600',
+        },
+      }
+    );
   } catch (error) {
     console.error('[api/trending] Failed to fetch trending movies:', error);
     return NextResponse.json(
