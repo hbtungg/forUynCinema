@@ -401,6 +401,26 @@ test('WatchPlayer sanitizeEmbedUrl allows only https URLs and rejects javascript
   assert.equal(sanitizeEmbedUrl(''), '');
 });
 
+test('WatchPlayer embed iframe sends origin Referer and avoids sandbox block on NguonC', async () => {
+  const playerSrc = await readFile(new URL('../src/components/watch/WatchPlayer.js', import.meta.url), 'utf8');
+  const iframeMatch = playerSrc.match(/<iframe[\s\S]*?\/>/);
+  assert.ok(iframeMatch, 'WatchPlayer.js must render an embed iframe');
+  const iframeTag = iframeMatch[0];
+
+  assert.ok(
+    iframeTag.includes('referrerPolicy="origin"'),
+    'Embed iframe must send origin Referer so streamc.xyz/NguonC does not return 403 + X-Frame-Options: SAMEORIGIN'
+  );
+  assert.ok(
+    !iframeTag.includes('referrerPolicy="no-referrer"'),
+    'Embed iframe must not strip Referer with no-referrer'
+  );
+  assert.ok(
+    !iframeTag.includes('sandbox='),
+    'Embed iframe must not attach sandbox attribute that breaks third-party players like streamc.xyz'
+  );
+});
+
 test('next.config.mjs includes Content-Security-Policy and core security headers', async () => {
   const rules = await nextConfig.headers();
   const globalHeaders = rules.find((r) => r.source === '/(.*)')?.headers || [];

@@ -107,10 +107,16 @@ function Playback({
           onReady={handleReady} onBuffering={handleBuffering} onError={fail}
           onVideoElement={onVideoElement} onPlayStateChange={onPlayStateChange} />
       ) : (
-        <iframe key={attempt} src={source} title={title} allowFullScreen allow="autoplay; fullscreen"
-          referrerPolicy="no-referrer"
-          sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
-          onLoad={handleReady} onError={fail} />
+        <iframe
+          key={attempt}
+          src={source}
+          title={title}
+          allowFullScreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+          referrerPolicy="origin"
+          onLoad={handleReady}
+          onError={fail}
+        />
       )}
 
       {overlay}
