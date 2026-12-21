@@ -574,7 +574,7 @@ export default function AccountPage() {
       </div>
 
       {/* NAVIGATION TABS */}
-      <div className="overflow-x-auto pb-1 -mx-1 px-1">
+      <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible">
         <ThemeTabs
           aria-label="Mục hồ sơ tài khoản"
           options={ACCOUNT_TABS}

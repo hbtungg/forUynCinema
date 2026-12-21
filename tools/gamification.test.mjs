@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   ACHIEVEMENTS,
+  LEADERBOARD_TITLE_BY_SLOT,
   NAME_COLORS,
   PROFILE_CARD_THEMES,
   TITLES,
@@ -10,6 +11,7 @@ import {
   computeLevelInfo,
   computeRankUpHint,
   formatWatchDuration,
+  getLeaderboardTitleId,
   getNameColorById,
   getProfileCardThemeById,
   getVietnamDateKey,
@@ -17,6 +19,7 @@ import {
   getVietnamMonthKey,
   getVietnamWeekKey,
   isUserWeeklyKing,
+  resolveUserLeaderboardTitles,
   resolveWeeklyKingEmails,
   sanitizeLeaderboardEquippedTitle,
 } from '../src/lib/gamification.js';
@@ -127,6 +130,45 @@ assert.equal(
 assert.equal(
   sanitizeLeaderboardEquippedTitle('limited_vo_iu_tung', { isWeeklyKing: false, isAdmin: false }),
   'limited_vo_iu_tung'
+);
+
+// 7b. 6-slot Leaderboard Crown Titles (3 periods x 2 metrics)
+assert.equal(Object.keys(LEADERBOARD_TITLE_BY_SLOT).length, 6);
+assert.equal(getLeaderboardTitleId('week', 'watchSeconds'), 'weekly_king');
+assert.equal(getLeaderboardTitleId('week', 'xp'), 'weekly_xp_king');
+assert.equal(getLeaderboardTitleId('month', 'watchSeconds'), 'monthly_watch_king');
+assert.equal(getLeaderboardTitleId('month', 'xp'), 'monthly_xp_king');
+assert.equal(getLeaderboardTitleId('all', 'watchSeconds'), 'alltime_watch_king');
+assert.equal(getLeaderboardTitleId('all', 'xp'), 'alltime_xp_king');
+
+const sampleHolders = {
+  'week:watchSeconds': 'alice@example.com',
+  'week:xp': 'bob@example.com',
+  'month:watchSeconds': 'alice@example.com',
+  'month:xp': 'carol@example.com',
+  'all:watchSeconds': 'dave@example.com',
+  'all:xp': 'alice@example.com',
+};
+assert.deepEqual(resolveUserLeaderboardTitles('ALICE@example.com', sampleHolders), [
+  'weekly_king',
+  'monthly_watch_king',
+  'alltime_xp_king',
+]);
+assert.deepEqual(resolveUserLeaderboardTitles('bob@example.com', sampleHolders), ['weekly_xp_king']);
+assert.deepEqual(resolveUserLeaderboardTitles('nobody@example.com', sampleHolders), []);
+
+const unlockedForAlice = buildUnlockedTitleIds([], {
+  leaderboardTitleIds: resolveUserLeaderboardTitles('alice@example.com', sampleHolders),
+});
+assert.deepEqual(unlockedForAlice, ['weekly_king', 'monthly_watch_king', 'alltime_xp_king']);
+
+assert.equal(
+  sanitizeLeaderboardEquippedTitle('monthly_watch_king', { leaderboardTitleIds: ['weekly_king'] }),
+  null
+);
+assert.equal(
+  sanitizeLeaderboardEquippedTitle('monthly_watch_king', { leaderboardTitleIds: ['monthly_watch_king'] }),
+  'monthly_watch_king'
 );
 
 // 8. Client-side rank-up hint (including <60s -> 1 phút edge case)

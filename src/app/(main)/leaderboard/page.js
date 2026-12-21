@@ -15,7 +15,7 @@ import UserAvatar from '@/components/UserAvatar';
 import UserDisplayName from '@/components/UserDisplayName';
 import UserProfileModal from '@/components/UserProfileModal';
 import { ThemeButton, ThemeInput, ThemeTabs, useTheme } from '@/components/theme';
-import { computeRankUpHint, formatWatchDuration } from '@/lib/gamification';
+import { computeRankUpHint, formatWatchDuration, getLeaderboardTitleId } from '@/lib/gamification';
 
 const PERIODS = [
   { value: 'week', label: 'Tuần này' },
@@ -221,6 +221,9 @@ export default function LeaderboardPage() {
   }, [entries]);
 
   const normalizedQuery = normalizeSearchText(searchQuery);
+  const activeBoardTitleId = getLeaderboardTitleId(period, metric);
+  const periodPhrase = period === 'week' ? 'tuần này' : period === 'month' ? 'tháng này' : 'mọi thời đại';
+  const metricPhrase = metric === 'xp' ? 'XP & Level' : 'Thời lượng xem';
   const filteredEntries = useMemo(() => {
     if (!normalizedQuery) return [];
     return entries.filter((item) => normalizeSearchText(item.name).includes(normalizedQuery));
@@ -283,8 +286,8 @@ export default function LeaderboardPage() {
               {entry.equippedTitleId && (
                 <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
               )}
-              {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
-                <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+              {entry.activeBoardTitleId && entry.equippedTitleId !== entry.activeBoardTitleId && (
+                <TitleBadge titleId={entry.activeBoardTitleId} size="xs" showTooltip />
               )}
             </div>
             <div className="hidden sm:block h-1 w-full max-w-[420px] overflow-hidden rounded-full bg-[var(--theme-progress-track)]/45">
@@ -337,14 +340,14 @@ export default function LeaderboardPage() {
               )}
             </div>
             <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] flex flex-wrap items-center gap-1.5">
-              <span>Top 1 Thời lượng xem hoặc Top 1 XP Tuần tự động mở khóa danh hiệu</span>
-              <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+              <span>Top 1 {metricPhrase} {periodPhrase} tự động mở khóa danh hiệu</span>
+              <TitleBadge titleId={activeBoardTitleId} size="xs" showTooltip />
             </p>
           </div>
 
           {/* METRIC & PERIOD SEGMENTED CONTROLS */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="overflow-x-auto max-w-full">
+            <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible">
               <ThemeTabs
                 aria-label="Chọn tiêu chí xếp hạng"
                 options={METRICS}
@@ -353,7 +356,7 @@ export default function LeaderboardPage() {
                 size="sm"
               />
             </div>
-            <div className="overflow-x-auto max-w-full">
+            <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible">
               <ThemeTabs
                 aria-label="Chọn khoảng thời gian"
                 options={PERIODS}
@@ -532,13 +535,13 @@ export default function LeaderboardPage() {
                             </span>
                           )}
                         </p>
-                        {(entry.equippedTitleId || (entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king')) && (
+                        {(entry.equippedTitleId || (entry.activeBoardTitleId && entry.equippedTitleId !== entry.activeBoardTitleId)) && (
                           <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
                             {entry.equippedTitleId && (
                               <TitleBadge titleId={entry.equippedTitleId} size="xs" showTooltip />
                             )}
-                            {entry.isWeeklyKing && entry.equippedTitleId !== 'weekly_king' && (
-                              <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+                            {entry.activeBoardTitleId && entry.equippedTitleId !== entry.activeBoardTitleId && (
+                              <TitleBadge titleId={entry.activeBoardTitleId} size="xs" showTooltip />
                             )}
                           </div>
                         )}
@@ -615,8 +618,8 @@ export default function LeaderboardPage() {
                     {myStanding.equippedTitleId && (
                       <TitleBadge titleId={myStanding.equippedTitleId} size="xs" showTooltip />
                     )}
-                    {myStanding.isWeeklyKing && myStanding.equippedTitleId !== 'weekly_king' && (
-                      <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+                    {myStanding.activeBoardTitleId && myStanding.equippedTitleId !== myStanding.activeBoardTitleId && (
+                      <TitleBadge titleId={myStanding.activeBoardTitleId} size="xs" showTooltip />
                     )}
                   </div>
                   <p className="text-xs text-[var(--theme-text-muted)] tabular-nums">
@@ -690,20 +693,41 @@ export default function LeaderboardPage() {
           )}
 
           {/* REWARDS & RULES CARD */}
-          <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[var(--theme-text)]">
-              Phần thưởng &amp; Thể lệ
-            </h2>
-            <ul className="space-y-2.5 text-xs text-[var(--theme-text-muted)] leading-relaxed">
-              <li className="flex items-start gap-2.5">
-                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[var(--theme-text-muted)]/60" />
-                <span>
-                  Top 1 Thời lượng xem hoặc Top 1 XP mỗi tuần tự động nhận danh hiệu{' '}
-                  <span className="inline-flex align-middle">
-                    <TitleBadge titleId="weekly_king" size="xs" showTooltip />
-                  </span>
-                </span>
-              </li>
+          <section className="rounded-[var(--theme-radius-card)] cinema-panel p-5 space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold text-[var(--theme-text)]">
+                Danh hiệu Bảng Xếp Hạng
+              </h2>
+              <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
+                Giữ vị trí Top 1 ở từng bảng để tự động mở khóa danh hiệu độc quyền tương ứng.
+              </p>
+            </div>
+
+            <div className="divide-y divide-[var(--theme-border)] border-y border-[var(--theme-border)] text-xs">
+              <div className="py-2.5 space-y-1.5">
+                <p className="text-[11px] font-medium text-[var(--theme-text-muted)]">Tuần này</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <TitleBadge titleId="weekly_king" size="xs" showTooltip />
+                  <TitleBadge titleId="weekly_xp_king" size="xs" showTooltip />
+                </div>
+              </div>
+              <div className="py-2.5 space-y-1.5">
+                <p className="text-[11px] font-medium text-[var(--theme-text-muted)]">Tháng này</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <TitleBadge titleId="monthly_watch_king" size="xs" showTooltip />
+                  <TitleBadge titleId="monthly_xp_king" size="xs" showTooltip />
+                </div>
+              </div>
+              <div className="py-2.5 space-y-1.5">
+                <p className="text-[11px] font-medium text-[var(--theme-text-muted)]">Mọi thời đại</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <TitleBadge titleId="alltime_watch_king" size="xs" showTooltip />
+                  <TitleBadge titleId="alltime_xp_king" size="xs" showTooltip />
+                </div>
+              </div>
+            </div>
+
+            <ul className="space-y-2 text-xs text-[var(--theme-text-muted)] leading-relaxed">
               <li className="flex items-start gap-2.5">
                 <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[var(--theme-text-muted)]/60" />
                 <span>Thời lượng xem và XP được cập nhật tự động khi bạn xem phim và hoàn thành tập mới.</span>

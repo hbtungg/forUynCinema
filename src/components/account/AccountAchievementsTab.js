@@ -57,7 +57,7 @@ export default function AccountAchievementsTab({
           </p>
         </div>
 
-        <div className="overflow-x-auto max-w-full">
+        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:overflow-visible">
           <ThemeTabs
             aria-label="Lọc nhóm thành tựu"
             options={CATEGORY_TABS}

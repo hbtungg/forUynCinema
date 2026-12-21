@@ -135,12 +135,57 @@ export const TITLES = {
   },
   weekly_king: {
     id: 'weekly_king',
-    label: 'Bá Chủ Tuần',
+    label: 'Bá Chủ Cày Phim Tuần',
     icon: '👑',
     rarity: 'mythic',
     effectClass: 'uyn-title-weekly-king',
-    description: 'Danh hiệu độc quyền cho Top #1 Thời lượng xem phim hoặc Top #1 XP & Level tuần này.',
-    special: 'weekly_king',
+    description: 'Danh hiệu độc quyền cho Top #1 Thời lượng xem phim tuần này.',
+    special: 'leaderboard',
+  },
+  weekly_xp_king: {
+    id: 'weekly_xp_king',
+    label: 'Quán Quân XP Tuần',
+    icon: '⚡',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-weekly-xp',
+    description: 'Danh hiệu độc quyền cho Top #1 XP & Level tuần này.',
+    special: 'leaderboard',
+  },
+  monthly_watch_king: {
+    id: 'monthly_watch_king',
+    label: 'Thống Lĩnh Cày Phim Tháng',
+    icon: '🏆',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-monthly-watch',
+    description: 'Danh hiệu độc quyền cho Top #1 Thời lượng xem phim tháng này.',
+    special: 'leaderboard',
+  },
+  monthly_xp_king: {
+    id: 'monthly_xp_king',
+    label: 'Bá Chủ XP Tháng',
+    icon: '✦',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-monthly-xp',
+    description: 'Danh hiệu độc quyền cho Top #1 XP & Level tháng này.',
+    special: 'leaderboard',
+  },
+  alltime_watch_king: {
+    id: 'alltime_watch_king',
+    label: 'Huyền Thoại Cày Phim',
+    icon: '👑',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-alltime-watch',
+    description: 'Danh hiệu tối thượng cho Top #1 Tổng thời lượng xem mọi thời đại.',
+    special: 'leaderboard',
+  },
+  alltime_xp_king: {
+    id: 'alltime_xp_king',
+    label: 'Đỉnh Cao Điện Ảnh',
+    icon: '💎',
+    rarity: 'mythic',
+    effectClass: 'uyn-title-alltime-xp',
+    description: 'Danh hiệu tối thượng cho Top #1 Tổng XP & Level mọi thời đại.',
+    special: 'leaderboard',
   },
   admin_sovereign: {
     id: 'admin_sovereign',
@@ -978,9 +1023,40 @@ export function getVietnamWeekKey(date = new Date()) {
   return `week:${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
+export const LEADERBOARD_TITLE_BY_SLOT = {
+  'week:watchSeconds': 'weekly_king',
+  'week:xp': 'weekly_xp_king',
+  'month:watchSeconds': 'monthly_watch_king',
+  'month:xp': 'monthly_xp_king',
+  'all:watchSeconds': 'alltime_watch_king',
+  'all:xp': 'alltime_xp_king',
+};
+
+export const LEADERBOARD_TITLE_IDS = new Set(Object.values(LEADERBOARD_TITLE_BY_SLOT));
+
+export function getLeaderboardTitleId(period = 'week', metric = 'watchSeconds') {
+  return LEADERBOARD_TITLE_BY_SLOT[`${period}:${metric}`] || 'weekly_king';
+}
+
+export function resolveUserLeaderboardTitles(email, crownHolders) {
+  if (!email || typeof email !== 'string' || !crownHolders || typeof crownHolders !== 'object') {
+    return [];
+  }
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return [];
+  const held = [];
+  for (const [slot, titleId] of Object.entries(LEADERBOARD_TITLE_BY_SLOT)) {
+    const holder = crownHolders[slot];
+    if (typeof holder === 'string' && holder.trim().toLowerCase() === normalized) {
+      held.push(titleId);
+    }
+  }
+  return held;
+}
+
 export function buildUnlockedTitleIds(
   unlockedAchievementIds = [],
-  { isAdmin = false, isWeeklyKing = false, grantedTitleIds = [] } = {}
+  { isAdmin = false, isWeeklyKing = false, leaderboardTitleIds = [], grantedTitleIds = [] } = {}
 ) {
   const set = new Set();
   for (const achId of unlockedAchievementIds) {
@@ -992,6 +1068,13 @@ export function buildUnlockedTitleIds(
   if (Array.isArray(grantedTitleIds)) {
     for (const titleId of grantedTitleIds) {
       if (typeof titleId === 'string' && TITLES[titleId]) {
+        set.add(titleId);
+      }
+    }
+  }
+  if (Array.isArray(leaderboardTitleIds)) {
+    for (const titleId of leaderboardTitleIds) {
+      if (typeof titleId === 'string' && LEADERBOARD_TITLE_IDS.has(titleId)) {
         set.add(titleId);
       }
     }
@@ -1031,15 +1114,24 @@ export function isUserWeeklyKing(email, weeklyKingEmails) {
 }
 
 /**
- * Strip stale `weekly_king` equippedTitleId when a user no longer holds either weekly Top #1 spot.
+ * Strip stale leaderboard crown equippedTitleId when a user no longer holds that #1 spot.
  */
 export function sanitizeLeaderboardEquippedTitle(
   equippedTitleId,
-  { isWeeklyKing = false, isAdmin = false } = {}
+  { isWeeklyKing = false, leaderboardTitleIds = null, isAdmin = false } = {}
 ) {
   let resolved = equippedTitleId || null;
-  if (resolved === 'weekly_king' && !isWeeklyKing) {
-    resolved = null;
+  if (resolved && LEADERBOARD_TITLE_IDS.has(resolved)) {
+    if (Array.isArray(leaderboardTitleIds) || leaderboardTitleIds instanceof Set) {
+      const heldSet = leaderboardTitleIds instanceof Set ? leaderboardTitleIds : new Set(leaderboardTitleIds);
+      if (!heldSet.has(resolved)) {
+        resolved = null;
+      }
+    } else if (resolved === 'weekly_king' && !isWeeklyKing) {
+      resolved = null;
+    } else if (resolved !== 'weekly_king') {
+      resolved = null;
+    }
   }
   if (!resolved && isAdmin) {
     return 'admin_sovereign';

@@ -63,7 +63,45 @@ function TitleGlyph({ titleId, position = 'left', size = 'sm' }) {
     case 'weekly_king':
       return (
         <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
-          <path d="M2 12.5L3.5 5L6.5 8.5L8 2.5L9.5 8.5L12.5 5L14 12.5H2Z" fill="#fbbf24" stroke="#fef9c3" strokeWidth="1.1" strokeLinejoin="round" />
+          <path d="M2 12.5L3.5 5L6.5 8.5L8 2.5L9.5 8.5L12.5 5L14 12.5H2Z" fill="#d6b87a" stroke="#fef3c7" strokeWidth="1.1" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'weekly_xp_king':
+      return (
+        <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+          <path d="M9.2 1.8L3.4 9H7.6L6.8 14.2L12.6 7H8.4L9.2 1.8Z" fill="#7dd3fc" stroke="#e0f2fe" strokeWidth="1" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'monthly_watch_king':
+      return (
+        <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+          <path d="M4.5 2.5H11.5V6.5C11.5 8.4 9.9 10 8 10C6.1 10 4.5 8.4 4.5 6.5V2.5Z" fill="#cbd5e1" stroke="#f8fafc" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M8 10V13M5.5 13.5H10.5" stroke="#e2e8f0" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'monthly_xp_king':
+      return (
+        <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+          <path d="M8 1.4L9.9 6.1L14.6 8L9.9 9.9L8 14.6L6.1 9.9L1.4 8L6.1 6.1L8 1.4Z" fill="#c4b5fd" stroke="#f5f3ff" strokeWidth="1" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'alltime_watch_king':
+      return (
+        <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+          <path d="M1.8 12.2L3.2 4.8L6.4 8.2L8 2.2L9.6 8.2L12.8 4.8L14.2 12.2H1.8Z" fill="#eab308" stroke="#fef9c3" strokeWidth="1.1" strokeLinejoin="round" />
+          <circle cx="8" cy="10.2" r="1.1" fill="#18181b" />
+        </svg>
+      );
+
+    case 'alltime_xp_king':
+      return (
+        <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+          <path d="M8 1.5L13.5 6.2L8 14.5L2.5 6.2L8 1.5Z" fill="#e2e8f0" stroke="#fef3c7" strokeWidth="1.1" strokeLinejoin="round" />
+          <path d="M2.5 6.2H13.5M8 1.5L6.2 6.2L8 14.5L9.8 6.2L8 1.5Z" stroke="#94a3b8" strokeWidth="0.7" />
         </svg>
       );
 

@@ -83,7 +83,7 @@ export default function AccountCosmeticsTab({
       .filter((t) => {
         if (t.limited) return unlockedSet.has(t.id);
         if (t.special === 'admin') return isAdmin || unlockedSet.has(t.id);
-        if (t.special === 'weekly_king') return unlockedSet.has(t.id);
+        if (t.special === 'weekly_king' || t.special === 'leaderboard') return unlockedSet.has(t.id);
         return true;
       })
       .sort((a, b) => {
