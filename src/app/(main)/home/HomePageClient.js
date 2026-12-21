@@ -31,7 +31,7 @@ const IOSInstallPrompt = dynamic(() => import('@/components/IOSInstallPrompt'), 
 });
 
 const TTL = 5 * 60 * 1000;
-const STORAGE_PREFIX = 'uynflix.home.v5.';
+const STORAGE_PREFIX = 'uynflix.home.v6.';
 const HERO_SLIDE_COUNT = 6;
 
 async function fetchTrendingMoviesClient() {
@@ -44,9 +44,19 @@ async function fetchTrendingMoviesClient() {
   return data;
 }
 
+async function fetchTrendingSeriesClient() {
+  const res = await fetch('/api/trending?type=series&limit=12');
+  if (!res.ok) return { items: [], source: 'empty' };
+  const data = await res.json();
+  if (!Array.isArray(data?.items) || data.items.length === 0) {
+    return { items: [], source: 'empty' };
+  }
+  return data;
+}
+
 const ROW_CONFIGS = {
   trending: ['trending', 'Top 10 Đang thịnh hành', '/danh-sach?type=dang-thinh-hanh', fetchTrendingMoviesClient, 10],
-  series: ['series', 'Phim bộ mới', '/danh-sach?type=phim-bo', () => getMovieList('phim-bo', 1), 12],
+  series: ['series', 'Phim bộ đang thịnh hành', '/danh-sach?type=phim-bo-thinh-hanh', fetchTrendingSeriesClient, 12],
   single: ['single', 'Phim lẻ tuyển chọn', '/danh-sach?type=phim-le', () => getMovieList('phim-le', 1), 13],
   korea: ['korea', 'Phim Hàn Quốc', '/danh-sach?type=han-quoc', () => getMoviesByCountry('han-quoc', 1), 12],
   anime: ['anime', 'Phim hoạt hình', '/danh-sach?type=hoat-hinh', () => getMoviesByCategory('hoat-hinh', 1), 12],

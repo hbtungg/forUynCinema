@@ -8,6 +8,8 @@ const MATCH_CONCURRENCY = 6;
 
 let cachedResult = null;
 let inFlightPromise = null;
+let cachedSeriesResult = null;
+let inFlightSeriesPromise = null;
 
 function resolveTmdbAuth() {
   const bearer = (process.env.TMDB_ACCESS_TOKEN || '').trim();
@@ -119,6 +121,49 @@ async function fetchTmdbTrendingPage(page, auth) {
   const data = await fetchJsonSafe(url.toString(), headers, 4500);
   if (!Array.isArray(data?.results)) return [];
   return data.results.filter((item) => item && (item.media_type === 'movie' || item.media_type === 'tv'));
+}
+
+async function fetchTmdbVietnamTrendingTvPage(page, auth) {
+  const url = new URL(`${TMDB_API_BASE}/discover/tv`);
+  const recentCutoff = new Date(Date.now() - 180 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  url.searchParams.set('language', 'vi-VN');
+  url.searchParams.set('watch_region', 'VN');
+  url.searchParams.set('with_watch_monetization_types', 'flatrate');
+  url.searchParams.set('air_date.gte', recentCutoff);
+  url.searchParams.set('sort_by', 'popularity.desc');
+  url.searchParams.set('page', String(page));
+
+  const headers = {};
+  if (auth.mode === 'bearer') {
+    headers.Authorization = `Bearer ${auth.token}`;
+  } else {
+    url.searchParams.set('api_key', auth.key);
+  }
+
+  const data = await fetchJsonSafe(url.toString(), headers, 4500);
+  if (!Array.isArray(data?.results)) return [];
+  return data.results
+    .filter(Boolean)
+    .map((item) => ({ ...item, media_type: 'tv' }));
+}
+
+async function fetchTmdbGlobalTrendingTvPage(page, auth) {
+  const url = new URL(`${TMDB_API_BASE}/trending/tv/week`);
+  url.searchParams.set('language', 'vi-VN');
+  url.searchParams.set('page', String(page));
+
+  const headers = {};
+  if (auth.mode === 'bearer') {
+    headers.Authorization = `Bearer ${auth.token}`;
+  } else {
+    url.searchParams.set('api_key', auth.key);
+  }
+
+  const data = await fetchJsonSafe(url.toString(), headers, 4500);
+  if (!Array.isArray(data?.results)) return [];
+  return data.results
+    .filter(Boolean)
+    .map((item) => ({ ...item, media_type: 'tv' }));
 }
 
 async function searchKkphim(keyword) {
@@ -307,6 +352,110 @@ async function computeTrendingMovies(limit = 10) {
  * (or `TMDB_ACCESS_TOKEN`) is configured, and gracefully falls back to TMDB-scored
  * recent KKPhim releases when TMDB is unconfigured or unavailable.
  */
+async function getHybridFallbackTrendingSeries(limit = 12, seenKeys = new Set()) {
+  const pages = await Promise.all([
+    fetchJsonSafe(`${KKPHIM_API_BASE}/v1/api/danh-sach/phim-bo?page=1&limit=24`),
+    fetchJsonSafe(`${KKPHIM_API_BASE}/v1/api/danh-sach/phim-bo?page=2&limit=24`),
+  ]);
+
+  const pool = [];
+  const localSeen = new Set(seenKeys);
+
+  for (const data of pages) {
+    const items = Array.isArray(data?.data?.items) ? data.data.items : [];
+    const cdnBase = data?.data?.APP_DOMAIN_CDN_IMAGE || KKPHIM_CDN_BASE;
+    for (const raw of items) {
+      if (!raw?.slug) continue;
+      const normalized = normalizeKkphimItem(raw, cdnBase);
+      const key = normalized.canonicalKey || normalized.slug;
+      if (localSeen.has(key)) continue;
+      localSeen.add(key);
+      pool.push(normalized);
+    }
+  }
+
+  pool.sort((a, b) => scoreHybridItem(b) - scoreHybridItem(a));
+  return pool.slice(0, limit);
+}
+
+async function computeTrendingSeries(limit = 12) {
+  const auth = resolveTmdbAuth();
+  const seenKeys = new Set();
+  const results = [];
+  let source = 'hybrid';
+  const maxVnPages = limit > 12 ? 3 : 2;
+
+  if (auth) {
+    // 1. Prioritize TV series trending/popular on streaming platforms in Vietnam (watch_region=VN)
+    for (let page = 1; page <= maxVnPages && results.length < limit; page += 1) {
+      const tmdbItems = await fetchTmdbVietnamTrendingTvPage(page, auth);
+      if (tmdbItems.length === 0) break;
+      const matched = await mapTmdbBatch(tmdbItems, limit - results.length, seenKeys);
+      results.push(...matched);
+      if (results.length > 0) source = 'tmdb-vn';
+    }
+
+    // 2. Fill remaining slots from global TMDB weekly trending TV
+    for (let page = 1; page <= 2 && results.length < limit; page += 1) {
+      const tmdbItems = await fetchTmdbGlobalTrendingTvPage(page, auth);
+      if (tmdbItems.length === 0) break;
+      const matched = await mapTmdbBatch(tmdbItems, limit - results.length, seenKeys);
+      results.push(...matched);
+      if (results.length > 0 && source === 'hybrid') source = 'tmdb';
+    }
+  }
+
+  if (results.length < limit) {
+    const fallbackItems = await getHybridFallbackTrendingSeries(limit - results.length, seenKeys);
+    results.push(...fallbackItems);
+  }
+
+  return {
+    items: results.slice(0, limit),
+    source,
+  };
+}
+
+/**
+ * Fetches Top N trending TV series in Vietnam (TMDB `watch_region=VN` popularity,
+ * supplemented by TMDB weekly trending TV and KKPhim `phim-bo` hybrid fallback).
+ */
+export async function getTrendingSeries(limit = 12) {
+  const safeLimit = Math.max(1, Math.min(30, Number(limit) || 12));
+  const now = Date.now();
+
+  if (
+    cachedSeriesResult &&
+    now - cachedSeriesResult.time < CACHE_TTL_MS &&
+    cachedSeriesResult.data.items.length >= safeLimit
+  ) {
+    return {
+      items: cachedSeriesResult.data.items.slice(0, safeLimit),
+      source: cachedSeriesResult.data.source,
+    };
+  }
+
+  if (!inFlightSeriesPromise) {
+    const fetchTarget = Math.max(24, safeLimit);
+    inFlightSeriesPromise = computeTrendingSeries(fetchTarget)
+      .then((data) => {
+        if (data.items.length > 0) {
+          cachedSeriesResult = { time: Date.now(), data };
+        }
+        return data;
+      })
+      .finally(() => {
+        inFlightSeriesPromise = null;
+      });
+  }
+
+  const fresh = await inFlightSeriesPromise;
+  return {
+    items: fresh.items.slice(0, safeLimit),
+    source: fresh.source,
+  };
+}
+
 export async function getTrendingMovies(limit = 10) {
   const safeLimit = Math.max(1, Math.min(30, Number(limit) || 10));
   const now = Date.now();

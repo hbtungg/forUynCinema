@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getTrendingMovies } from '@/lib/trendingMovies';
+import { getTrendingMovies, getTrendingSeries } from '@/lib/trendingMovies';
 import { checkMemoryRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export const maxDuration = 15;
@@ -30,9 +30,12 @@ export async function GET(request) {
 
   const { searchParams } = new URL(request.url);
   const limit = Math.max(1, Math.min(30, parseInt(searchParams.get('limit') || '10', 10) || 10));
+  const type = (searchParams.get('type') || 'all').toLowerCase();
 
   try {
-    const data = await getTrendingMovies(limit);
+    const data = type === 'series' || type === 'tv'
+      ? await getTrendingSeries(limit)
+      : await getTrendingMovies(limit);
     return NextResponse.json(
       {
         ...data,

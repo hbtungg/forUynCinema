@@ -11,6 +11,7 @@ import { ThemeButton as GlassButton, ThemeSelect as GlassSelect } from '@/compon
 
 export const DANH_SACH_CATEGORIES = [
   { id: 'dang-thinh-hanh', label: 'Đang thịnh hành' },
+  { id: 'phim-bo-thinh-hanh', label: 'Phim bộ đang thịnh hành' },
   { id: 'phim-moi-cap-nhat', label: 'Mới cập nhật' },
   { id: 'phim-le', label: 'Phim Lẻ' },
   { id: 'phim-bo', label: 'Phim Bộ' },
@@ -98,7 +99,9 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
     let active = true;
     const loader = currentCategory === 'dang-thinh-hanh'
       ? fetch('/api/trending?limit=24').then((res) => (res.ok ? res.json() : { items: [], source: 'empty' }))
-      : getMovieList(currentCategory, currentPage);
+      : currentCategory === 'phim-bo-thinh-hanh'
+        ? fetch('/api/trending?type=series&limit=24').then((res) => (res.ok ? res.json() : { items: [], source: 'empty' }))
+        : getMovieList(currentCategory, currentPage);
 
     loader
       .then((providerData) => {
