@@ -126,7 +126,7 @@ function SlideThumb({ movie, active, index, isNetflix, onClick }) {
       aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
       title={movie.name}
       onClick={onClick}
-      className={`group/thumb relative aspect-video w-[62px] lg:w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-lg border transition-all duration-200 ${
+      className={`group/thumb relative aspect-video w-[62px] lg:w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-lg border transition-[transform,opacity,border-color,box-shadow] duration-200 ${
         active
           ? isNetflix
             ? 'scale-[1.05] border-[#e50914] opacity-100 ring-1 ring-[#e50914]/70 shadow-[0_0_16px_rgba(229,9,20,0.48)]'
@@ -237,18 +237,19 @@ export default function HeroSlider({ movies }) {
           const genres = extractGenres(movie);
           const country = extractCountry(movie);
           const metaItems = [movie.year, episode, language, country].filter(Boolean);
+          const mobileMetaItems = [movie.year, episode || language].filter(Boolean);
           const description = cleanHeroDescription(movie.description || movie.content);
 
           const primaryCtaClass = isNetflix
-            ? '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]'
-            : '!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] bg-white text-black hover:bg-white/92';
+            ? 'w-full md:w-auto !h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]'
+            : 'hero-cta-primary w-full md:w-auto !h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px]';
 
           return (
             <div
               key={movie.canonicalKey || movie.slug}
               aria-hidden={!isActive}
               inert={!isActive}
-              className={`cinema-hero-copy absolute inset-0 flex h-full items-end pb-12 md:items-center md:pb-14 ${
+              className={`cinema-hero-copy absolute inset-0 flex h-full items-end pb-14 md:items-center md:pb-14 ${
                 reduceMotion ? '' : 'transition-opacity duration-350 ease-out'
               } ${isActive ? 'z-[1] opacity-100' : 'pointer-events-none z-0 opacity-0'}`}
             >
@@ -257,9 +258,9 @@ export default function HeroSlider({ movies }) {
                 <div className="cinema-hero-scrim absolute inset-0" />
               </div>
 
-              <div className="relative w-full max-w-xl space-y-2.5 md:space-y-3.5">
+              <div className="relative mx-auto flex w-full max-w-xl flex-col items-center space-y-2.5 text-center md:mx-0 md:items-start md:space-y-3.5 md:text-left">
                 {/* Eyebrow glass badge + slide index */}
-                <div className={`inline-flex items-center gap-2 border border-white/15 bg-black/35 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-md ${isNetflix ? 'rounded-[var(--theme-radius-badge)]' : 'rounded-full'}`}>
+                <div className={`inline-flex items-center gap-2 border border-white/15 bg-black/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-md md:px-3 md:py-1 md:text-[11px] ${isNetflix ? 'rounded-[var(--theme-radius-badge)]' : 'rounded-full'}`}>
                   <span
                     aria-hidden="true"
                     className="size-1.5 rounded-full bg-[var(--theme-accent)]"
@@ -273,19 +274,19 @@ export default function HeroSlider({ movies }) {
                 </div>
 
                 {/* Title + Original Name */}
-                <div className="space-y-1">
-                  <h2 className="hero-title-shadow line-clamp-2 break-words text-2xl font-extrabold leading-[1.15] tracking-[-0.02em] text-white sm:text-4xl xl:text-[46px] xl:leading-[1.12]">
+                <div className="w-full space-y-1">
+                  <h2 className="hero-title-shadow line-clamp-2 break-words text-[26px] font-extrabold leading-[1.12] tracking-[-0.02em] text-white sm:text-4xl xl:text-[46px] xl:leading-[1.12]">
                     {movie.name}
                   </h2>
                   {showOriginalName && (
-                    <p className="card-title-shadow truncate text-xs font-medium text-white/70 sm:text-sm md:text-[15px]">
+                    <p className="card-title-shadow hidden truncate text-xs font-medium text-white/70 sm:block sm:text-sm md:text-[15px]">
                       {originalName}
                     </p>
                   )}
                 </div>
 
                 {/* Rich metadata badges row */}
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-white/90 sm:text-[13px]">
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-medium text-white/90 sm:gap-x-2.5 sm:gap-y-1.5 sm:text-[13px] md:justify-start">
                   {movie.quality && (
                     <span className="rounded-md border border-white/25 bg-white/12 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                       {movie.quality}
@@ -297,8 +298,13 @@ export default function HeroSlider({ movies }) {
                       {movie.rating}
                     </span>
                   )}
+                  {mobileMetaItems.length > 0 && (
+                    <span className="card-title-shadow truncate text-white/85 sm:hidden">
+                      {mobileMetaItems.join(' · ')}
+                    </span>
+                  )}
                   {metaItems.length > 0 && (
-                    <span className="card-title-shadow text-white/85">
+                    <span className="card-title-shadow hidden text-white/85 sm:inline">
                       {metaItems.join(' · ')}
                     </span>
                   )}
@@ -312,7 +318,7 @@ export default function HeroSlider({ movies }) {
 
                 {/* Genre pills */}
                 {genres.length > 0 && (
-                  <div className="hidden sm:flex flex-wrap items-center gap-1.5">
+                  <div className="hidden sm:flex flex-wrap items-center justify-center gap-1.5 md:justify-start">
                     {genres.map((genre) => (
                       <span
                         key={genre}
@@ -324,15 +330,15 @@ export default function HeroSlider({ movies }) {
                   </div>
                 )}
 
-                {/* Synopsis */}
+                {/* Synopsis (hidden on compact mobile to keep portrait poster airy & unobstructed) */}
                 {description && (
-                  <p className="hero-title-shadow line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm md:line-clamp-3 md:text-[0.92rem]">
+                  <p className="hero-title-shadow hidden line-clamp-2 max-w-xl text-sm leading-relaxed text-white/80 sm:block md:line-clamp-3 md:text-[0.92rem]">
                     {description}
                   </p>
                 )}
 
                 {/* Actions */}
-                <div className="flex min-h-11 flex-wrap items-center gap-2.5 pt-1.5 md:min-h-12 md:gap-3">
+                <div className="grid w-full max-w-[360px] min-h-11 grid-cols-2 items-center gap-2.5 pt-2 md:flex md:w-auto md:max-w-none md:min-h-12 md:flex-wrap md:gap-3 md:pt-1.5">
                   {isActive && (
                     <>
                       <GlassButton
@@ -349,7 +355,7 @@ export default function HeroSlider({ movies }) {
                         asChild
                         size="lg"
                         material="clear"
-                        className="!h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !text-white"
+                        className="w-full md:w-auto !h-11 !px-5 !text-sm md:!h-12 md:!px-6 md:!text-[15px] !text-white"
                         icon={<Info strokeWidth={1.75} />}
                         iconPosition="start"
                       >
@@ -368,31 +374,35 @@ export default function HeroSlider({ movies }) {
         <>
           {/* Mobile (< 768px): Dải chấm chỉ báo tinh gọn — vùng chạm >= 44px */}
           <div
-            className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-0.5 md:hidden"
-            role="tablist"
-            aria-label="Chọn phim nổi bật"
+            className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-center justify-center md:hidden"
           >
-            {slides.map((movie, index) => {
-              const active = index === safeActive;
-              return (
-                <button
-                  key={movie.canonicalKey || movie.slug}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
-                  onClick={() => goTo(index)}
-                  className="inline-flex min-h-11 min-w-8 items-center justify-center px-1 cursor-pointer"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`block h-1.5 rounded-full transition-all duration-300 ${
-                      active ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
-                    }`}
-                  />
-                </button>
-              );
-            })}
+            <div
+              className="pointer-events-auto inline-flex items-center justify-center gap-0.5 rounded-full bg-black/30 px-2 backdrop-blur-sm"
+              role="tablist"
+              aria-label="Chọn phim nổi bật"
+            >
+              {slides.map((movie, index) => {
+                const active = index === safeActive;
+                return (
+                  <button
+                    key={movie.canonicalKey || movie.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={`Phim nổi bật ${index + 1}: ${movie.name}`}
+                    onClick={() => goTo(index)}
+                    className="inline-flex min-h-9 min-w-6 items-center justify-center px-1 cursor-pointer"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block h-1.5 rounded-full transition-[width,background-color] duration-300 ${
+                        active ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Tablet / Desktop (>= 768px): Dải thumbnail 16:9 gọn gàng + Nút điều khiển */}

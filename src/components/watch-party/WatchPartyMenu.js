@@ -194,14 +194,14 @@ function WatchPartyMenu() {
     <GlassDialog open={open} onOpenChange={handleOpenChange}>
       <GlassDialogTrigger
         size="lg"
-        material="clear"
+        material={isNetflix ? 'clear' : 'tinted'}
         pull
         iconPosition="start"
         aria-label="Xem chung"
         icon={<Users strokeWidth={1.75} className="size-[18px]" />}
-        className={`!w-12 !px-0 sm:!w-auto sm:!px-5 justify-center !text-white ${isNetflix ? '' : '!rounded-full'}`}
+        className={`!h-10 !w-10 !px-0 lg:!w-auto lg:!px-4 md:!h-12 md:!w-12 xl:!px-5 justify-center !text-white ${isNetflix ? '' : '!rounded-full !bg-[#14161b] !border !border-white/15'}`}
       >
-        <span className="hidden sm:inline">Xem chung</span>
+        <span className="hidden lg:inline">Xem chung</span>
       </GlassDialogTrigger>
 
       <GlassDialogContent className="text-[var(--theme-text)]">

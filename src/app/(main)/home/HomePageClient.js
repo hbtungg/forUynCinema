@@ -203,7 +203,7 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
         />
 
         {/* 4. Khám phá theo gu — 6 chủ đề tuyển chọn + 1 thẻ Xem thêm (chuẩn 2 theme, không gradient sặc sỡ) */}
-        <section aria-label="Khám phá theo gu" className="space-y-2.5">
+        <section aria-label="Khám phá theo gu" className="home-section-cv space-y-2.5">
           <SectionHeader
             title="Khám phá theo gu"
             href="/danh-sach"
@@ -233,7 +233,7 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
                 key={href}
                 prefetch={false}
                 href={href}
-                className="topic-card snap-start group relative flex min-h-[100px] md:min-h-[110px] min-w-[164px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--theme-radius-card)] p-4 transition-all duration-200 hover:-translate-y-0.5 xl:min-w-0"
+                className="topic-card snap-start group relative flex min-h-[100px] md:min-h-[110px] min-w-[164px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--theme-radius-card)] p-4 transition-[transform,background-color,box-shadow,border-color] duration-200 hover:-translate-y-0.5 xl:min-w-0"
               >
                 <span className="grid size-8 place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-white/80 transition-colors duration-200 group-hover:border-white/20 group-hover:text-white">
                   <Icon strokeWidth={1.75} className="size-[17px]" aria-hidden="true" />
@@ -257,9 +257,9 @@ export default function HomePageClient({ initialLists = {}, initialGroupRecent =
             <Link
               prefetch={false}
               href="/danh-sach"
-              className="topic-card-more snap-start group relative flex min-h-[100px] md:min-h-[110px] min-w-[152px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--theme-radius-card)] p-4 transition-all duration-200 hover:-translate-y-0.5 xl:min-w-0"
+              className="topic-card-more snap-start group relative flex min-h-[100px] md:min-h-[110px] min-w-[152px] shrink-0 flex-col justify-between overflow-hidden rounded-[var(--theme-radius-card)] p-4 transition-[transform,background-color,box-shadow,border-color] duration-200 hover:-translate-y-0.5 xl:min-w-0"
             >
-              <span className="grid size-8 place-items-center rounded-xl border border-white/12 bg-white/[0.05] text-white/75 transition-all duration-200 group-hover:scale-105 group-hover:text-white">
+              <span className="grid size-8 place-items-center rounded-xl border border-white/12 bg-white/[0.05] text-white/75 transition-[transform,color] duration-200 group-hover:scale-105 group-hover:text-white">
                 <Plus strokeWidth={1.75} className="size-[17px]" aria-hidden="true" />
               </span>
               <div className="mt-4 space-y-0.5">

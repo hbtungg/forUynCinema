@@ -130,9 +130,10 @@ function NavPopover() {
   return (
     <LazyGlassPopover from="top" tempo="quick">
       <LazyGlassPopoverTrigger
+        data-glass-fill=""
         aria-label="Mở menu điều hướng"
         title="Điều hướng"
-        className="!size-12 !px-0 justify-center [--glass-tint:#ffffff] [--glass-cover:0.14] !text-white"
+        className="!size-12 !px-0 justify-center !bg-[#14161b] !border !border-white/15 !text-white"
       >
         <Menu strokeWidth={1.75} className="size-[19px]" aria-hidden="true" />
       </LazyGlassPopoverTrigger>

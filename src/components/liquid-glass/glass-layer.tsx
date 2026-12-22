@@ -247,6 +247,8 @@ const PULSE_BEND = { amount: 0.5, in: 30, out: 5, even: 4, back: 12 }
  * take theirs on the same frame: `apart` ms lie between one and the next.
  */
 const SETTLE = { after: 120, apart: 50 }
+/** Minimum interval (ms) between fixed-glass DOM snapshots during active page scroll (~20fps live refraction, zero hitch on 60/120Hz scroll; crisp trailing snapshot on settle). */
+const SCROLL_SNAPSHOT_MS = 50
 /** When the next of those pictures may be taken, and when glass with room in its picture last moved. */
 let settleFrom = 0
 let movedAt = 0
@@ -1083,7 +1085,15 @@ export function GlassLayer({
                   // when the colour of the page itself has changed: a theme.)
                   const aged = now - page.at > (live ? 12 : 120)
                   const carried = rides && byScroll
-                  const again = !!page.ctx && (page.stale || (holds ? recoloured : (moved && !rides) || (aged && !carried)))
+                  const scrollThrottled =
+                    byScroll &&
+                    !live &&
+                    !rides &&
+                    !page.stale &&
+                    !recoloured &&
+                    page.size === `${target.width}:${target.height}` &&
+                    now - page.at < SCROLL_SNAPSHOT_MS
+                  const again = !!page.ctx && !scrollThrottled && (page.stale || (holds ? recoloured : (moved && !rides) || (aged && !carried)))
                   clearTimeout(page.timer)
                   page.timer = 0
                   if (page.ctx && again) {
@@ -1153,7 +1163,7 @@ export function GlassLayer({
                   // where it rests. One glass at a time (SETTLE). A scroll is no reason for glass with
                   // room in its picture (the page is still by its own word); other glass that a scroll
                   // carried along takes one picture after it.
-                  if (kept ? !rides || (!byScroll && now - page.at > SETTLE.after) : carried && aged && !again) {
+                  if (kept ? !rides || (!byScroll && now - page.at > SETTLE.after) : (carried && aged && !again) || scrollThrottled) {
                     whenSettled(
                       (timer) => (page.timer = timer),
                       () => {

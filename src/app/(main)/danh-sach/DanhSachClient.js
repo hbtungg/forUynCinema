@@ -2,12 +2,18 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Globe, SlidersHorizontal } from 'lucide-react';
 import { countryLabels } from '@/lib/countryLabels';
 import MovieCard from '@/components/MovieCard';
 import { getMovieList } from '@/lib/movies';
-import { ThemeButton as GlassButton, ThemeSelect as GlassSelect } from '@/components/theme';
+import {
+  ThemeButton as GlassButton,
+  ThemeDropdownMenu,
+  ThemeDropdownMenuContent,
+  ThemeDropdownMenuItem,
+  ThemeDropdownMenuTrigger,
+  useTheme,
+} from '@/components/theme';
 
 export const DANH_SACH_CATEGORIES = [
   { id: 'dang-thinh-hanh', label: 'Đang thịnh hành' },
@@ -27,10 +33,23 @@ export const DANH_SACH_CATEGORIES = [
   { id: 'tai-lieu', label: 'Tài liệu' },
 ];
 
-const CATEGORY_OPTIONS = DANH_SACH_CATEGORIES.map((cat) => ({
-  value: cat.id,
-  label: cat.label,
-}));
+const CATEGORY_SUBTITLES = {
+  'dang-thinh-hanh': 'Những tựa phim được tìm kiếm và xem nhiều nhất hiện nay',
+  'phim-bo-thinh-hanh': 'Các series phim bộ đang gây sốt và được theo dõi nhiều nhất',
+  'phim-moi-cap-nhat': 'Phim vừa lên sóng và cập nhật tập mới liên tục mỗi ngày',
+  'phim-le': 'Tuyển chọn phim điện ảnh trọn bộ xem liền mạch',
+  'phim-bo': 'Kho phim bộ dài tập đa dạng thể loại và quốc gia',
+  'han-quoc': 'Tuyển chọn phim Hàn Quốc mới nhất và được yêu thích',
+  'trung-quoc': 'Cổ trang, ngôn tình và hành động Hoa ngữ đặc sắc',
+  'hanh-dong': 'Những pha hành động mãn nhãn, gay cấn đến phút cuối',
+  'kinh-di': 'Rùng rợn, ám ảnh và kịch tính dành cho tín đồ kinh dị',
+  'tam-ly': 'Những câu chuyện chiều sâu, cảm xúc và nhiều nút thắt',
+  'vien-tuong': 'Thế giới tương lai, vũ trụ và công nghệ đầy trí tưởng tượng',
+  'hinh-su': 'Phá án, đấu trí căng thẳng và điều tra tội phạm hấp dẫn',
+  'tinh-cam': 'Lãng mạn, ngọt ngào và sâu lắng cho mọi cung bậc cảm xúc',
+  'hoat-hinh': 'Anime và phim hoạt hình chọn lọc sắc nét cho mọi lứa tuổi',
+  'tai-lieu': 'Góc nhìn chân thực về cuộc sống, lịch sử và thế giới quanh ta',
+};
 
 function extractListState(providerData, fallbackPage) {
   const providerItems = providerData?.items || providerData?.data?.items || [];
@@ -47,6 +66,8 @@ function extractListState(providerData, fallbackPage) {
 export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', initialPage = 1, initialData = null }) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
 
   const currentCategory = searchParams.get('type') || initialCategory || 'phim-moi-cap-nhat';
   const parsedPage = Number(searchParams.get('page'));
@@ -55,6 +76,9 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
   const [fetched, setFetched] = useState(null);
   const [errorState, setErrorState] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
+
+  const activeCategoryObj = DANH_SACH_CATEGORIES.find((cat) => cat.id === currentCategory);
+  const activeCountryLabel = countryLabels[currentCategory] || '';
 
   const hasInitialMatch = Boolean(
     retryCount === 0 &&
@@ -81,6 +105,12 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
     if (activeCat) return activeCat.label;
     if (countryLabels[currentCategory]) return `Phim ${countryLabels[currentCategory]}`;
     return 'Điện ảnh';
+  };
+
+  const getActiveCategorySubtitle = () => {
+    if (CATEGORY_SUBTITLES[currentCategory]) return CATEGORY_SUBTITLES[currentCategory];
+    if (activeCountryLabel) return `Tuyển chọn phim ${activeCountryLabel} mới nhất và được yêu thích`;
+    return 'Khám phá kho phim tuyển chọn đa dạng thể loại trên Uynflix';
   };
 
   useEffect(() => {
@@ -157,58 +187,93 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
   };
 
   return (
-    <div data-glass-lite="" className="w-full flex flex-col items-center bg-transparent text-[var(--theme-text)]">
+    <div data-glass-lite="" className="w-full flex flex-col bg-transparent text-[var(--theme-text)]">
       {/* ── KHU VỰC HEADER DANH MỤC ── */}
-      <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-[var(--theme-border)] pb-8 relative">
-        <div className="space-y-4 text-left">
-          <div className="space-y-1">
-            <p className="text-[var(--theme-text-muted)] font-bold uppercase tracking-[0.3em] text-[10px]">
-              Premium Categories
-            </p>
-            <h1 className="text-xl md:text-2xl font-bold uppercase tracking-wider leading-none">
-              Danh mục: <span className="text-[var(--theme-text)]">{getActiveCategoryLabel()}</span>
-            </h1>
+      <header className="w-full pb-5 mb-6 border-b border-[var(--theme-border)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <span
+              aria-hidden="true"
+              className="section-heading-accent mt-1 h-7 sm:h-8 w-1 shrink-0 rounded-full"
+            />
+            <div className="space-y-0.5 min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] leading-tight text-[var(--theme-text)]">
+                {getActiveCategoryLabel()}
+              </h1>
+              <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] line-clamp-1">
+                {getActiveCategorySubtitle()}
+              </p>
+            </div>
           </div>
 
-          <div>
-            <Link
-              href="/home"
-              className="inline-flex min-h-11 items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] transition-colors w-fit group"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" /> Quay về trang chủ
-            </Link>
+          {/* 2 nút Dropdown: Thể loại & Quốc gia (WebGL2 dark tinted morph trên Desktop liquid-glass — 0 drawDom khi cuộn) */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+            <ThemeDropdownMenu over="edge" from="top" tempo="quick">
+              <ThemeDropdownMenuTrigger
+                data-glass-fill={isNetflix ? undefined : ''}
+                aria-label="Chọn thể loại"
+                className={`!h-10 !px-3.5 !text-xs sm:!text-[13px] justify-between sm:min-w-[164px] !text-white ${
+                  isNetflix ? '' : '!rounded-full !bg-[#14161b] !border !border-white/15'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <SlidersHorizontal className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                  <span className="truncate">
+                    {activeCategoryObj && !activeCountryLabel ? activeCategoryObj.label : 'Thể loại'}
+                  </span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+              </ThemeDropdownMenuTrigger>
+              <ThemeDropdownMenuContent align="end" className="w-56 max-h-72 overflow-y-auto">
+                {DANH_SACH_CATEGORIES.map((cat) => {
+                  const active = currentCategory === cat.id;
+                  return (
+                    <ThemeDropdownMenuItem
+                      key={cat.id}
+                      onClick={() => handleCategoryChange(cat.id)}
+                      className={active ? 'bg-white/12 font-semibold text-white' : ''}
+                    >
+                      <span className="flex-1 truncate">{cat.label}</span>
+                      {active && <Check className="size-3.5 shrink-0 text-[var(--theme-accent)]" aria-hidden="true" />}
+                    </ThemeDropdownMenuItem>
+                  );
+                })}
+              </ThemeDropdownMenuContent>
+            </ThemeDropdownMenu>
+
+            <ThemeDropdownMenu over="edge" from="top" tempo="quick">
+              <ThemeDropdownMenuTrigger
+                data-glass-fill={isNetflix ? undefined : ''}
+                aria-label="Lọc theo quốc gia"
+                className={`!h-10 !px-3.5 !text-xs sm:!text-[13px] justify-between sm:min-w-[148px] !text-white ${
+                  isNetflix ? '' : '!rounded-full !bg-[#14161b] !border !border-white/15'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <Globe className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                  <span className="truncate">{activeCountryLabel || 'Quốc gia'}</span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+              </ThemeDropdownMenuTrigger>
+              <ThemeDropdownMenuContent align="end" className="w-48 max-h-72 overflow-y-auto">
+                {Object.entries(countryLabels).map(([slug, label]) => {
+                  const active = currentCategory === slug;
+                  return (
+                    <ThemeDropdownMenuItem
+                      key={slug}
+                      onClick={() => handleCategoryChange(slug)}
+                      className={active ? 'bg-white/12 font-semibold text-white' : ''}
+                    >
+                      <span className="flex-1 truncate">{label}</span>
+                      {active && <Check className="size-3.5 shrink-0 text-[var(--theme-accent)]" aria-hidden="true" />}
+                    </ThemeDropdownMenuItem>
+                  );
+                })}
+              </ThemeDropdownMenuContent>
+            </ThemeDropdownMenu>
           </div>
         </div>
-
-        <div className="w-full sm:w-auto flex-shrink-0">
-          <GlassSelect
-            label="Chọn danh mục"
-            placeholder="Chọn danh mục"
-            value={currentCategory}
-            onValueChange={(val) => {
-              if (val) handleCategoryChange(val);
-            }}
-            options={CATEGORY_OPTIONS}
-            className="w-full sm:w-56"
-          />
-        </div>
-      </div>
-
-      {/* ── LƯỚI KHUNG HIỂN THỊ POSTER PHIM CAO CẤP ── */}
-      <details className="cinema-panel mb-5 w-full rounded-[var(--theme-radius-card)] p-3">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Lọc theo quốc gia</summary>
-        <nav aria-label="Quốc gia" className="flex flex-wrap gap-2 pt-2">
-          {Object.entries(countryLabels).map(([slug, label]) => (
-            <Link key={slug} href={'/danh-sach?type=' + slug} prefetch={false}
-              aria-current={currentCategory === slug ? 'page' : undefined}
-              className={`inline-flex min-h-11 items-center rounded-[var(--theme-radius-control)] border px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
-                currentCategory === slug
-                  ? 'border-transparent bg-[var(--theme-accent)] text-[var(--theme-on-accent)] font-semibold'
-                  : 'border-[var(--theme-border)] bg-white/[0.04] text-white/90 hover:bg-white/10 hover:text-white'
-              }`}>{label}</Link>
-          ))}
-        </nav>
-      </details>
+      </header>
 
       {error ? (
         <div className="w-full max-w-xl mx-auto my-12 rounded-[var(--theme-radius-card)] cinema-panel p-6 text-center space-y-4">
@@ -249,20 +314,23 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
 
       {/* ── HỆ THỐNG PHÂN TRANG LIQUID GLASS ── */}
       {!loading && pagination.totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-16 pt-6 border-t border-[var(--theme-border)] w-full max-w-full">
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2.5 mt-10 sm:mt-12 pt-6 border-t border-[var(--theme-border)] w-full max-w-full">
           <GlassButton
             size="md"
             material="tinted"
+            aria-label="Trang trước"
             disabled={currentPage <= 1}
             onClick={() => handlePageChange(currentPage - 1)}
-            className="min-h-11 sm:min-h-10 bg-white/10 text-white"
+            icon={<ChevronLeft className="size-4" />}
+            iconPosition="start"
+            className="min-h-10 !px-2.5 sm:!px-3.5 bg-white/10 text-white"
           >
-            ← Trước
+            <span className="hidden sm:inline">Trước</span>
           </GlassButton>
 
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <div className="flex items-center justify-center gap-1 sm:gap-1.5">
             {currentPage > 3 && pagination.totalPages > 5 && (
-              <span className="text-xs text-[var(--theme-text-muted)] font-bold px-1">...</span>
+              <span className="hidden sm:inline text-xs text-[var(--theme-text-muted)] font-bold px-1">…</span>
             )}
 
             {renderPageNumbers().map((num) => {
@@ -271,8 +339,9 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
                 <button
                   key={num}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => handlePageChange(num)}
-                  className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-[var(--theme-radius-control)] text-xs font-bold font-mono outline-none transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
+                  className={`min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-[var(--theme-radius-control)] text-xs font-bold font-mono outline-none transition-colors duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
                     isActive
                       ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
                       : 'border border-[var(--theme-border)] bg-white/[0.04] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] hover:bg-white/10'
@@ -284,18 +353,21 @@ export default function DanhSachClient({ initialCategory = 'phim-moi-cap-nhat', 
             })}
 
             {currentPage < pagination.totalPages - 2 && pagination.totalPages > 5 && (
-              <span className="text-xs text-[var(--theme-text-muted)] font-bold px-1">...</span>
+              <span className="hidden sm:inline text-xs text-[var(--theme-text-muted)] font-bold px-1">…</span>
             )}
           </div>
 
           <GlassButton
             size="md"
             material="tinted"
+            aria-label="Trang sau"
             disabled={currentPage >= pagination.totalPages}
             onClick={() => handlePageChange(currentPage + 1)}
-            className="min-h-11 sm:min-h-10 bg-white/10 text-white"
+            icon={<ChevronRight className="size-4" />}
+            iconPosition="end"
+            className="min-h-10 !px-2.5 sm:!px-3.5 bg-white/10 text-white"
           >
-            Sau →
+            <span className="hidden sm:inline">Sau</span>
           </GlassButton>
         </div>
       )}

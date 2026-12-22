@@ -105,6 +105,8 @@ const SEAM_OVERLAP = 1
 const PAD = 28
 const PAD_BOTTOM = 56
 const TUNE = GOOEY
+/** Minimum interval (ms) between fixed-glass DOM snapshots during active page scroll (~20fps live refraction, crisp trailing snapshot on settle). */
+const SCROLL_SNAPSHOT_MS = 50
 const ITEMS = ':is([role=option],[role=menuitem],[data-glass-item])'
 /** After the eighth option starts to rise, the rest rise with it. */
 const LAST_STAGGERED_PLACE = 7
@@ -894,7 +896,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       cursorLight: card < 0.5,
       // The light may spill past the surface's edge, never past the control's.
       glow: s.lit && (s.blob && !s.parted && s.lit.blob ? { ...s.lit, halo: { around: 'blob' as const, amount: s.out * s.lit.spill } } : s.lit),
-      refraction: {
+      refraction: cover >= 0.99 && card < 0.001 ? undefined : {
         paint: (back) => {
           const fill = rgbCss(surface)
           const recoloured = fill !== page.fill
@@ -922,12 +924,20 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
           // page scrolls and the glass rides along (as in GlassLayer): nothing behind it changes
           // then, and it takes one picture once the scroll has ended, in its turn.
           const aged = now - page.at > 120
-          const carried = rides && page.scrolled
+          const byScroll = page.scrolled
+          const carried = rides && byScroll
           page.scrolled = false
-          const again = !!page.ctx && (page.stale || (key !== page.key && !rides) || (!moving && aged && !carried))
+          const scrollThrottled =
+            byScroll &&
+            !rides &&
+            !page.stale &&
+            !recoloured &&
+            page.size === `${target.width}:${target.height}` &&
+            now - page.at < SCROLL_SNAPSHOT_MS
+          const again = !!page.ctx && !scrollThrottled && (page.stale || (key !== page.key && !rides) || (!moving && aged && !carried))
           clearTimeout(page.timer)
           page.timer = 0
-          if (carried && aged && !again && !moving) {
+          if (((carried && aged && !again) || scrollThrottled) && !moving) {
             whenSettled(
               (timer) => (page.timer = timer),
               () => {
@@ -1461,6 +1471,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     // (When it is the page that scrolls, the glass and what is behind it go by together.)
     const onScroll = (ev: Event) => {
+      if (cover >= 0.99 && !isOpen()) return
       if (!(ev.target instanceof Element)) for (const p of [...pages, panelPage]) if (p) p.scrolled = true
       if (triggerView) triggerView.repaint = true
       if (panelView) panelView.repaint = true

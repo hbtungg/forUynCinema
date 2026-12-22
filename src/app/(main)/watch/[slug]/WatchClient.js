@@ -284,6 +284,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
     requestedServer: Number(searchParams.get("server") ?? -1),
     requestedServerName: searchParams.get("serverName"),
     requestedProvider: searchParams.get("provider"),
+    currentInitialDetail: initialDetail,
   }));
 
   useEffect(() => {
@@ -302,6 +303,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
         requestedServer,
         requestedServerName,
         requestedProvider,
+        currentInitialDetail,
       } = getPreviousSelection();
 
       const isProviderSwitchInPlace = Boolean(loadedSlugRef.current === slug);
@@ -310,8 +312,8 @@ export default function WatchClient({ slug, initialDetail = null }) {
       );
       const useInitialNow = Boolean(
         retry === 0 &&
-        initialDetail?.movie &&
-        (selectedProvider === "auto" || selectedProvider === initialDetail.movie.provider)
+        currentInitialDetail?.movie &&
+        (selectedProvider === "auto" || selectedProvider === currentInitialDetail.movie.provider)
       );
 
       if (!useInitialNow) {
@@ -329,7 +331,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
       }
       try {
         const resDetail = useInitialNow
-          ? initialDetail
+          ? currentInitialDetail
           : await getMovieDetail(
               slug,
               selectedProvider === "auto" ? null : selectedProvider,
@@ -413,19 +415,23 @@ export default function WatchClient({ slug, initialDetail = null }) {
             }
           }
 
-          if (isProviderSwitchInPlace) {
+          if (isProviderSwitchInPlace && !useInitialNow) {
             const resolvedServer = mappedServers[nextServerIndex];
             const resolvedEp = resolvedServer?.items?.[nextEpisodeIndex];
-            router.replace(
-              watchHref({
-                slug,
-                episode: resolvedEp?.name,
-                provider: resDetail.movie.provider,
-                serverIndex: nextServerIndex,
-                serverName: resolvedServer?.server_name,
-              }),
-              { scroll: false }
-            );
+            const nextHref = watchHref({
+              slug,
+              episode: resolvedEp?.name,
+              provider: resDetail.movie.provider,
+              serverIndex: nextServerIndex,
+              serverName: resolvedServer?.server_name,
+            });
+            const currentUrl =
+              typeof window !== "undefined"
+                ? `${window.location.pathname}${window.location.search}`
+                : "";
+            if (nextHref !== currentUrl) {
+              router.replace(nextHref, { scroll: false });
+            }
           }
         } else if (isProviderSwitchInPlace) {
           pendingSwitchResumeRef.current = null;
@@ -456,7 +462,7 @@ export default function WatchClient({ slug, initialDetail = null }) {
 
     fetchAll();
     return () => { active = false; };
-  }, [slug, selectedProvider, retry, initialDetail, router]);
+  }, [slug, selectedProvider, retry, router]);
 
   const historyContextRef = useRef({ movie, servers, selectedServer, selectedEpisode, currentEp });
   useEffect(() => {

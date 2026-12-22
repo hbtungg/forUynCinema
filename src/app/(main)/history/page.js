@@ -7,9 +7,9 @@ import { authHref } from '@/lib/authNavigation';
 import { watchHref } from '@/lib/watchNavigation';
 import { formatEpisodeLabel } from '@/lib/formatEpisode';
 import { getMovieDetail } from '@/lib/movies';
-import { ArrowLeft, X, Sparkles, Clock, Loader2, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Sparkles, Clock, Loader2, ChevronLeft, ChevronRight, Film, History, LogIn, Play } from 'lucide-react';
 import MovieArtwork from '@/components/MovieArtwork';
-import { ThemeButton as GlassButton, toast } from '@/components/theme';
+import { ThemeButton as GlassButton, toast, useTheme } from '@/components/theme';
 
 const EPISODE_UPDATE_CACHE_TTL_MS = 10 * 60 * 1000;
 const EPISODE_UPDATE_STORAGE_PREFIX = 'uynflix.ep-update.v1.';
@@ -67,6 +67,8 @@ function findLatestEpisode(servers = []) {
 
 export default function HistoryPage() {
   const { data: session, status } = useSession();
+  const { theme } = useTheme();
+  const isNetflix = theme === 'netflix';
   const userEmail = session?.user?.email;
   const [history, setHistory] = useState([]);
   const [totalMovies, setTotalMovies] = useState(0); 
@@ -272,68 +274,100 @@ export default function HistoryPage() {
   const updatedMovies = history.filter((item) => episodeUpdates[item.slug]);
   const totalPages = Math.ceil(totalMovies / ITEMS_PER_PAGE);
 
+  const visiblePages = (() => {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    let start = Math.max(1, currentPage - 2);
+    let end = Math.min(totalPages, currentPage + 2);
+    if (currentPage <= 3) end = Math.min(totalPages, 5);
+    if (currentPage > totalPages - 2) start = Math.max(1, totalPages - 4);
+    const pages = [];
+    for (let i = start; i <= end; i += 1) pages.push(i);
+    return pages;
+  })();
+
+  const primaryCtaClass = isNetflix
+    ? '!bg-[var(--theme-accent)] !border-[var(--theme-accent)] !text-[var(--theme-on-accent)] hover:!bg-[var(--theme-accent-hover)]'
+    : 'hero-cta-primary';
+
   if (status === 'unauthenticated') {
     return (
-      <section className="cinema-panel mx-auto max-w-lg space-y-4 rounded-[var(--theme-radius-card)] p-6 text-center">
-        <h1 className="text-xl font-semibold">Lịch sử xem</h1>
-        <p className="text-sm text-[var(--theme-text-muted)]">Đăng nhập để xem lại phim và tiếp tục từ tập đã lưu.</p>
-        <GlassButton asChild size="md" material="tinted" className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
-          <Link href={authHref('/login', '/history')}>Đăng nhập</Link>
-        </GlassButton>
-      </section>
+      <div className="flex min-h-[60dvh] w-full items-center justify-center py-10">
+        <section className="cinema-panel mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-[var(--theme-radius-card)] px-6 py-10 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl border border-[var(--theme-border)] bg-white/[0.05] text-[var(--theme-text-muted)]">
+            <History className="size-6" aria-hidden="true" />
+          </span>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-bold tracking-[-0.015em] text-[var(--theme-text)]">Lịch sử xem</h1>
+            <p className="text-xs sm:text-sm text-[var(--theme-text-muted)]">
+              Đăng nhập để đồng bộ lịch sử và tiếp tục xem ngay từ tập bạn đang dở.
+            </p>
+          </div>
+          <GlassButton
+            asChild
+            size="md"
+            material="tinted"
+            icon={<LogIn className="size-4" />}
+            iconPosition="start"
+            className={`mt-1 ${primaryCtaClass}`}
+          >
+            <Link href={authHref('/login', '/history')}>Đăng nhập</Link>
+          </GlassButton>
+        </section>
+      </div>
     );
   }
 
   return (
     <div data-glass-lite="" className="w-full min-h-dvh bg-transparent text-[var(--theme-text)]">
-      <div className="w-full py-2 md:py-6">
+      <div className="w-full space-y-6 pb-8">
+        {/* ── HEADER LỊCH SỬ XEM ── */}
+        <header className="w-full pb-5 border-b border-[var(--theme-border)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              <span
+                aria-hidden="true"
+                className="section-heading-accent mt-1 h-7 sm:h-8 w-1 shrink-0 rounded-full"
+              />
+              <div className="space-y-0.5 min-w-0">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] leading-tight text-[var(--theme-text)]">
+                  Lịch sử xem
+                </h1>
+                <p className="text-xs sm:text-sm text-[var(--theme-text-muted)]">
+                  {isLoading
+                    ? 'Đang tải danh sách phim bạn đã xem…'
+                    : totalMovies > 0
+                      ? `${totalMovies} bộ phim đã lưu · Chạm để xem tiếp ngay`
+                      : 'Chưa có bộ phim nào trong lịch sử xem'}
+                </p>
+              </div>
+            </div>
 
-        <Link
-          href="/home"
-          className="text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] text-[11px] font-bold uppercase tracking-[0.2em] inline-flex min-h-11 items-center gap-2 mb-4 md:mb-6 transition-colors duration-300 group w-fit"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-          Quay lại trang chủ
-        </Link>
-
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-l-4 border-[var(--theme-accent)] pl-5 md:pl-6">
-          <div className="space-y-1">
-            <p className="text-[var(--theme-text-muted)] font-bold uppercase tracking-[0.35em] text-[10px]">
-              Personal Tracking System
-            </p>
-            <h1 className="text-xl md:text-2xl font-bold uppercase tracking-wider leading-none">
-              Danh sách: <span className="text-[var(--theme-text)]">Phim Đang Xem</span>
-            </h1>
-          </div>
-
-          <div className="text-[var(--theme-text-muted)] font-bold uppercase text-[11px] tracking-widest flex flex-wrap items-center gap-3">
-            <span>Tổng số: {totalMovies} phim</span>
             {!isLoading && history.length > 0 && (
               <GlassButton
-                size="sm"
+                size="md"
                 material="clear"
                 disabled={isCheckingUpdates}
                 onClick={handleCheckEpisodeUpdates}
-                className="text-[11px] font-semibold normal-case tracking-normal text-white"
+                className="w-full sm:w-auto !h-10 !px-4 !text-xs sm:!text-[13px] text-white shrink-0"
               >
                 {isCheckingUpdates ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    <span>Đang kiểm tra...</span>
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    <span>Đang kiểm tra…</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                    <Sparkles className="size-3.5" aria-hidden="true" />
                     <span>{hasCheckedUpdates ? 'Kiểm tra lại tập mới' : 'Kiểm tra tập mới'}</span>
                   </>
                 )}
               </GlassButton>
             )}
           </div>
-        </div>
+        </header>
 
         {error && (
-          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[var(--theme-radius-card)] cinema-panel px-5 py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[var(--theme-radius-card)] cinema-panel px-5 py-4">
             <p role="alert" className="text-sm font-medium text-[var(--theme-text-muted)]">{error}</p>
             <GlassButton
               size="md"
@@ -347,20 +381,31 @@ export default function HistoryPage() {
         )}
 
         {!isLoading && updatedMovies.length > 0 && (
-          <div className="mb-10 rounded-[var(--theme-radius-card)] cinema-panel px-6 py-5 animate-in fade-in duration-300">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div className="space-y-1">
-                <p className="text-[var(--theme-text)] text-[11px] font-bold uppercase tracking-[0.22em] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--theme-accent)]" /> Thông báo cập nhật
-                </p>
-                <p className="text-xs md:text-sm text-[var(--theme-text)]/85 font-medium">
-                  Phát hiện <span className="text-[var(--theme-text)] font-bold">{updatedMovies.length} bộ phim</span> vừa có tập mới.
-                </p>
+          <div className="rounded-[var(--theme-radius-card)] cinema-panel px-5 py-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--theme-border)] bg-white/[0.06] text-[var(--theme-accent)]">
+                  <Sparkles className="size-4" aria-hidden="true" />
+                </span>
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-sm font-semibold text-[var(--theme-text)]">
+                    Phát hiện {updatedMovies.length} bộ phim vừa có tập mới
+                  </p>
+                  <p className="text-xs text-[var(--theme-text-muted)] truncate">
+                    Mới nhất: {updatedMovies[0].name} ({getEpisodeLabel(episodeUpdates[updatedMovies[0].slug].latestEpisodeName)})
+                  </p>
+                </div>
               </div>
 
-              <GlassButton asChild size="md" material="tinted" className="bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
-                <Link prefetch={false} href={watchHref({ slug: updatedMovies[0].slug, provider: updatedMovies[0].provider,
-                  episode: episodeUpdates[updatedMovies[0].slug].latestEpisodeName })}>
+              <GlassButton asChild size="md" material="tinted" className={`shrink-0 ${primaryCtaClass}`}>
+                <Link
+                  prefetch={false}
+                  href={watchHref({
+                    slug: updatedMovies[0].slug,
+                    provider: updatedMovies[0].provider,
+                    episode: episodeUpdates[updatedMovies[0].slug].latestEpisodeName,
+                  })}
+                >
                   Xem tập mới nhất
                 </Link>
               </GlassButton>
@@ -369,57 +414,105 @@ export default function HistoryPage() {
         )}
 
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
               <div
                 key={i}
-                className="h-28 rounded-[var(--theme-radius-card)] border border-[var(--theme-border)] bg-white/[0.04] animate-pulse sm:h-auto sm:aspect-[4/3]"
-              />
+                aria-hidden="true"
+                className="flex sm:flex-col gap-3 rounded-[var(--theme-radius-card)] border border-[var(--theme-border)] bg-white/[0.03] p-2.5 animate-pulse"
+              >
+                <div className="w-36 sm:w-full shrink-0 aspect-video rounded-[var(--theme-radius-poster)] bg-surface-container" />
+                <div className="flex-1 space-y-2 py-1">
+                  <div className="h-4 w-4/5 rounded bg-surface-container" />
+                  <div className="h-3.5 w-1/2 rounded bg-surface-container" />
+                </div>
+              </div>
             ))}
           </div>
         ) : history.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {history.map((item) => {
                 const update = episodeUpdates[item.slug];
                 const episode = String(item.episode || '1');
                 const episodeLabel = formatEpisodeLabel(episode, { fullLabel: 'Trọn phim' });
 
                 return (
-                  <article key={item.slug} className="movie-card-cv cinema-panel group/card flex min-w-0 flex-col rounded-[var(--theme-radius-card)] p-2.5">
-                    <Link href={watchHref({ ...item, episode })} prefetch={false}
-                      className="grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-xl sm:grid-cols-1 sm:items-start">
-                      <div className="aspect-video overflow-hidden rounded-[var(--theme-radius-poster)] bg-surface-container">
-                        <MovieArtwork
-                          movie={item}
-                          landscape
-                          decorative
-                          sizes="(max-width: 639px) 40vw, (max-width: 1023px) 48vw, 24vw"
-                          className="h-full w-full object-cover motion-safe:transition-transform motion-safe:[@media(hover:hover)]:group-hover/card:scale-[1.03]"
-                        />
-                      </div>
-                      <div className="min-w-0 px-0.5">
-                        <h3 className="line-clamp-2 break-words text-sm font-semibold leading-snug">{item.name}</h3>
-                        <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[var(--theme-text-muted)]">
-                          <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-                          <span className="min-w-0 break-words">Đã xem · {episodeLabel}</span>
-                        </p>
-                      </div>
-                    </Link>
-
-                    <div className="mt-auto flex min-w-0 items-center justify-end gap-2 pt-2">
-                      {update && (
-                        <Link href={watchHref({ slug: item.slug, episode: update.latestEpisodeName, provider: item.provider })} prefetch={false}
-                          className="mr-auto inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border)] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/12 transition-colors">
-                          <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                          <span className="min-w-0 break-words">Tập mới · {getEpisodeLabel(update.latestEpisodeName)}</span>
+                  <article
+                    key={item.slug}
+                    className="movie-card-cv cinema-panel group/card relative flex min-w-0 flex-col rounded-[var(--theme-radius-card)] p-2.5 transition-[border-color,background-color] duration-200"
+                  >
+                    <div className="relative grid min-w-0 grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 sm:grid-cols-1 sm:items-start">
+                      {/* Thumbnail 16:9 + Play Hover + Delete Button */}
+                      <div className="relative aspect-video overflow-hidden rounded-[var(--theme-radius-poster)] bg-surface-container ring-1 ring-inset ring-white/[0.08] [@media(hover:hover)]:group-hover/card:ring-white/22">
+                        <Link
+                          href={watchHref({ ...item, episode })}
+                          prefetch={false}
+                          aria-label={`Xem tiếp ${item.name} — ${episodeLabel}`}
+                          className="block h-full w-full"
+                        >
+                          <MovieArtwork
+                            movie={item}
+                            landscape
+                            decorative
+                            sizes="(max-width: 639px) 40vw, (max-width: 1023px) 48vw, 24vw"
+                            className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 [@media(hover:hover)]:group-hover/card:scale-[1.03]"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 hidden sm:grid place-items-center bg-black/20 opacity-0 transition-opacity duration-200 [@media(hover:hover)]:group-hover/card:opacity-100"
+                          >
+                            <span className="grid size-10 place-items-center rounded-full bg-white/95 text-black shadow-lg">
+                              <Play className="size-4 translate-x-0.5 fill-current" />
+                            </span>
+                          </span>
+                          <span className="poster-tag pointer-events-none absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate px-1.5 py-0.5 text-[10px] font-semibold leading-tight">
+                            {episodeLabel}
+                          </span>
                         </Link>
-                      )}
-                      <button type="button" aria-label={`Xoá ${item.name} khỏi lịch sử`}
-                        onClick={() => removeHistory(item.slug, item.canonicalKey)}
-                        className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[var(--theme-radius-btn)] text-[var(--theme-text-muted)] outline-none hover:bg-white/10 hover:text-[var(--theme-text)] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)]">
-                        <X className="size-4" aria-hidden="true" />
-                      </button>
+
+                        <button
+                          type="button"
+                          aria-label={`Xoá ${item.name} khỏi lịch sử`}
+                          title="Xoá khỏi lịch sử"
+                          onClick={() => removeHistory(item.slug, item.canonicalKey)}
+                          className="absolute right-1.5 top-1.5 z-10 grid size-7 cursor-pointer place-items-center rounded-full bg-black/65 text-white/85 outline-none transition-[opacity,background-color,color] duration-150 hover:bg-rose-500 hover:text-white focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] sm:opacity-0 sm:group-hover/card:opacity-100"
+                        >
+                          <X className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      {/* Title & Meta */}
+                      <div className="min-w-0 flex flex-col gap-1.5 px-0.5 py-0.5">
+                        <Link
+                          href={watchHref({ ...item, episode })}
+                          prefetch={false}
+                          className="outline-none focus-visible:underline"
+                        >
+                          <h3 className="line-clamp-2 break-words text-sm font-semibold leading-snug tracking-[-0.01em] text-white/95 transition-colors group-hover/card:text-white">
+                            {item.name}
+                          </h3>
+                        </Link>
+                        <p className="flex items-center gap-1.5 text-xs text-[var(--theme-text-muted)]">
+                          <Clock className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                          <span className="truncate">Đã xem · {episodeLabel}</span>
+                        </p>
+
+                        {update && (
+                          <Link
+                            href={watchHref({ slug: item.slug, episode: update.latestEpisodeName, provider: item.provider })}
+                            prefetch={false}
+                            className="mt-1 inline-flex w-fit max-w-full items-center gap-1.5 rounded-[var(--theme-radius-control)] border border-[var(--theme-border-strong)] bg-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/15 transition-colors"
+                          >
+                            <Sparkles className="size-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">Tập mới · {getEpisodeLabel(update.latestEpisodeName)}</span>
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </article>
                 );
@@ -427,57 +520,72 @@ export default function HistoryPage() {
             </div>
 
             {totalPages > 1 && (
-              <div className="mt-16 flex items-center justify-center gap-3 border-t border-[var(--theme-border)] pt-8">
+              <div className="mt-10 sm:mt-12 flex items-center justify-center gap-1.5 sm:gap-2.5 border-t border-[var(--theme-border)] pt-6">
                 <GlassButton
                   size="md"
                   material="tinted"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  className="min-h-11 min-w-11 !w-11 !px-0 sm:min-h-10 sm:min-w-10 sm:!w-10 bg-white/10 text-white"
+                  icon={<ChevronLeft className="size-4" />}
+                  iconPosition="start"
+                  className="min-h-10 !px-2.5 sm:!px-3.5 bg-white/10 text-white"
                   aria-label="Trang trước"
-                  title="Trang trước"
                 >
-                  <ChevronLeft />
+                  <span className="hidden sm:inline">Trước</span>
                 </GlassButton>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    type="button"
-                    onClick={() => setCurrentPage(page)}
-                    className={`min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 sm:w-10 sm:h-10 rounded-[var(--theme-radius-control)] font-bold text-xs outline-none transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${currentPage === page
-                        ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
-                        : 'bg-white/[0.04] border border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text)]'
+                <div className="flex items-center justify-center gap-1 sm:gap-1.5">
+                  {visiblePages.map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      aria-current={currentPage === page ? 'page' : undefined}
+                      onClick={() => setCurrentPage(page)}
+                      className={`min-w-9 min-h-9 sm:min-w-10 sm:min-h-10 rounded-[var(--theme-radius-control)] font-mono font-bold text-xs outline-none transition-colors duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
+                        currentPage === page
+                          ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+                          : 'bg-white/[0.04] border border-[var(--theme-border)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text)]'
                       }`}
-                  >
-                    {page}
-                  </button>
-                ))}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
 
                 <GlassButton
                   size="md"
                   material="tinted"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  className="min-h-11 min-w-11 !w-11 !px-0 sm:min-h-10 sm:min-w-10 sm:!w-10 bg-white/10 text-white"
+                  icon={<ChevronRight className="size-4" />}
+                  iconPosition="end"
+                  className="min-h-10 !px-2.5 sm:!px-3.5 bg-white/10 text-white"
                   aria-label="Trang sau"
-                  title="Trang sau"
                 >
-                  <ChevronRight />
+                  <span className="hidden sm:inline">Sau</span>
                 </GlassButton>
               </div>
             )}
           </>
         ) : (
-          <div className="py-20 text-center flex flex-col items-center justify-center gap-3 rounded-[var(--theme-radius-card)] cinema-panel max-w-4xl mx-auto px-6 animate-in fade-in duration-300">
-            <HelpCircle className="w-10 h-10 text-[var(--theme-text-muted)]" />
-            <p className="text-[var(--theme-text-muted)] text-3xl md:text-5xl font-semibold uppercase tracking-tighter leading-none select-none">
-              Chưa có phim
-            </p>
-            <p className="text-[var(--theme-text-muted)] font-semibold uppercase tracking-[0.18em] text-[11px] leading-relaxed max-w-md">
-              Lịch sử xem hiện đang trống.
-            </p>
-            <GlassButton asChild size="md" material="tinted" className="mt-4 bg-[var(--theme-accent)] text-[var(--theme-on-accent)]">
+          <div className="w-full max-w-lg mx-auto my-10 rounded-[var(--theme-radius-card)] cinema-panel px-6 py-12 text-center flex flex-col items-center gap-3.5">
+            <span className="grid size-12 place-items-center rounded-2xl border border-[var(--theme-border)] bg-white/[0.05] text-[var(--theme-text-muted)]">
+              <Film className="size-6" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <p className="text-lg font-bold tracking-[-0.01em] text-[var(--theme-text)]">
+                Lịch sử xem đang trống
+              </p>
+              <p className="text-xs sm:text-sm text-[var(--theme-text-muted)] max-w-sm">
+                Những bộ phim bạn xem sẽ tự động lưu lại tại đây để dễ dàng xem tiếp bất cứ lúc nào.
+              </p>
+            </div>
+            <GlassButton
+              asChild
+              size="md"
+              material="tinted"
+              className={`mt-1 ${primaryCtaClass}`}
+            >
               <Link href="/home">Khám phá ngay</Link>
             </GlassButton>
           </div>

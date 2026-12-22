@@ -242,8 +242,20 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
       {/* ========================================================================= */}
       {/* VỊ TRÍ 2: THANH BOTTOM NAVIGATION BAR MOBILE (NATIVE CSS FROSTED GLASS)   */}
       {/* ========================================================================= */}
+      {isDesktop === false && !isNetflix && (
+        <div
+          aria-hidden="true"
+          data-glass-skip=""
+          className="liquid-dock-veil pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[92px] md:hidden"
+        />
+      )}
       {isDesktop === false && (
-      <nav aria-label="Điều hướng trên điện thoại" className="floating-navigation fixed bottom-0 left-0 right-0 h-16 flex items-center justify-around gap-1 p-1.5 md:hidden z-40">
+      <nav
+        aria-label="Điều hướng trên điện thoại"
+        className={`floating-navigation fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around gap-1 p-1.5 md:hidden ${
+          isNetflix ? 'h-16' : 'h-[62px]'
+        }`}
+      >
         <div
           aria-hidden="true"
           data-glass-skip=""
@@ -260,11 +272,11 @@ function Sidebar({ collapsed, onToggleSidebar, onCloseSidebar }) {
               href={item.href}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
-              className={`relative z-10 flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 self-stretch outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
-                isNetflix ? 'rounded-[var(--theme-radius-btn)]' : 'rounded-2xl'
-              } ${active ? 'text-white font-semibold' : 'text-white/75 hover:text-white'}`}
+              className={`relative z-10 flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 self-stretch outline-none transition-[transform,background-color,color] duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] ${
+                isNetflix ? 'rounded-[var(--theme-radius-btn)]' : 'rounded-full'
+              } ${active ? 'text-white font-semibold' : 'text-white/65 hover:text-white'}`}
             >
-              <IconComponent className="size-5" aria-hidden="true" />
+              <IconComponent strokeWidth={active ? 2.1 : 1.75} className="size-[19px]" aria-hidden="true" />
               <span className="text-[10px] leading-tight truncate">{item.label}</span>
             </Link>
           );

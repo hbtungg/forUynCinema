@@ -100,7 +100,7 @@ export function ThemeActionButton({
       type="button"
       disabled={disabled || state === 'pending'}
       onClick={handleClick}
-      className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] px-5 text-sm font-semibold outline-none transition-all focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${actionStyle} ${className}`}
+      className={`inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--theme-radius-control)] px-5 text-sm font-semibold outline-none transition-[transform,background-color,border-color,box-shadow,color] focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${actionStyle} ${className}`}
       {...rest}
     >
       <span>{label}</span>

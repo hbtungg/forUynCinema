@@ -18,7 +18,7 @@ function RankNumeral({ rank }) {
       aria-hidden="true"
       viewBox={isDoubleDigit ? '0 0 184 150' : '0 0 112 150'}
       preserveAspectRatio="xMinYMax meet"
-      className={`rank-svg pointer-events-none select-none absolute left-0 bottom-0 z-0 h-[72%] w-auto overflow-visible motion-safe:transition-all motion-safe:duration-300 ${
+      className={`rank-svg pointer-events-none select-none absolute left-0 bottom-0 z-0 h-[72%] w-auto overflow-visible motion-safe:transition-[transform,opacity] motion-safe:duration-300 ${
         isDoubleDigit ? 'max-w-[60%]' : 'max-w-[48%]'
       }`}
     >
@@ -99,7 +99,7 @@ export default function MovieCard({ movie, variant = 'poster', rank = null }) {
       <div className={`relative ${rankOffsetClass}`}>
         {hasRank && <RankNumeral rank={rank} />}
         <div
-          className={`relative z-10 overflow-hidden bg-[var(--theme-surface-container)] ${
+          className={`relative z-10 overflow-hidden bg-[var(--theme-surface-container)] ring-1 ring-inset ring-white/[0.08] transition-[box-shadow] duration-200 [@media(hover:hover)]:group-hover:ring-white/22 ${
             isLandscape
               ? 'aspect-video rounded-[var(--theme-radius-card)]'
               : 'aspect-[2/3] rounded-[var(--theme-radius-poster)]'
@@ -116,18 +116,24 @@ export default function MovieCard({ movie, variant = 'poster', rank = null }) {
             }
             className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 [@media(hover:hover)]:group-hover:scale-[1.03]"
           />
+          {language && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/65 via-black/20 to-transparent"
+            />
+          )}
           {episode && (
-            <span className={`absolute left-2 top-2 ${quality ? 'max-w-[calc(100%-4.25rem)]' : 'max-w-[calc(100%-1rem)]'} truncate poster-tag px-2 py-1 text-[11px] font-medium`}>
+            <span className={`absolute left-1.5 top-1.5 sm:left-2 sm:top-2 ${quality ? 'max-w-[calc(100%-3.75rem)]' : 'max-w-[calc(100%-0.75rem)]'} truncate poster-tag px-1.5 py-0.5 text-[10px] font-semibold leading-tight`}>
               {episode}
             </span>
           )}
           {quality && (
-            <span className="absolute right-2 top-2 poster-tag px-1.5 py-1 text-[10px] font-semibold uppercase tracking-wide">
+            <span className="absolute right-1.5 top-1.5 sm:right-2 sm:top-2 poster-tag px-1.5 py-0.5 text-[10px] font-bold uppercase leading-tight tracking-wide">
               {quality}
             </span>
           )}
           {language && (
-            <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate poster-tag px-2 py-1 text-[11px] font-medium">
+            <span className="absolute bottom-1.5 left-1.5 sm:bottom-2 sm:left-2 max-w-[calc(100%-0.75rem)] truncate poster-tag px-1.5 py-0.5 text-[10px] font-medium leading-tight">
               {language}
             </span>
           )}
@@ -138,13 +144,18 @@ export default function MovieCard({ movie, variant = 'poster', rank = null }) {
         prefetch={false}
         className={`block ${rankOffsetClass} ${isLandscape ? 'rounded-[var(--theme-radius-card)]' : 'rounded-[var(--theme-radius-poster)]'} after:absolute after:inset-0 after:z-20 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-[var(--theme-focus-ring)]`}
       >
-        <h3 className={`mt-2.5 break-words text-sm font-semibold leading-[1.35] text-white/95 transition-colors group-hover:text-white ${isLandscape ? 'truncate' : 'min-h-[2.375rem] line-clamp-2'}`}>
+        <h3 className={`mt-2.5 break-words text-sm font-semibold leading-[1.35] tracking-[-0.01em] text-white/95 transition-colors group-hover:text-white ${isLandscape ? 'truncate' : 'min-h-[2.375rem] line-clamp-2'}`}>
           {movie.name}
         </h3>
         <div className="mt-1 flex min-h-4 items-center gap-2 text-xs leading-4 text-white/60">
           <span className="min-w-0 flex-1 truncate">{originalName}</span>
-          {movie.year && <span>{movie.year}</span>}
-          {movie.rating && <span className="inline-flex items-center gap-1"><Star size={11} aria-hidden="true" />{movie.rating}</span>}
+          {movie.year && <span className="shrink-0">{movie.year}</span>}
+          {movie.rating && (
+            <span className="inline-flex shrink-0 items-center gap-1 font-medium text-amber-300/95">
+              <Star size={11} className="fill-amber-300 text-amber-300" aria-hidden="true" />
+              {movie.rating}
+            </span>
+          )}
         </div>
       </Link>
     </article>

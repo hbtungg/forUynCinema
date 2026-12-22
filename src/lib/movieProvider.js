@@ -528,7 +528,7 @@ export async function getProviderMovies(page = 1) {
   return withClientCache(`movies:${page}`, () =>
     withFallback({
       nguonc: (sig) => fetchNguonc("films/phim-moi-cap-nhat", { page }, sig ? { signal: sig } : undefined),
-      kkphim: (sig) => fetchKkphim("danh-sach/phim-moi-cap-nhat", { page }, sig ? { signal: sig } : undefined),
+      kkphim: (sig) => fetchKkphim("danh-sach/phim-moi-cap-nhat-v3", { page }, sig ? { signal: sig } : undefined),
       normalize: normalizeListResponse,
       empty: { items: [], paginate: { total_pages: 1, total_page: 1 }, source: "empty" },
     })

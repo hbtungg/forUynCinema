@@ -43,7 +43,7 @@ function Header() {
   const headerRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
   const glassActive = useGlassActive();
-  const { theme, noelEventEnabled } = useTheme();
+  const { theme, themes, setTheme, noelEventEnabled } = useTheme();
   const isNetflix = theme === 'netflix';
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -317,6 +317,7 @@ function Header() {
       {!isNetflix && (
         <div
           aria-hidden="true"
+          data-glass-skip=""
           className="liquid-header-veil pointer-events-none fixed inset-x-0 top-0 z-30 h-[88px]"
         />
       )}
@@ -344,7 +345,7 @@ function Header() {
               </Link>
             </div>
           ) : (
-            <div className="pointer-events-auto flex min-w-0 items-center gap-2">
+            <div className="pointer-events-auto flex shrink-0 items-center gap-2">
               <div className="hidden md:block">
                 <NavPopover />
               </div>
@@ -352,8 +353,8 @@ function Header() {
                 webgl
                 asChild
                 size="lg"
-                material="clear"
-                className="!px-5 !rounded-full !text-white"
+                material="tinted"
+                className="!h-10 !px-3.5 md:!h-12 md:!px-5 !rounded-full !bg-[#14161b] !border !border-white/15 !text-white"
               >
                 <Link href="/home" aria-label="Uynflix — Trang chủ">
                   <BrandLogo variant="lockup" size="md" priority />
@@ -362,21 +363,21 @@ function Header() {
             </div>
           )}
 
-          {/* CỤM PHẢI: Hàng chuẩn 48px (size="lg"), khoảng cách chuẩn gap-2 (8px) giữa các control kính */}
-          <div className="pointer-events-auto flex items-center gap-2">
+          {/* CỤM PHẢI: Mobile gọn 40px (gap-1.5), Desktop chuẩn 48px (gap-2) */}
+          <div className="pointer-events-auto flex items-center gap-1.5 md:gap-2">
 
             <div className="hidden md:block">
-              {isMd ? <SearchBox /> : <div className="h-12 w-56 xl:w-64" aria-hidden="true" />}
+              {isMd ? <SearchBox /> : <div className="h-12 w-44 lg:w-56 xl:w-64" aria-hidden="true" />}
             </div>
 
             {/* Nút Xem chung (Watch Party) trên Header */}
             <WatchPartyMenu />
 
-            {/* Nhóm nút tiện ích WebGL2 Liquid Glass tách độc lập 44px (không lồng trong pill CSS để hiệu ứng giọt kính bung tự do) */}
-            <div className="flex items-center gap-2">
+            {/* Nhóm nút tiện ích WebGL2 Liquid Glass tách độc lập (không lồng trong pill CSS để hiệu ứng giọt kính bung tự do) */}
+            <div className="flex items-center gap-1.5 md:gap-2">
 
-              {/* Chỉ hiện nút đổi giao diện riêng cho khách chưa đăng nhập (user đã đăng nhập đổi nhanh trong UserMenu) */}
-              {status !== "loading" && !session && <ThemeSwitcher />}
+              {/* Nút đổi giao diện riêng cho khách trên >= sm (mobile gộp gọn vào menu Tài khoản để không đè Logo) */}
+              {status !== "loading" && !session && <ThemeSwitcher className="hidden sm:block" />}
 
               {/* Chuông Thông Báo (gộp Thông báo Limited + Hộp Quà Noel để Header luôn gọn gàng) */}
           <GlassDropdownMenu
@@ -395,12 +396,13 @@ function Header() {
             }}
           >
             <GlassDropdownMenuTrigger
+              data-glass-fill={isNetflix ? undefined : ''}
               aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
               title="Thông báo"
-              className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-all ${
+              className={`relative !size-10 md:!size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-[transform,background-color,box-shadow,color] ${
                 isNetflix
                   ? ''
-                  : `!rounded-full [--glass-tint:#ffffff] ${notifOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'}`
+                  : '!rounded-full !bg-[#14161b] !border !border-white/15'
               }`}
             >
               <Bell
@@ -538,7 +540,7 @@ function Header() {
                           aria-label="Xóa thông báo"
                           title="Xóa thông báo"
                           onClick={() => handleDeleteNotification(notif.id)}
-                          className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none transition-all hover:bg-white/12 hover:text-rose-300 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] md:opacity-0 md:group-hover/item:opacity-100 group-data-[glass-tone=light]/glass:text-neutral-500 group-data-[glass-tone=light]/glass:hover:bg-black/10 group-data-[glass-tone=light]/glass:hover:text-rose-500"
+                          className="absolute top-2.5 right-2.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-[var(--theme-text-muted)] outline-none transition-[opacity,background-color,color] hover:bg-white/12 hover:text-rose-300 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--theme-focus-ring)] md:opacity-0 md:group-hover/item:opacity-100 group-data-[glass-tone=light]/glass:text-neutral-500 group-data-[glass-tone=light]/glass:hover:bg-black/10 group-data-[glass-tone=light]/glass:hover:text-rose-500"
                         >
                           <X className="size-3.5" aria-hidden="true" />
                         </button>
@@ -576,9 +578,10 @@ function Header() {
           {status !== "loading" && session ? (
             <GlassDropdownMenu tempo="quick">
               <GlassDropdownMenuTrigger
+                data-glass-fill={isNetflix ? undefined : ''}
                 aria-label="Tài khoản"
-                className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center [&_svg.uyn-frame-svg]:size-[150%] ${
-                  isNetflix ? '' : '!rounded-full [--glass-tint:#ffffff] [--glass-cover:0.14]'
+                className={`relative !size-10 md:!size-12 !min-h-0 !min-w-0 !px-0 justify-center [&_svg.uyn-frame-svg]:size-[150%] ${
+                  isNetflix ? '' : '!rounded-full !bg-[#14161b] !border !border-white/15'
                 }`}
               >
                 <UserAvatar
@@ -596,12 +599,13 @@ function Header() {
           ) : status !== "loading" && (
             <GlassDropdownMenu tempo="quick" open={authMenuOpen} onOpenChange={setAuthMenuOpen}>
               <GlassDropdownMenuTrigger
+                data-glass-fill={isNetflix ? undefined : ''}
                 aria-label="Tài khoản — Đăng nhập hoặc Đăng ký"
                 title="Đăng nhập / Đăng ký"
-                className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-all ${
+                className={`relative !size-10 md:!size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-[transform,background-color,box-shadow,color] ${
                   isNetflix
                     ? ''
-                    : `!rounded-full [--glass-tint:#ffffff] ${authMenuOpen ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'}`
+                    : '!rounded-full !bg-[#14161b] !border !border-white/15'
                 }`}
               >
                 <User
@@ -644,6 +648,32 @@ function Header() {
                     </span>
                   </span>
                 </Link>
+
+                {/* Mobile guest quick theme switcher (folded out of top bar to keep Header airy) */}
+                <div className="mt-1 border-t border-[var(--theme-border)] pt-2 px-1.5 pb-1 sm:hidden">
+                  <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--theme-text-muted)]">
+                    Giao diện
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {themes.map((item) => {
+                      const active = theme === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setTheme(item.id)}
+                          className={`flex items-center justify-center gap-1.5 rounded-[var(--theme-radius-btn)] px-2 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)]'
+                              : 'bg-white/[0.06] text-white/80 hover:bg-white/12'
+                          }`}
+                        >
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
           )}

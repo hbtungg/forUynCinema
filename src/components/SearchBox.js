@@ -98,8 +98,9 @@ function SearchBox() {
     <GlassSearch
       label="Tìm kiếm phim"
       placeholder="Tìm phim..."
+      material="tinted"
       layers={layers}
-      className="w-56 xl:w-64 [&_[data-glass-host]]:!text-white"
+      className="w-44 lg:w-56 xl:w-64 [&_[data-glass-host]]:!bg-[#14161b] [&_[data-glass-host]]:!border [&_[data-glass-host]]:!border-white/15 [&_[data-glass-host]]:!text-white"
       onAction={handleAction}
       onSubmit={handleSubmit}
     />

@@ -48,6 +48,8 @@ body {
   overflow-x: clip;
 }
 * { scrollbar-width: thin; scrollbar-color: var(--theme-scrollbar) transparent; }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 ::selection { background: var(--theme-selection-bg); color: var(--theme-selection-text); }
 @layer utilities {
   .button-primary, .btn-moonlight {
@@ -141,7 +143,7 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
   :root { --app-header-height: 48px; }
 }
 .cinema-hero {
-  height: clamp(460px, 128vw, 76svh);
+  height: clamp(480px, 130vw, 74svh);
   width: calc(100% + var(--rail-offset) + var(--hero-edge-left) + var(--hero-edge-right));
   margin-top: calc(var(--hero-top-bleed) * -1);
   margin-left: calc((var(--rail-offset) + var(--hero-edge-left)) * -1);
@@ -246,14 +248,10 @@ html { overflow-x: clip; scroll-padding-top: calc(var(--header-clearance) + 12px
 }
 
 .rank-svg {
-  filter:
-    drop-shadow(0 10px 18px rgb(0 0 0 / 0.72))
-    drop-shadow(0 1px 1px rgb(255 255 255 / 0.14));
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.72));
 }
 .group:hover .rank-svg {
-  filter:
-    drop-shadow(0 12px 22px rgb(0 0 0 / 0.78))
-    drop-shadow(0 0 12px rgb(255 255 255 / 0.18));
+  filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.8));
 }
 .rank-svg-text,
 .rank-svg-glass-layer {

@@ -22,12 +22,13 @@ export default function ThemeSwitcher({ className = '' }) {
     <div className={className}>
       <GlassDropdownMenu tempo="quick" open={open} onOpenChange={setOpen}>
         <GlassDropdownMenuTrigger
+          data-glass-fill={isNetflix ? undefined : ''}
           aria-label={`Đổi giao diện (đang dùng: ${activeMeta.label})`}
           title={`Giao diện: ${activeMeta.label}`}
-          className={`relative !size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-all ${
+          className={`relative !size-10 md:!size-12 !min-h-0 !min-w-0 !px-0 justify-center !text-white transition-[transform,background-color,box-shadow,color] ${
             isNetflix
               ? ''
-              : `!rounded-full [--glass-tint:#ffffff] ${open ? '[--glass-cover:0.24]' : '[--glass-cover:0.14]'}`
+              : '!rounded-full !bg-[#14161b] !border !border-white/15'
           }`}
         >
           <Palette

@@ -212,6 +212,7 @@
   backdrop-filter: var(--glass-blur-md);
   border: 0;
   box-shadow: var(--glass-specular-control);
+  contain: paint style;
   transition:
     transform 160ms var(--ease-refined),
     background 160ms var(--ease-refined),
@@ -238,13 +239,64 @@
   color: #ffffff !important;
 }
 
-/* Apple Floating Header: feathered progressive frosted blur veil (fades cleanly to transparent, zero hard edge) */
+/* Hero Primary CTA ("Xem ngay"): crisp high-contrast white pill to establish clear visual hierarchy over secondary dark glass CTA */
+:root[data-theme="liquid-glass"] .hero-cta-primary {
+  background: #ffffff !important;
+  color: #0e0f13 !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+
+:root[data-theme="liquid-glass"] .hero-cta-primary:hover {
+  background: rgb(255 255 255 / 0.92) !important;
+  color: #0e0f13 !important;
+}
+
+/* Apple Floating Header: feathered progressive frosted blur veil (GPU-composited; safe with data-glass-skip + tinted WebGL2 header controls) */
 :root[data-theme="liquid-glass"] .liquid-header-veil {
   background: linear-gradient(180deg, rgb(14 15 19 / 0.72) 0%, rgb(14 15 19 / 0.36) 54%, transparent 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 100%);
+  transform: translateZ(0);
+  contain: strict;
+}
+
+/* Apple Floating Mobile Bottom Dock: mirrored progressive bottom blur veil + sculpted pill dock matching Header */
+:root[data-theme="liquid-glass"] .liquid-dock-veil {
+  background: linear-gradient(0deg, rgb(14 15 19 / 0.78) 0%, rgb(14 15 19 / 0.38) 54%, transparent 100%);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 46%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0%, #000 46%, transparent 100%);
+  transform: translateZ(0);
+  contain: strict;
+}
+
+:root[data-theme="liquid-glass"] .floating-navigation {
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  max-width: 420px;
+  margin-inline: auto;
+  border-radius: 9999px;
+}
+
+:root[data-theme="liquid-glass"] .floating-navigation .mobile-liquid-glass {
+  background: linear-gradient(180deg, rgb(12 13 16 / 0.96) 0%, rgb(4 5 8 / 0.98) 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.18),
+    0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+:root[data-theme="liquid-glass"] .floating-navigation [aria-current="page"] {
+  background: rgb(255 255 255 / 0.11);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 
 :root[data-theme="liquid-glass"] .glass-cluster-pill {
@@ -256,22 +308,34 @@
   transform: translateZ(0);
 }
 
-/* Unified Liquid Glass panel surface: upgrades .cinema-panel & .detail-glass-panel to dark frosted glass (Netflix keeps flat matte) */
-:root[data-theme="liquid-glass"] .cinema-panel,
-:root[data-theme="liquid-glass"] .detail-glass-panel {
+/* Unified Liquid Glass panel surface:
+   - .cinema-panel sits over the solid dark shell background: specular glass gradient + rim without expensive full-panel backdrop-filter readback.
+   - .detail-glass-panel sits over movie artwork backdrops: lightweight --glass-blur-sm frosted pass.
+   - Nested glass controls/panels inside panels disable inner backdrop-filter to eliminate double-blur compositor passes. */
+:root[data-theme="liquid-glass"] .cinema-panel {
   background: var(--glass-surface-panel);
-  -webkit-backdrop-filter: var(--glass-blur-md);
-  backdrop-filter: var(--glass-blur-md);
   border-color: transparent;
   box-shadow: var(--glass-specular-panel);
+  contain: paint style;
+}
+:root[data-theme="liquid-glass"] .detail-glass-panel {
+  background: var(--glass-surface-panel);
+  -webkit-backdrop-filter: var(--glass-blur-sm);
+  backdrop-filter: var(--glass-blur-sm);
+  border-color: transparent;
+  box-shadow: var(--glass-specular-panel);
+  contain: paint style;
+}
+:root[data-theme="liquid-glass"] :is(.cinema-panel, .detail-glass-panel) :is(.cinema-panel, .detail-glass-panel, .glass-btn-surface) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-/* Curated Topic Cards ("Khám phá theo gu") — dual-theme, zero gaudy gradients */
+/* Curated Topic Cards ("Khám phá theo gu") — dual-theme, zero gaudy gradients (sits over solid dark shell, so pure specular glass avoids 6x backdrop-filter passes) */
 :root[data-theme="liquid-glass"] .topic-card {
   background: var(--glass-surface-panel);
-  -webkit-backdrop-filter: var(--glass-blur-md);
-  backdrop-filter: var(--glass-blur-md);
   box-shadow: var(--glass-specular-panel);
+  contain: paint style;
 }
 :root[data-theme="liquid-glass"] .topic-card:hover {
   background: var(--glass-surface-panel-hover);

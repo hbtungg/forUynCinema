@@ -13,18 +13,18 @@ function DanhSachSkeleton() {
       aria-label="Đang tải danh mục phim"
       className="w-full flex flex-col items-center bg-transparent text-[#ffffff]"
     >
-      <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-white/5 pb-8">
-        <div className="space-y-4">
+      <div className="w-full pb-5 mb-6 border-b border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
-            <div className="h-3 w-32 rounded bg-surface-container animate-pulse" />
-            <div className="h-7 w-56 rounded bg-surface-container animate-pulse" />
+            <div className="h-8 w-48 rounded bg-surface-container animate-pulse" />
+            <div className="h-4 w-72 max-w-[70vw] rounded bg-surface-container animate-pulse" />
           </div>
-          <div className="h-11 w-40 rounded-xl bg-surface-container animate-pulse" />
+          <div className="grid grid-cols-2 sm:flex gap-2">
+            <div className="h-10 sm:w-40 rounded-full bg-surface-container animate-pulse" />
+            <div className="h-10 sm:w-36 rounded-full bg-surface-container animate-pulse" />
+          </div>
         </div>
-        <div className="h-10 w-full sm:w-56 rounded-xl bg-surface-container animate-pulse" />
       </div>
-
-      <div className="mb-5 h-[70px] w-full rounded-xl border border-white/10 bg-surface-container/40 animate-pulse" />
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 w-full">
         {Array.from({ length: 12 }).map((_, i) => (

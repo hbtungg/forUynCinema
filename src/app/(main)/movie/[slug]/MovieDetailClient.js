@@ -151,7 +151,7 @@ const MovieEpisodeBrowser = memo(function MovieEpisodeBrowser({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setActiveRangeTab(chunkIdx)}
-                    className={`flex-1 min-w-[74px] rounded-lg px-2.5 py-1.5 text-center text-xs font-semibold transition-all cursor-pointer ${
+                    className={`flex-1 min-w-[74px] rounded-lg px-2.5 py-1.5 text-center text-xs font-semibold transition-[background-color,color,box-shadow] cursor-pointer ${
                       active
                         ? 'bg-[var(--theme-accent)] text-[var(--theme-on-accent)] shadow-sm'
                         : 'text-white/65 hover:bg-white/[0.07] hover:text-white'
@@ -175,7 +175,7 @@ const MovieEpisodeBrowser = memo(function MovieEpisodeBrowser({
                   key={ep?.slug || `${ep?.name}-${eIdx}`}
                   href={watchUrl(ep?.name)}
                   prefetch={false}
-                  className="detail-ep-btn flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-xs font-semibold transition-all duration-150 active:scale-[0.97]"
+                  className="detail-ep-btn flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-xs font-semibold transition-[transform,background-color,color,box-shadow] duration-150 active:scale-[0.97]"
                 >
                   <span className="truncate">{formatEpisodeLabel(ep?.name)}</span>
                 </Link>
@@ -503,7 +503,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
                     key={item.slug || item.name}
                     href={item.slug ? `/danh-sach?the-loai=${encodeURIComponent(item.slug)}` : '/danh-sach'}
                     prefetch={false}
-                    className="detail-chip rounded-full px-3 py-1 text-xs font-medium transition-all"
+                    className="detail-chip rounded-full px-3 py-1 text-xs font-medium transition-[background-color,color,box-shadow]"
                   >
                     {item.name}
                   </Link>
@@ -602,7 +602,7 @@ export default function MovieDetailClient({ movieSlug, initialMovieData = null }
                     key={actor}
                     href={`/search?q=${encodeURIComponent(actor)}`}
                     prefetch={false}
-                    className="detail-chip rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-all"
+                    className="detail-chip rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] font-medium transition-[background-color,color,box-shadow]"
                   >
                     {actor}
                   </Link>
