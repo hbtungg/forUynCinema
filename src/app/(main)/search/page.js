@@ -98,9 +98,12 @@ export default function SearchPage({ searchParams }) {
   const handleLocalSubmit = (e) => {
     e.preventDefault();
     const cleanKeyword = String(new FormData(e.currentTarget).get('q') || '').trim();
-    if (cleanKeyword) {
-      router.push(`/search?q=${encodeURIComponent(cleanKeyword)}&page=1`);
+    if (!cleanKeyword) return;
+    if (cleanKeyword.toLowerCase() === 'segg') {
+      router.push('/afterdark');
+      return;
     }
+    router.push(`/search?q=${encodeURIComponent(cleanKeyword)}&page=1`);
   };
 
   const handleClearRecent = () => {

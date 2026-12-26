@@ -46,6 +46,10 @@ function SearchBox() {
   const handleSubmit = useCallback((rawQuery) => {
     const trimmed = String(rawQuery || '').trim();
     if (!trimmed) return;
+    if (trimmed.toLowerCase() === 'segg') {
+      router.push('/afterdark');
+      return;
+    }
     router.push('/search?q=' + encodeURIComponent(trimmed));
   }, [router]);
 
@@ -56,7 +60,7 @@ function SearchBox() {
       icon: <Film className="size-4" />,
       search: async (query, signal) => {
         const trimmed = query.trim();
-        if (trimmed.length < 2) return [];
+        if (trimmed.length < 2 || trimmed.toLowerCase() === 'segg') return [];
         await new Promise((resolve, reject) => {
           if (signal?.aborted) {
             reject(new DOMException('Aborted', 'AbortError'));
