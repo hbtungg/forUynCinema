@@ -74,6 +74,7 @@ export default async function RootLayout({ children }) {
   const siteSettings = await getSiteSettings();
   const defaultTheme = siteSettings.defaultTheme;
   const noelEventEnabled = Boolean(siteSettings.noelEventEnabled);
+  const tetEventEnabled = Boolean(siteSettings.tetEventEnabled);
   const themeInitScript = getThemeInitScript(defaultTheme);
 
   return (
@@ -93,7 +94,11 @@ export default async function RootLayout({ children }) {
         className={`text-on-surface antialiased`}
         suppressHydrationWarning
       >
-        <Providers defaultTheme={defaultTheme} noelEventEnabled={noelEventEnabled}>
+        <Providers
+          defaultTheme={defaultTheme}
+          noelEventEnabled={noelEventEnabled}
+          tetEventEnabled={tetEventEnabled}
+        >
           {children}
         </Providers>
       </body>

@@ -30,6 +30,7 @@ export async function PATCH(request) {
     const body = await request.json().catch(() => null);
     const defaultTheme = body?.defaultTheme;
     const noelEventEnabled = body?.noelEventEnabled;
+    const tetEventEnabled = body?.tetEventEnabled;
     const registrationEnabled = body?.registrationEnabled;
 
     if (defaultTheme !== undefined && !isValidTheme(defaultTheme)) {
@@ -49,6 +50,13 @@ export async function PATCH(request) {
       );
     }
 
+    if (tetEventEnabled !== undefined && typeof tetEventEnabled !== 'boolean') {
+      return NextResponse.json(
+        { success: false, error: 'Giá trị tetEventEnabled không hợp lệ' },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     if (registrationEnabled !== undefined && typeof registrationEnabled !== 'boolean') {
       return NextResponse.json(
         { success: false, error: 'Giá trị registrationEnabled không hợp lệ' },
@@ -56,14 +64,22 @@ export async function PATCH(request) {
       );
     }
 
-    if (defaultTheme === undefined && noelEventEnabled === undefined && registrationEnabled === undefined) {
+    if (
+      defaultTheme === undefined &&
+      noelEventEnabled === undefined &&
+      tetEventEnabled === undefined &&
+      registrationEnabled === undefined
+    ) {
       return NextResponse.json(
         { success: false, error: 'Không có cấu hình nào cần cập nhật' },
         { status: 400, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
-    const data = await updateSiteSettings({ defaultTheme, noelEventEnabled, registrationEnabled }, email);
+    const data = await updateSiteSettings(
+      { defaultTheme, noelEventEnabled, tetEventEnabled, registrationEnabled },
+      email
+    );
     const db = await getDb().catch(() => null);
     await recordAdminAuditLog(db, {
       actorEmail: email,
@@ -71,6 +87,7 @@ export async function PATCH(request) {
       metadata: {
         ...(defaultTheme !== undefined ? { defaultTheme } : {}),
         ...(noelEventEnabled !== undefined ? { noelEventEnabled } : {}),
+        ...(tetEventEnabled !== undefined ? { tetEventEnabled } : {}),
         ...(registrationEnabled !== undefined ? { registrationEnabled } : {}),
       },
       req: request,

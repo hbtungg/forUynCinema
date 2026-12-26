@@ -1110,6 +1110,32 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-gold-shimmer 2.6s linear infinite;
 }
 
+/* Limited Tết 2027: "Khai Xuân Đinh Mùi 2027" (matches Hoa Mai Đón Tết 2027 frame) */
+@keyframes uyn-tet-glow {
+  0%, 100% {
+    border-color: rgba(251, 191, 36, 0.72);
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.42), 0 0 14px rgba(239, 68, 68, 0.48), 0 0 24px rgba(245, 158, 11, 0.28);
+  }
+  50% {
+    border-color: rgba(248, 113, 113, 0.85);
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.52), 0 0 16px rgba(245, 158, 11, 0.52), 0 0 28px rgba(220, 38, 38, 0.36);
+  }
+}
+.uyn-title-tet-2027 {
+  background: linear-gradient(135deg, rgba(84, 11, 18, 0.97), rgba(48, 16, 8, 0.97));
+  border-width: 1.25px;
+  color: #fde68a;
+  animation: uyn-tet-glow 2.6s ease-in-out infinite;
+}
+.uyn-title-tet-2027 .uyn-title-text {
+  background: linear-gradient(90deg, #fef08a, #fbbf24, #ffffff, #fda4af, #fef08a);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: uyn-gold-shimmer 2.4s linear infinite;
+}
+
 /* Limited VIP: "Khách VIP Danh Dự" */
 .uyn-title-diamond-prism {
   background: linear-gradient(135deg, rgba(15, 23, 42, 0.97), rgba(24, 24, 48, 0.98));
@@ -1190,6 +1216,60 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 .uyn-noel-snow[data-paused="true"]::before,
 .uyn-noel-snow[data-paused="true"]::after {
+  animation-play-state: paused;
+}
+
+/* Global Tết 2027 Event Falling Hoa Mai & Hoa Đào Petals (pointer-events: none, GPU-composited) */
+@keyframes uyn-tet-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, 220px, 0);
+  }
+  100% {
+    transform: translate3d(0, 440px, 0);
+  }
+}
+@keyframes uyn-tet-fall-slow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-18px, 180px, 0);
+  }
+  100% {
+    transform: translate3d(0, 360px, 0);
+  }
+}
+.uyn-tet-blossom {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0.72;
+}
+.uyn-tet-blossom::before,
+.uyn-tet-blossom::after {
+  content: '';
+  position: absolute;
+  will-change: transform;
+}
+.uyn-tet-blossom::before {
+  inset: -440px -20px 0 -20px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='440' viewBox='0 0 440 440'%3E%3Cg%3E%3Cg transform='translate(74 88) rotate(14)' opacity='0.9'%3E%3Ccircle cx='0' cy='-5.2' r='3.6' fill='%23fde047'/%3E%3Ccircle cx='4.9' cy='-1.6' r='3.6' fill='%23facc15'/%3E%3Ccircle cx='3.1' cy='4.2' r='3.6' fill='%23fde047'/%3E%3Ccircle cx='-3.1' cy='4.2' r='3.6' fill='%23facc15'/%3E%3Ccircle cx='-4.9' cy='-1.6' r='3.6' fill='%23fde047'/%3E%3Ccircle cx='0' cy='0' r='2.1' fill='%23dc2626'/%3E%3C/g%3E%3Cg transform='translate(296 136) rotate(-22) scale(0.92)' opacity='0.86'%3E%3Ccircle cx='0' cy='-5' r='3.4' fill='%23fda4af'/%3E%3Ccircle cx='4.8' cy='-1.5' r='3.4' fill='%23fb7185'/%3E%3Ccircle cx='3' cy='4.1' r='3.4' fill='%23fda4af'/%3E%3Ccircle cx='-3' cy='4.1' r='3.4' fill='%23fb7185'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='3.4' fill='%23fda4af'/%3E%3Ccircle cx='0' cy='0' r='1.9' fill='%23fde047'/%3E%3C/g%3E%3Cg transform='translate(182 302) rotate(32) scale(0.84)' opacity='0.82'%3E%3Ccircle cx='0' cy='-5' r='3.5' fill='%23fde047'/%3E%3Ccircle cx='4.8' cy='-1.5' r='3.5' fill='%23eab308'/%3E%3Ccircle cx='3' cy='4.1' r='3.5' fill='%23fde047'/%3E%3Ccircle cx='-3' cy='4.1' r='3.5' fill='%23eab308'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='3.5' fill='%23fde047'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%23b91c1c'/%3E%3C/g%3E%3Cg transform='translate(372 356) rotate(-15) scale(0.86)' opacity='0.82'%3E%3Ccircle cx='0' cy='-4.8' r='3.2' fill='%23fecdd3'/%3E%3Ccircle cx='4.6' cy='-1.5' r='3.2' fill='%23fb7185'/%3E%3Ccircle cx='2.9' cy='3.9' r='3.2' fill='%23fecdd3'/%3E%3Ccircle cx='-2.9' cy='3.9' r='3.2' fill='%23fb7185'/%3E%3Ccircle cx='-4.6' cy='-1.5' r='3.2' fill='%23fecdd3'/%3E%3Ccircle cx='0' cy='0' r='1.8' fill='%23facc15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-size: 440px 440px;
+  animation: uyn-tet-fall 18s linear infinite;
+}
+.uyn-tet-blossom::after {
+  inset: -360px -24px 0 -24px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg%3E%3Cellipse cx='54' cy='214' rx='5.2' ry='2.8' transform='rotate(-32 54 214)' fill='%23fde047' opacity='0.72'/%3E%3Cellipse cx='198' cy='72' rx='5' ry='2.7' transform='rotate(28 198 72)' fill='%23fda4af' opacity='0.7'/%3E%3Cellipse cx='294' cy='262' rx='5.4' ry='2.8' transform='rotate(-18 294 262)' fill='%23facc15' opacity='0.66'/%3E%3Cellipse cx='126' cy='312' rx='4.6' ry='2.5' transform='rotate(42 126 312)' fill='%23fb7185' opacity='0.64'/%3E%3Ccircle cx='324' cy='96' r='2.1' fill='%23fef08a' opacity='0.68'/%3E%3Ccircle cx='88' cy='116' r='1.8' fill='%23fde047' opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 360px 360px;
+  animation: uyn-tet-fall-slow 25s linear infinite;
+}
+.uyn-tet-blossom[data-paused="true"]::before,
+.uyn-tet-blossom[data-paused="true"]::after {
   animation-play-state: paused;
 }
 
@@ -1305,6 +1385,21 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation: uyn-ring-rotate 3s linear infinite;
 }
 .uyn-frame-noel-wreath .uyn-frame-badge {
+  animation: uyn-icon-bounce 1.2s ease-in-out infinite;
+}
+
+@keyframes uyn-frame-tet-glow {
+  0%, 100% { box-shadow: 0 0 11px rgba(239, 68, 68, 0.88), 0 0 24px rgba(250, 204, 21, 0.58); }
+  50% { box-shadow: 0 0 14px rgba(250, 204, 21, 0.92), 0 0 28px rgba(220, 38, 38, 0.68); }
+}
+.uyn-frame-tet-2027 {
+  animation: uyn-frame-tet-glow 1.5s ease-in-out infinite;
+}
+.uyn-frame-tet-2027 .uyn-avatar-ring {
+  background: conic-gradient(from 0deg, #dc2626, #facc15, #fef08a, #fb7185, #f59e0b, #b91c1c, #dc2626);
+  animation: uyn-ring-rotate 2.8s linear infinite;
+}
+.uyn-frame-tet-2027 .uyn-frame-badge {
   animation: uyn-icon-bounce 1.2s ease-in-out infinite;
 }
 
@@ -1870,6 +1965,7 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   .uyn-title-badge .uyn-title-text,
   .uyn-title-badge .uyn-title-icon,
   .uyn-noel-snow,
+  .uyn-tet-blossom,
   .uyn-avatar-frame,
   .uyn-avatar-ring,
   .uyn-frame-badge,

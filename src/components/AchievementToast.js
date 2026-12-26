@@ -33,7 +33,8 @@ export default function AchievementToast() {
 
   if (!current) return null;
 
-  const isLimitedGrant = current.kind === 'limited_title' || current.kind === 'noel_gift';
+  const isTetGift = current.kind === 'tet_gift';
+  const isLimitedGrant = current.kind === 'limited_title' || current.kind === 'noel_gift' || isTetGift;
   const surfaceClass = theme === 'netflix' ? 'cinema-panel' : 'glass-popover-surface';
 
   return (
@@ -41,17 +42,21 @@ export default function AchievementToast() {
       role="status"
       aria-live="polite"
       className={`fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-[min(92vw,360px)] rounded-[var(--theme-radius-popover)] p-4 animate-in fade-in slide-in-from-bottom-4 duration-300 ${surfaceClass} ${
-        isLimitedGrant
-          ? 'ring-1 ring-pink-400/50'
-          : 'ring-1 ring-amber-300/35'
+        isTetGift
+          ? 'ring-1 ring-amber-400/55'
+          : isLimitedGrant
+            ? 'ring-1 ring-pink-400/50'
+            : 'ring-1 ring-amber-300/35'
       }`}
     >
       <div className="flex items-start gap-3">
         <div
           className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${
-            isLimitedGrant
-              ? 'bg-pink-500/20 border-pink-300/45 text-pink-200'
-              : 'bg-amber-400/15 border-amber-300/35 text-amber-300'
+            isTetGift
+              ? 'bg-red-500/20 border-amber-400/45 text-amber-300'
+              : isLimitedGrant
+                ? 'bg-pink-500/20 border-pink-300/45 text-pink-200'
+                : 'bg-amber-400/15 border-amber-300/35 text-amber-300'
           }`}
         >
           <Trophy className="size-5" />
@@ -60,7 +65,7 @@ export default function AchievementToast() {
           <div className="flex items-center justify-between gap-2">
             <p
               className={`text-[10px] font-bold uppercase tracking-[0.2em] ${
-                isLimitedGrant ? 'text-pink-300' : 'text-amber-300'
+                isTetGift ? 'text-amber-300' : isLimitedGrant ? 'text-pink-300' : 'text-amber-300'
               }`}
             >
               {current.badgeHeading || (isLimitedGrant ? 'Quà tặng Danh Hiệu Limited!' : 'Mở khóa thành tựu mới!')}

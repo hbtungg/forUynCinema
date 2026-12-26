@@ -8,13 +8,14 @@ import { combineAbortSignals } from '@/lib/abortSignal';
 import { formatEpisodeLabel } from '@/lib/formatEpisode';
 
 export default function AdminDashboard() {
-  const { setDefaultTheme, setNoelEventEnabled } = useTheme();
+  const { setDefaultTheme, setNoelEventEnabled, setTetEventEnabled } = useTheme();
   const [users, setUsers] = useState([]);
   const [historyList, setHistoryList] = useState([]);
   const [totalViews, setTotalViews] = useState(0);
   const [loading, setLoading] = useState(true);
   const [siteTheme, setSiteTheme] = useState(DEFAULT_THEME);
   const [noelEnabled, setNoelEnabled] = useState(true);
+  const [tetEnabled, setTetEnabled] = useState(false);
   const [siteThemeMeta, setSiteThemeMeta] = useState({ updatedAt: null, updatedBy: null });
   const [savingTheme, setSavingTheme] = useState(false);
   const [themeFeedback, setThemeFeedback] = useState(null);
@@ -64,6 +65,9 @@ export default function AdminDashboard() {
           }
           if (typeof settingsData.data.noelEventEnabled === 'boolean') {
             setNoelEnabled(settingsData.data.noelEventEnabled);
+          }
+          if (typeof settingsData.data.tetEventEnabled === 'boolean') {
+            setTetEnabled(settingsData.data.tetEventEnabled);
           }
           setSiteThemeMeta({
             updatedAt: settingsData.data.updatedAt || null,
@@ -177,6 +181,43 @@ export default function AdminDashboard() {
       setThemeFeedback({
         type: 'error',
         message: error?.message || 'Lỗi khi cập nhật sự kiện Noel.',
+      });
+    } finally {
+      setSavingTheme(false);
+    }
+  };
+
+  const handleToggleTetEvent = async () => {
+    if (savingTheme) return;
+    const nextEnabled = !tetEnabled;
+    setSavingTheme(true);
+    setThemeFeedback(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tetEventEnabled: nextEnabled }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload?.success) {
+        throw new Error(payload?.error || 'Không thể cập nhật sự kiện Tết 2027');
+      }
+      setTetEnabled(Boolean(payload.data.tetEventEnabled));
+      setTetEventEnabled(Boolean(payload.data.tetEventEnabled));
+      setSiteThemeMeta({
+        updatedAt: payload.data.updatedAt || null,
+        updatedBy: payload.data.updatedBy || null,
+      });
+      setThemeFeedback({
+        type: 'success',
+        message: nextEnabled
+          ? '🏮 Đã bật Sự kiện Tết Đinh Mùi 2027 (Hoa mai/đào rơi, x2 XP, Bao Lì Xì & Cảm xúc Tết)!'
+          : 'Đã tạm tắt Sự kiện Tết 2027.',
+      });
+    } catch (error) {
+      setThemeFeedback({
+        type: 'error',
+        message: error?.message || 'Lỗi khi cập nhật sự kiện Tết 2027.',
       });
     } finally {
       setSavingTheme(false);
@@ -417,6 +458,38 @@ export default function AdminDashboard() {
                 }`}
               >
                 {noelEnabled ? 'Tắt sự kiện Noel' : '🎄 Bật sự kiện Noel'}
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-400/15 bg-[#09090b]/80 p-3.5">
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-white flex items-center gap-2">
+                  🏮 Sự kiện Tết Đinh Mùi 2027 (Tết Event)
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                      tetEnabled
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-400/35'
+                        : 'bg-zinc-800 text-zinc-400'
+                    }`}
+                  >
+                    {tetEnabled ? 'Đang bật' : 'Đang tắt'}
+                  </span>
+                </p>
+                <p className="text-[10px] text-zinc-400">
+                  Bật hoa mai/hoa đào rơi toàn rạp, x2 XP xem phim, Bao Lì Xì Tết mỗi ngày (+danh hiệu Khai Xuân Đinh Mùi 2027 & khung Hoa Mai) và cảm xúc Tết trong Watch Party.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingTheme}
+                onClick={handleToggleTetEvent}
+                className={`shrink-0 rounded-lg px-3.5 py-2 text-[11px] font-semibold transition-all disabled:opacity-60 ${
+                  tetEnabled
+                    ? 'bg-rose-500/20 border border-rose-400/40 text-rose-200 hover:bg-rose-500/30'
+                    : 'bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30'
+                }`}
+              >
+                {tetEnabled ? 'Tắt sự kiện Tết 2027' : '🧧 Bật sự kiện Tết 2027'}
               </button>
             </div>
 

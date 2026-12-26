@@ -41,12 +41,13 @@ export async function GET(request) {
           projection: {
             avatarUrl: 1,
             'gamification.noelGiftLastDate': 1,
+            'gamification.tetGiftLastDate': 1,
             'gamification.equippedFrameId': 1,
             'gamification.lastWatchDate': 1,
           },
         }
       ),
-      getSiteSettings().catch(() => ({ noelEventEnabled: false })),
+      getSiteSettings().catch(() => ({ noelEventEnabled: false, tetEventEnabled: false })),
     ]);
 
     let streakResult = { streakUpdated: false, newlyUnlocked: [] };
@@ -72,6 +73,7 @@ export async function GET(request) {
 
     const unreadCount = notifications.filter((n) => !n.read).length;
     const noelGiftClaimedToday = userDoc?.gamification?.noelGiftLastDate === todayKey;
+    const tetGiftClaimedToday = userDoc?.gamification?.tetGiftLastDate === todayKey;
 
     return NextResponse.json(
       {
@@ -79,6 +81,8 @@ export async function GET(request) {
         unreadCount,
         noelEventEnabled: Boolean(siteSettings?.noelEventEnabled),
         noelGiftClaimedToday,
+        tetEventEnabled: Boolean(siteSettings?.tetEventEnabled),
+        tetGiftClaimedToday,
         userAvatar: {
           avatarUrl: userDoc?.avatarUrl || null,
           equippedFrameId: userDoc?.gamification?.equippedFrameId || null,

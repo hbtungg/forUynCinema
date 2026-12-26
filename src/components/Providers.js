@@ -21,7 +21,28 @@ function NoelSnowOverlay() {
   return <div aria-hidden="true" data-paused={hidden ? "true" : undefined} className="uyn-noel-snow" />;
 }
 
-export default function Providers({ children, defaultTheme = DEFAULT_THEME, noelEventEnabled = false }) {
+function TetBlossomOverlay() {
+  const { tetEventEnabled } = useTheme();
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    if (!tetEventEnabled || typeof document === "undefined") return undefined;
+    const sync = () => setHidden(document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [tetEventEnabled]);
+
+  if (!tetEventEnabled) return null;
+  return <div aria-hidden="true" data-paused={hidden ? "true" : undefined} className="uyn-tet-blossom" />;
+}
+
+export default function Providers({
+  children,
+  defaultTheme = DEFAULT_THEME,
+  noelEventEnabled = false,
+  tetEventEnabled = false,
+}) {
   const [toasterReady, setToasterReady] = useState(false);
 
   useEffect(() => {
@@ -72,8 +93,13 @@ export default function Providers({ children, defaultTheme = DEFAULT_THEME, noel
 
   return (
     <SessionProvider refetchOnWindowFocus={false}>
-      <ThemeProvider defaultTheme={defaultTheme} noelEventEnabled={noelEventEnabled}>
+      <ThemeProvider
+        defaultTheme={defaultTheme}
+        noelEventEnabled={noelEventEnabled}
+        tetEventEnabled={tetEventEnabled}
+      >
         <NoelSnowOverlay />
+        <TetBlossomOverlay />
         {children}
         {toasterReady && (
           <ThemeToaster

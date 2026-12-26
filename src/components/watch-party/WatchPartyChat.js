@@ -22,6 +22,7 @@ import { DANMAKU_COLOR_PRESETS, DEFAULT_DANMAKU_STYLE } from '@/lib/watchParty';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😱', '👏', '😭'];
 export const NOEL_QUICK_REACTIONS = ['🎅', '🎄', '⛄', '🎁', '❄️'];
+export const TET_QUICK_REACTIONS = ['🧧', '🏮', '🎆', '🌸', '🥂'];
 
 const SIZE_OPTIONS = [
   { id: 'sm', label: 'Nhỏ' },
@@ -68,10 +69,12 @@ function WatchPartyChat({
   danmakuPrefs,
   onDanmakuPrefsChange,
 }) {
-  const { noelEventEnabled } = useTheme();
-  const quickReactions = noelEventEnabled
-    ? [...QUICK_REACTIONS, ...NOEL_QUICK_REACTIONS]
-    : QUICK_REACTIONS;
+  const { noelEventEnabled, tetEventEnabled } = useTheme();
+  const quickReactions = [
+    ...QUICK_REACTIONS,
+    ...(noelEventEnabled ? NOEL_QUICK_REACTIONS : []),
+    ...(tetEventEnabled ? TET_QUICK_REACTIONS : []),
+  ];
   const listRef = useRef(null);
   const isNearBottomRef = useRef(true);
   const prevCountRef = useRef(messages.length);

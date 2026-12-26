@@ -43,7 +43,7 @@ function Header() {
   const headerRef = useRef(null);
   const isMd = useMediaQuery('(min-width: 768px)');
   const glassActive = useGlassActive();
-  const { theme, themes, setTheme, noelEventEnabled } = useTheme();
+  const { theme, themes, setTheme, noelEventEnabled, tetEventEnabled } = useTheme();
   const isNetflix = theme === 'netflix';
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -51,6 +51,8 @@ function Header() {
   const [authMenuOpen, setAuthMenuOpen] = useState(false);
   const [noelClaimedToday, setNoelClaimedToday] = useState(false);
   const [claimingNoel, setClaimingNoel] = useState(false);
+  const [tetClaimedToday, setTetClaimedToday] = useState(false);
+  const [claimingTet, setClaimingTet] = useState(false);
   const [userAvatar, setUserAvatar] = useState({ avatarUrl: null, equippedFrameId: null });
   const announcedNotifIdsRef = useRef(new Set());
   const notifInFlightRef = useRef(false);
@@ -72,6 +74,7 @@ function Header() {
     setNotifications(list);
     setUnreadCount(data.unreadCount || 0);
     setNoelClaimedToday(Boolean(data.noelGiftClaimedToday));
+    setTetClaimedToday(Boolean(data.tetGiftClaimedToday));
     if (data.userAvatar) {
       setUserAvatar({
         avatarUrl: data.userAvatar.avatarUrl || null,
@@ -177,6 +180,7 @@ function Header() {
       setNotifications([]);
       setUnreadCount(0);
       setNoelClaimedToday(false);
+      setTetClaimedToday(false);
       setUserAvatar({ avatarUrl: null, equippedFrameId: null });
       return undefined;
     }
@@ -300,6 +304,55 @@ function Header() {
     }
   }, [claimingNoel, status, noelClaimedToday, router]);
 
+  const handleClaimTetGift = useCallback(async () => {
+    if (claimingTet) return;
+    if (status !== 'authenticated') {
+      toast('Đăng nhập để mở Bao Lì Xì Tết 2027 nhận XP & danh hiệu Khai Xuân nhé! 🧧');
+      router.push('/login');
+      throw new Error('Unauthenticated');
+    }
+    if (tetClaimedToday) {
+      toast('Hôm nay bạn đã mở Bao Lì Xì Tết 2027 rồi! Quay lại vào ngày mai nhé 🧧');
+      return;
+    }
+    setClaimingTet(true);
+    try {
+      const res = await fetch('/api/events/tet/gift', { method: 'POST' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        if (res.status === 409) {
+          setTetClaimedToday(true);
+          return;
+        }
+        toast(data?.error || 'Không thể mở bao lì xì lúc này');
+        throw new Error(data?.error || 'Claim failed');
+      }
+      setTetClaimedToday(true);
+      window.dispatchEvent(
+        new CustomEvent('uyn:achievement-unlocked', {
+          detail: [
+            {
+              kind: 'tet_gift',
+              badgeHeading: '🧧 Bao Lì Xì Tết 2027!',
+              name: 'Nhận lì xì khai xuân Đinh Mùi',
+              xp: data.xpGained,
+              description: data.wish,
+              titleId: data.unlockedTetTitle?.id || null,
+            },
+          ],
+        })
+      );
+      window.dispatchEvent(new Event('uyn:profile-updated'));
+    } catch (err) {
+      if (err?.message !== 'Unauthenticated' && err?.message !== 'Claim failed') {
+        toast('Lỗi kết nối khi mở Bao Lì Xì Tết 2027');
+      }
+      throw err;
+    } finally {
+      setClaimingTet(false);
+    }
+  }, [claimingTet, status, tetClaimedToday, router]);
+
   useEffect(() => {
     if (!glassActive) return;
     const measure = () => {
@@ -420,8 +473,8 @@ function Header() {
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               ) : (
-                noelEventEnabled &&
-                !noelClaimedToday && (
+                ((noelEventEnabled && !noelClaimedToday) ||
+                  (tetEventEnabled && !tetClaimedToday)) && (
                   <span
                     aria-hidden="true"
                     className="absolute top-2 right-2 size-2 rounded-full bg-rose-500 ring-2 ring-[var(--theme-bg)]/85"
@@ -495,6 +548,46 @@ function Header() {
                         className="w-full bg-rose-500 text-white"
                       >
                         Mở hộp quà Noel hôm nay
+                      </GlassActionButton>
+                    )}
+                  </div>
+                )}
+
+                {/* Sự kiện Tết Đinh Mùi 2027 */}
+                {tetEventEnabled && (
+                  <div className="rounded-[var(--theme-radius-btn)] border border-amber-400/30 bg-gradient-to-br from-red-600/18 via-amber-500/10 to-yellow-400/10 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-xl bg-red-500/25 text-amber-300 group-data-[glass-tone=light]/glass:text-red-600">
+                          <Gift className="size-3.5" aria-hidden="true" />
+                        </span>
+                        <span className="text-xs font-semibold text-[var(--theme-text)] group-data-[glass-tone=light]/glass:text-neutral-900">
+                          Sự kiện Tết 2027
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200 group-data-[glass-tone=light]/glass:text-amber-700">
+                        <Sparkles className="size-2.5" aria-hidden="true" />
+                        x2 XP
+                      </span>
+                    </div>
+                    {tetClaimedToday ? (
+                      <div className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 group-data-[glass-tone=light]/glass:text-amber-700">
+                        <Check className="size-3.5" aria-hidden="true" />
+                        Đã nhận lì xì Tết hôm nay
+                      </div>
+                    ) : (
+                      <GlassActionButton
+                        size="sm"
+                        material="tinted"
+                        disabled={claimingTet}
+                        pendingLabel="Đang mở lì xì"
+                        successLabel="Đã nhận lì xì Tết"
+                        errorLabel="Thử mở lại"
+                        resetAfter={0}
+                        onAction={handleClaimTetGift}
+                        className="w-full bg-red-600 text-amber-50"
+                      >
+                        🧧 Mở bao lì xì Tết 2027
                       </GlassActionButton>
                     )}
                   </div>

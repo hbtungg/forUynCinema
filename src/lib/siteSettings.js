@@ -11,6 +11,7 @@ export async function readSiteSettingsFromDb() {
     return {
       defaultTheme: DEFAULT_THEME,
       noelEventEnabled: true,
+      tetEventEnabled: false,
       registrationEnabled: true,
       updatedAt: null,
       updatedBy: null,
@@ -21,12 +22,22 @@ export async function readSiteSettingsFromDb() {
     const db = await getDb();
     const doc = await db.collection(SITE_SETTINGS_COLLECTION).findOne(
       { _id: SITE_SETTINGS_DOC_ID },
-      { projection: { defaultTheme: 1, noelEventEnabled: 1, registrationEnabled: 1, updatedAt: 1, updatedBy: 1 } }
+      {
+        projection: {
+          defaultTheme: 1,
+          noelEventEnabled: 1,
+          tetEventEnabled: 1,
+          registrationEnabled: 1,
+          updatedAt: 1,
+          updatedBy: 1,
+        },
+      }
     );
 
     return {
       defaultTheme: resolveTheme(doc?.defaultTheme, DEFAULT_THEME),
       noelEventEnabled: doc?.noelEventEnabled !== undefined ? Boolean(doc.noelEventEnabled) : true,
+      tetEventEnabled: doc?.tetEventEnabled !== undefined ? Boolean(doc.tetEventEnabled) : false,
       registrationEnabled: doc?.registrationEnabled !== undefined ? Boolean(doc.registrationEnabled) : true,
       updatedAt: doc?.updatedAt ? new Date(doc.updatedAt).toISOString() : null,
       updatedBy: doc?.updatedBy || null,
@@ -36,6 +47,7 @@ export async function readSiteSettingsFromDb() {
     return {
       defaultTheme: DEFAULT_THEME,
       noelEventEnabled: false,
+      tetEventEnabled: false,
       registrationEnabled: false,
       updatedAt: null,
       updatedBy: null,
@@ -65,7 +77,10 @@ export async function getDefaultTheme() {
   return resolveTheme(settings?.defaultTheme, DEFAULT_THEME);
 }
 
-export async function updateSiteSettings({ defaultTheme, noelEventEnabled, registrationEnabled } = {}, updatedBy = null) {
+export async function updateSiteSettings(
+  { defaultTheme, noelEventEnabled, tetEventEnabled, registrationEnabled } = {},
+  updatedBy = null
+) {
   const setFields = {
     updatedAt: new Date(),
     updatedBy: updatedBy || null,
@@ -80,6 +95,10 @@ export async function updateSiteSettings({ defaultTheme, noelEventEnabled, regis
 
   if (typeof noelEventEnabled === 'boolean') {
     setFields.noelEventEnabled = noelEventEnabled;
+  }
+
+  if (typeof tetEventEnabled === 'boolean') {
+    setFields.tetEventEnabled = tetEventEnabled;
   }
 
   if (typeof registrationEnabled === 'boolean') {

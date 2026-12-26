@@ -80,6 +80,7 @@ function createDefaultGamification() {
     grantedTitleIds: [], // Limited titles granted by Admin or Events
     grantedFrameIds: [], // Limited avatar frames granted by Admin or Events
     noelGiftLastDate: '',
+    tetGiftLastDate: '',
     equippedTitleId: null,
     equippedFrameId: null,
     equippedNameColorId: null,
@@ -367,7 +368,7 @@ export async function recordWatchProgress(db, {
       { email },
       { projection: { name: 1, role: 1, avatarUrl: 1, gamification: 1 } }
     ),
-    getSiteSettings().catch(() => ({ noelEventEnabled: false })),
+    getSiteSettings().catch(() => ({ noelEventEnabled: false, tetEventEnabled: false })),
   ]);
   if (!userDoc) return { newlyUnlocked: [], xpGained: 0 };
 
@@ -409,7 +410,7 @@ export async function recordWatchProgress(db, {
   }
 
   const rawAcceptedDelta = Math.min(clampedDelta, remainingDailyBudget, elapsedCap);
-  const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
+  const xpMultiplier = siteSettings?.noelEventEnabled || siteSettings?.tetEventEnabled ? 2 : 1;
 
   // Track server-verified watch seconds per active episode to prevent fake/scrubbed completions
   // and block passive scripts farming static/stalled positions or >1.5x an episode's duration
@@ -667,7 +668,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
       { email, 'gamification.lastWatchDate': { $ne: todayKey } },
       { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, gamification: 1 } }
     ),
-    getSiteSettings().catch(() => ({ noelEventEnabled: false })),
+    getSiteSettings().catch(() => ({ noelEventEnabled: false, tetEventEnabled: false })),
   ]);
 
   // Already recorded today's visit streak
@@ -680,7 +681,7 @@ export async function recordDailyVisitStreak(db, userEmail, now = new Date()) {
 
   const yesterdayKey = getVietnamYesterdayKey(now);
   const isAdmin = isUserAdminDoc(userDoc, email);
-  const xpMultiplier = siteSettings?.noelEventEnabled ? 2 : 1;
+  const xpMultiplier = siteSettings?.noelEventEnabled || siteSettings?.tetEventEnabled ? 2 : 1;
 
   if (g.lastWatchDate === yesterdayKey) {
     g.currentStreak = (g.currentStreak || 0) + 1;
@@ -1307,6 +1308,98 @@ export async function claimNoelDailyGift(db, userEmail) {
     todayKey,
     unlockedNoelTitle,
     unlockedNoelFrame,
+    levelInfo: computeLevelInfo(g.xp),
+  };
+}
+
+const TET_WISHES = [
+  '🧧 Chúc mừng năm mới Đinh Mùi 2027! An khang thịnh vượng, vạn sự như ý và cày phim thật đã trên Uynflix!',
+  '🏮 Khai xuân phát lộc! Chúc bạn năm 2027 tràn đầy sức khỏe, niềm vui và những bộ phim đỉnh cao!',
+  '🌸 Hoa mai hoa đào khoe sắc — chúc bạn một mùa Tết ấm áp bên người thương và ngập tràn XP!',
+  '🎆 Năm mới Đinh Mùi bứt phá! Rủ bạn bè mở Phòng Xem Chung cùng thả pháo hoa đón giao thừa nha!',
+  '✨ Tấn tài tấn lộc, bình an trọn năm 2027! Bao lì xì hôm nay đã cộng thêm XP cho tài khoản của bạn!',
+];
+
+export async function claimTetDailyGift(db, userEmail) {
+  const email = String(userEmail || '').trim().toLowerCase();
+  const users = db.collection('users');
+  const [siteSettings, userDoc] = await Promise.all([
+    getSiteSettings().catch(() => ({ tetEventEnabled: false })),
+    users.findOne(
+      { email },
+      { projection: { name: 1, email: 1, role: 1, avatarUrl: 1, gamification: 1 } }
+    ),
+  ]);
+  if (!siteSettings?.tetEventEnabled) {
+    return { error: 'Sự kiện Tết 2027 hiện đang tạm đóng', status: 400 };
+  }
+  if (!userDoc) return { error: 'Không tìm thấy tài khoản', status: 404 };
+
+  const g = normalizeGamification(userDoc.gamification);
+  const now = new Date();
+  const todayKey = getVietnamDateKey(now);
+
+  if (g.tetGiftLastDate === todayKey) {
+    return { error: 'Hôm nay bạn đã mở Bao Lì Xì Tết 2027 rồi! Quay lại vào ngày mai nhé 🧧', status: 409 };
+  }
+
+  const xpOptions = [88, 128, 168, 188, 208, 228];
+  const xpGained = xpOptions[Math.floor(Math.random() * xpOptions.length)];
+  g.xp += xpGained;
+  g.tetGiftLastDate = todayKey;
+
+  let unlockedTetTitle = null;
+  if (!g.grantedTitleIds.includes('limited_tet_2027')) {
+    g.grantedTitleIds.push('limited_tet_2027');
+    unlockedTetTitle = TITLES.limited_tet_2027;
+  }
+  let unlockedTetFrame = null;
+  if (!g.grantedFrameIds.includes('frame_tet_2027')) {
+    g.grantedFrameIds.push('frame_tet_2027');
+    unlockedTetFrame = AVATAR_FRAMES.frame_tet_2027;
+  }
+
+  const claimRes = await users.updateOne(
+    { email, 'gamification.tetGiftLastDate': { $ne: todayKey } },
+    {
+      $inc: { 'gamification.xp': xpGained },
+      $set: { 'gamification.tetGiftLastDate': todayKey },
+      $addToSet: {
+        'gamification.grantedTitleIds': 'limited_tet_2027',
+        'gamification.grantedFrameIds': 'frame_tet_2027',
+      },
+    }
+  );
+  if (claimRes.modifiedCount === 0) {
+    return { error: 'Hôm nay bạn đã mở Bao Lì Xì Tết 2027 rồi! Quay lại vào ngày mai nhé 🧧', status: 409 };
+  }
+
+  await upsertLeaderboardBuckets(db, {
+    userEmail: email,
+    userName: userDoc.name || email.split('@')[0],
+    isAdmin: isUserAdminDoc(userDoc, email),
+    equippedTitleId: g.equippedTitleId || (isUserAdminDoc(userDoc, email) ? 'admin_sovereign' : null),
+    equippedFrameId: g.equippedFrameId || null,
+    avatarUrl: userDoc.avatarUrl || null,
+    hideFromLeaderboard: Boolean(g.hideFromLeaderboard),
+    xpDelta: xpGained,
+    now,
+  });
+  clearLeaderboardCaches();
+
+  const specialTetEmail = (process.env.TET_SPECIAL_EMAIL || process.env.NOEL_SPECIAL_EMAIL || '').trim().toLowerCase();
+  const wish =
+    specialTetEmail && email === specialTetEmail
+      ? '💖 Chúc mừng năm mới 2027 vợ iu của anh! Năm mới thật nhiều sức khỏe, xinh đẹp và luôn hạnh phúc bên anh nhé 🧧🌸✨'
+      : TET_WISHES[Math.floor(Math.random() * TET_WISHES.length)];
+
+  return {
+    ok: true,
+    xpGained,
+    wish,
+    todayKey,
+    unlockedTetTitle,
+    unlockedTetFrame,
     levelInfo: computeLevelInfo(g.xp),
   };
 }

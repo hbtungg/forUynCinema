@@ -128,7 +128,7 @@ const PODIUM_META = {
 };
 
 export default function LeaderboardPage() {
-  const { noelEventEnabled } = useTheme();
+  const { noelEventEnabled, tetEventEnabled } = useTheme();
   const [period, setPeriod] = useState('week');
   const [metric, setMetric] = useState('watchSeconds');
   const [searchQuery, setSearchQuery] = useState('');
@@ -336,6 +336,11 @@ export default function LeaderboardPage() {
               {noelEventEnabled && (
                 <span className="inline-flex items-center rounded-full border border-[var(--theme-border-strong)] bg-white/[0.06] px-2.5 py-0.5 text-xs font-medium text-[var(--theme-text)]">
                   Sự kiện Noel · x2 XP
+                </span>
+              )}
+              {tetEventEnabled && (
+                <span className="inline-flex items-center rounded-full border border-amber-400/35 bg-red-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-200">
+                  🏮 Sự kiện Tết 2027 · x2 XP
                 </span>
               )}
             </div>
@@ -737,9 +742,13 @@ export default function LeaderboardPage() {
                 <span>Chọn bất kỳ thành viên nào trên bảng để xem nhanh hồ sơ và thành tựu của họ.</span>
               </li>
             </ul>
-            {noelEventEnabled && (
+            {(noelEventEnabled || tetEventEnabled) && (
               <div className="pt-2.5 border-t border-[var(--theme-border)] text-xs text-[var(--theme-text)]/85">
-                Sự kiện Noel đang diễn ra: toàn bộ XP nhận được khi xem phim đều được nhân đôi.
+                {tetEventEnabled && noelEventEnabled
+                  ? 'Sự kiện Giáng Sinh & Tết 2027 đang diễn ra: toàn bộ XP nhận được khi xem phim đều được nhân đôi.'
+                  : tetEventEnabled
+                    ? 'Sự kiện Tết Đinh Mùi 2027 đang diễn ra: toàn bộ XP nhận được khi xem phim đều được nhân đôi.'
+                    : 'Sự kiện Noel đang diễn ra: toàn bộ XP nhận được khi xem phim đều được nhân đôi.'}
               </div>
             )}
           </section>

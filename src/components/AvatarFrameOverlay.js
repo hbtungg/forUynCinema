@@ -9,6 +9,7 @@ export const CUSTOM_SVG_FRAME_IDS = new Set([
   'frame_golden_legend',
   'frame_admin_sovereign',
   'frame_noel_wreath',
+  'frame_tet_2027',
   'frame_vo_iu_tung',
   'frame_cinema_reel',
   'frame_sakura_katana',
@@ -42,6 +43,7 @@ export default function AvatarFrameOverlay({ frameId, size = 'md' }) {
       {frameId === 'frame_golden_legend' && <GoldenLegendFrame uid={uid} compact={compact} />}
       {frameId === 'frame_admin_sovereign' && <AdminSovereignFrame uid={uid} compact={compact} />}
       {frameId === 'frame_noel_wreath' && <NoelWreathFrame uid={uid} compact={compact} />}
+      {frameId === 'frame_tet_2027' && <TetBlossomFrame uid={uid} compact={compact} />}
       {frameId === 'frame_vo_iu_tung' && <RoyalRoseQueenFrame uid={uid} compact={compact} />}
       {frameId === 'frame_cinema_reel' && <CinemaReelFrame uid={uid} compact={compact} />}
       {frameId === 'frame_sakura_katana' && <SakuraKatanaFrame uid={uid} compact={compact} />}
@@ -608,6 +610,103 @@ function NoelWreathFrame({ uid, compact }) {
         <path d="M78 25 L88 37 L81 36 L76 26 Z" fill="#dc2626" />
         {/* Center knot */}
         <circle cx="75" cy="23.5" r="4.2" fill="#ef4444" stroke="#fde047" strokeWidth="1" />
+      </g>
+    </>
+  );
+}
+
+/* ========================================================================= */
+/* 6b. Hoa Mai Đón Tết 2027 (Limited) — Crimson lacquer + hoa mai + lantern  */
+/* ========================================================================= */
+function TetBlossomFrame({ uid, compact }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}-tet-lacquer`} x1="20" y1="20" x2="130" y2="130" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ef4444" />
+          <stop offset="50%" stopColor="#b91c1c" />
+          <stop offset="100%" stopColor="#7f1d1d" />
+        </linearGradient>
+        <linearGradient id={`${uid}-tet-gold`} x1="20" y1="20" x2="130" y2="130" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="50%" stopColor="#facc15" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
+
+      {/* Crimson lacquer outer ring with gold filigree */}
+      <circle cx="75" cy="75" r="51.5" stroke={`url(#${uid}-tet-lacquer)`} strokeWidth="6" />
+      <circle cx="75" cy="75" r="54.2" stroke={`url(#${uid}-tet-gold)`} strokeWidth="1.5" opacity="0.92" />
+      <circle
+        cx="75"
+        cy="75"
+        r="49"
+        stroke="#fde047"
+        strokeWidth="1.2"
+        strokeDasharray="8 12"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+
+      {/* Left & right golden Hoa Mai 5-petal blossoms */}
+      <g transform="translate(26 62)">
+        <circle cx="0" cy="-5.2" r="3.6" fill="#fde047" />
+        <circle cx="4.9" cy="-1.6" r="3.6" fill="#facc15" />
+        <circle cx="3.1" cy="4.2" r="3.6" fill="#fde047" />
+        <circle cx="-3.1" cy="4.2" r="3.6" fill="#facc15" />
+        <circle cx="-4.9" cy="-1.6" r="3.6" fill="#fde047" />
+        <circle cx="0" cy="0" r="2.1" fill="#dc2626" />
+      </g>
+      <g transform="translate(124 62)">
+        <circle cx="0" cy="-5.2" r="3.6" fill="#fde047" />
+        <circle cx="4.9" cy="-1.6" r="3.6" fill="#facc15" />
+        <circle cx="3.1" cy="4.2" r="3.6" fill="#fde047" />
+        <circle cx="-3.1" cy="4.2" r="3.6" fill="#facc15" />
+        <circle cx="-4.9" cy="-1.6" r="3.6" fill="#fde047" />
+        <circle cx="0" cy="0" r="2.1" fill="#dc2626" />
+      </g>
+
+      {/* Lower pink Hoa Đào blossoms */}
+      <g transform="translate(38 110) scale(0.86)">
+        <circle cx="0" cy="-5" r="3.4" fill="#fda4af" />
+        <circle cx="4.8" cy="-1.5" r="3.4" fill="#fb7185" />
+        <circle cx="3" cy="4.1" r="3.4" fill="#fda4af" />
+        <circle cx="-3" cy="4.1" r="3.4" fill="#fb7185" />
+        <circle cx="-4.8" cy="-1.5" r="3.4" fill="#fda4af" />
+        <circle cx="0" cy="0" r="1.9" fill="#fde047" />
+      </g>
+      <g transform="translate(112 110) scale(0.86)">
+        <circle cx="0" cy="-5" r="3.4" fill="#fda4af" />
+        <circle cx="4.8" cy="-1.5" r="3.4" fill="#fb7185" />
+        <circle cx="3" cy="4.1" r="3.4" fill="#fda4af" />
+        <circle cx="-3" cy="4.1" r="3.4" fill="#fb7185" />
+        <circle cx="-4.8" cy="-1.5" r="3.4" fill="#fda4af" />
+        <circle cx="0" cy="0" r="1.9" fill="#fde047" />
+      </g>
+
+      {/* Twinkling golden luck sparks */}
+      <g className="uyn-svg-twinkle">
+        <circle cx="75" cy="126.5" r="3.8" fill="#fde047" stroke="#b91c1c" strokeWidth="1" />
+        <circle cx="24" cy="86" r="2.8" fill="#fef08a" />
+        <circle cx="126" cy="86" r="2.8" fill="#fef08a" />
+      </g>
+      {!compact && (
+        <g className="uyn-svg-twinkle-delay">
+          <circle cx="42" cy="36" r="2.6" fill="#fde047" />
+          <circle cx="108" cy="36" r="2.6" fill="#fde047" />
+          <circle cx="56" cy="123" r="2.2" fill="#fda4af" />
+          <circle cx="94" cy="123" r="2.2" fill="#fda4af" />
+        </g>
+      )}
+
+      {/* Festive Red & Gold Lantern Crown at top */}
+      <g className="uyn-svg-float">
+        <line x1="75" y1="10" x2="75" y2="15" stroke="#fde047" strokeWidth="1.6" strokeLinecap="round" />
+        <rect x="69.5" y="14.5" width="11" height="2.6" rx="1.2" fill="#facc15" />
+        <ellipse cx="75" cy="23.5" rx="9.5" ry="7.2" fill={`url(#${uid}-tet-lacquer)`} stroke="#fde047" strokeWidth="1.2" />
+        <path d="M71.5 16.8C69.8 21 69.8 26 71.5 30.2M78.5 16.8C80.2 21 80.2 26 78.5 30.2" stroke="#facc15" strokeWidth="0.9" opacity="0.85" />
+        <rect x="70.5" y="29.8" width="9" height="2.3" rx="1" fill="#facc15" />
+        <line x1="75" y1="32.2" x2="75" y2="37.5" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
       </g>
     </>
   );

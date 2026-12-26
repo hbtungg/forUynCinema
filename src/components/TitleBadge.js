@@ -190,6 +190,28 @@ function TitleGlyph({ titleId, position = 'left', size = 'sm' }) {
         </svg>
       );
 
+    case 'limited_tet_2027':
+      if (position === 'right') {
+        return (
+          <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+            <circle cx="8" cy="4.2" r="2.4" fill="#fde047" />
+            <circle cx="11.6" cy="6.8" r="2.4" fill="#facc15" />
+            <circle cx="10.2" cy="11.1" r="2.4" fill="#fde047" />
+            <circle cx="5.8" cy="11.1" r="2.4" fill="#facc15" />
+            <circle cx="4.4" cy="6.8" r="2.4" fill="#fde047" />
+            <circle cx="8" cy="8" r="1.4" fill="#dc2626" />
+          </svg>
+        );
+      }
+      return (
+        <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
+          <rect x="6" y="1.8" width="4" height="1.5" rx="0.7" fill="#facc15" />
+          <ellipse cx="8" cy="7.8" rx="4.8" ry="4.4" fill="#dc2626" stroke="#fde047" strokeWidth="1" />
+          <rect x="6.2" y="12" width="3.6" height="1.4" rx="0.6" fill="#facc15" />
+          <line x1="8" y1="13.4" x2="8" y2="15" stroke="#ef4444" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+
     case 'limited_vip_founder':
       return (
         <svg viewBox="0 0 16 16" fill="none" className={cls} aria-hidden="true">
@@ -215,7 +237,11 @@ export default function TitleBadge({ titleId, size = 'sm', className = '', showT
 
   const sizeCls = SIZE_CLASSES[size] || SIZE_CLASSES.sm;
   const hasRightGlyph = Boolean(
-    title.rightIcon || title.id === 'admin_sovereign' || title.id === 'limited_vo_iu_tung' || title.id === 'limited_noel_2026'
+    title.rightIcon ||
+      title.id === 'admin_sovereign' ||
+      title.id === 'limited_vo_iu_tung' ||
+      title.id === 'limited_noel_2026' ||
+      title.id === 'limited_tet_2027'
   );
   const leftSvg = TitleGlyph({ titleId: title.id, position: 'left', size });
   const rightSvg = hasRightGlyph ? TitleGlyph({ titleId: title.id, position: 'right', size }) : null;
