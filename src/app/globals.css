@@ -1219,7 +1219,7 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   animation-play-state: paused;
 }
 
-/* Global Tết 2027 Event Falling Hoa Mai & Hoa Đào Petals (pointer-events: none, GPU-composited) */
+/* Global Tết 2027 Event Falling Frosted Hoa Đào Petals (pointer-events: none, GPU-composited) */
 @keyframes uyn-tet-fall {
   0% {
     transform: translate3d(0, 0, 0);
@@ -1248,7 +1248,7 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
   overflow: hidden;
   pointer-events: none;
   z-index: 25;
-  opacity: 0.72;
+  opacity: 0.62;
 }
 .uyn-tet-blossom::before,
 .uyn-tet-blossom::after {
@@ -1258,13 +1258,13 @@ html { scroll-padding-bottom: var(--app-dock-clearance); }
 }
 .uyn-tet-blossom::before {
   inset: -440px -20px 0 -20px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='440' viewBox='0 0 440 440'%3E%3Cg%3E%3Cg transform='translate(74 88) rotate(14)' opacity='0.9'%3E%3Ccircle cx='0' cy='-5.2' r='3.6' fill='%23fde047'/%3E%3Ccircle cx='4.9' cy='-1.6' r='3.6' fill='%23facc15'/%3E%3Ccircle cx='3.1' cy='4.2' r='3.6' fill='%23fde047'/%3E%3Ccircle cx='-3.1' cy='4.2' r='3.6' fill='%23facc15'/%3E%3Ccircle cx='-4.9' cy='-1.6' r='3.6' fill='%23fde047'/%3E%3Ccircle cx='0' cy='0' r='2.1' fill='%23dc2626'/%3E%3C/g%3E%3Cg transform='translate(296 136) rotate(-22) scale(0.92)' opacity='0.86'%3E%3Ccircle cx='0' cy='-5' r='3.4' fill='%23fda4af'/%3E%3Ccircle cx='4.8' cy='-1.5' r='3.4' fill='%23fb7185'/%3E%3Ccircle cx='3' cy='4.1' r='3.4' fill='%23fda4af'/%3E%3Ccircle cx='-3' cy='4.1' r='3.4' fill='%23fb7185'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='3.4' fill='%23fda4af'/%3E%3Ccircle cx='0' cy='0' r='1.9' fill='%23fde047'/%3E%3C/g%3E%3Cg transform='translate(182 302) rotate(32) scale(0.84)' opacity='0.82'%3E%3Ccircle cx='0' cy='-5' r='3.5' fill='%23fde047'/%3E%3Ccircle cx='4.8' cy='-1.5' r='3.5' fill='%23eab308'/%3E%3Ccircle cx='3' cy='4.1' r='3.5' fill='%23fde047'/%3E%3Ccircle cx='-3' cy='4.1' r='3.5' fill='%23eab308'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='3.5' fill='%23fde047'/%3E%3Ccircle cx='0' cy='0' r='2' fill='%23b91c1c'/%3E%3C/g%3E%3Cg transform='translate(372 356) rotate(-15) scale(0.86)' opacity='0.82'%3E%3Ccircle cx='0' cy='-4.8' r='3.2' fill='%23fecdd3'/%3E%3Ccircle cx='4.6' cy='-1.5' r='3.2' fill='%23fb7185'/%3E%3Ccircle cx='2.9' cy='3.9' r='3.2' fill='%23fecdd3'/%3E%3Ccircle cx='-2.9' cy='3.9' r='3.2' fill='%23fb7185'/%3E%3Ccircle cx='-4.6' cy='-1.5' r='3.2' fill='%23fecdd3'/%3E%3Ccircle cx='0' cy='0' r='1.8' fill='%23facc15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='440' viewBox='0 0 440 440'%3E%3Cdefs%3E%3Cg id='p'%3E%3Cpath d='M0-1.8C2.4-3.2 3.2-6.8 0-9.2C-3.2-6.8-2.4-3.2 0-1.8Z'/%3E%3Cpath d='M0-1.8C2.4-3.2 3.2-6.8 0-9.2C-3.2-6.8-2.4-3.2 0-1.8Z' transform='rotate(72)'/%3E%3Cpath d='M0-1.8C2.4-3.2 3.2-6.8 0-9.2C-3.2-6.8-2.4-3.2 0-1.8Z' transform='rotate(144)'/%3E%3Cpath d='M0-1.8C2.4-3.2 3.2-6.8 0-9.2C-3.2-6.8-2.4-3.2 0-1.8Z' transform='rotate(216)'/%3E%3Cpath d='M0-1.8C2.4-3.2 3.2-6.8 0-9.2C-3.2-6.8-2.4-3.2 0-1.8Z' transform='rotate(288)'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='%23fecdd3' fill-opacity='0.44' stroke='%23fff1f2' stroke-width='0.75' stroke-opacity='0.82'%3E%3Cg transform='translate(74 88) rotate(14) scale(0.6)' opacity='0.84'%3E%3Cuse href='%23p'/%3E%3Ccircle cx='0' cy='0' r='1.3' fill='%23fff1f2' fill-opacity='0.9' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(296 136) rotate(-22) scale(0.5)' opacity='0.74'%3E%3Cuse href='%23p'/%3E%3Ccircle cx='0' cy='0' r='1.3' fill='%23fff1f2' fill-opacity='0.85' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(182 302) rotate(32) scale(0.54)' opacity='0.78'%3E%3Cuse href='%23p'/%3E%3Ccircle cx='0' cy='0' r='1.3' fill='%23fff1f2' fill-opacity='0.88' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(372 356) rotate(-15) scale(0.48)' opacity='0.7'%3E%3Cuse href='%23p'/%3E%3Ccircle cx='0' cy='0' r='1.3' fill='%23fff1f2' fill-opacity='0.82' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-size: 440px 440px;
   animation: uyn-tet-fall 18s linear infinite;
 }
 .uyn-tet-blossom::after {
   inset: -360px -24px 0 -24px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg%3E%3Cellipse cx='54' cy='214' rx='5.2' ry='2.8' transform='rotate(-32 54 214)' fill='%23fde047' opacity='0.72'/%3E%3Cellipse cx='198' cy='72' rx='5' ry='2.7' transform='rotate(28 198 72)' fill='%23fda4af' opacity='0.7'/%3E%3Cellipse cx='294' cy='262' rx='5.4' ry='2.8' transform='rotate(-18 294 262)' fill='%23facc15' opacity='0.66'/%3E%3Cellipse cx='126' cy='312' rx='4.6' ry='2.5' transform='rotate(42 126 312)' fill='%23fb7185' opacity='0.64'/%3E%3Ccircle cx='324' cy='96' r='2.1' fill='%23fef08a' opacity='0.68'/%3E%3Ccircle cx='88' cy='116' r='1.8' fill='%23fde047' opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='%23fff1f2' stroke='%23fecdd3' stroke-width='0.5' stroke-opacity='0.65'%3E%3Cpath d='M0-3.6C2-2 2.2 1.4 0 3.6C-1.6 1.6-1.4-1.6 0-3.6Z' transform='translate(54 214) rotate(-32)' fill-opacity='0.48'/%3E%3Cpath d='M0-3.2C1.8-1.8 2 1.2 0 3.2C-1.4 1.4-1.2-1.4 0-3.2Z' transform='translate(198 72) rotate(28)' fill-opacity='0.44'/%3E%3Cpath d='M0-3.5C1.9-1.9 2.1 1.4 0 3.5C-1.5 1.5-1.3-1.5 0-3.5Z' transform='translate(294 262) rotate(-18)' fill-opacity='0.46'/%3E%3Cpath d='M0-3C1.7-1.7 1.8 1.2 0 3C-1.3 1.3-1.2-1.3 0-3Z' transform='translate(126 312) rotate(42)' fill-opacity='0.42'/%3E%3Ccircle cx='324' cy='96' r='1.1' fill='%23fff1f2' fill-opacity='0.55' stroke='none'/%3E%3Ccircle cx='88' cy='116' r='1' fill='%23fecdd3' fill-opacity='0.5' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 360px 360px;
   animation: uyn-tet-fall-slow 25s linear infinite;
 }
